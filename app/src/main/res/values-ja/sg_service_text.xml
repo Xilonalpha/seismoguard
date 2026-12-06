@@ -1,0 +1,15 @@
+<resources>
+<string name="sg_service_0">起動中…</string>
+<string name="sg_service_1">測定区間が不完全、または偏角が利用できません</string>
+<string name="sg_service_2">推論失敗：%1$s</string>
+<string name="sg_service_3">イベントの保存に失敗しました</string>
+<string name="sg_service_4">未確認の振動</string>
+<string name="sg_service_5">LAN受信</string>
+<string name="sg_service_6">受信機を初期化中</string>
+<string name="sg_service_7">実験的解析 — 警報ではありません</string>
+<string name="sg_service_8">グループ：%1$d、候補解：%2$d</string>
+<string name="sg_service_9">受理された測定数：%1$s</string>
+<string name="sg_service_10">受信機が利用できません。再試行中</string>
+<string name="sg_service_11">受信中断</string>
+<string name="sg_service_12">加速度 %1$.2f m/s²、静止 %2$d 秒、気圧計 %3$s</string>
+</resources>

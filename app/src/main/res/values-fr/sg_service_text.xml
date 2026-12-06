@@ -1,0 +1,15 @@
+<resources>
+<string name="sg_service_0">Démarrage…</string>
+<string name="sg_service_1">Fenêtre incomplète ou déclinaison indisponible</string>
+<string name="sg_service_2">Échec de l’inférence : %1$s</string>
+<string name="sg_service_3">Échec de l’enregistrement de l’événement</string>
+<string name="sg_service_4">Vibrations non confirmées</string>
+<string name="sg_service_5">Réception LAN</string>
+<string name="sg_service_6">Initialisation du récepteur</string>
+<string name="sg_service_7">Analyse expérimentale – pas une alerte</string>
+<string name="sg_service_8">Groupes : %1$d ; solutions candidates : %2$d</string>
+<string name="sg_service_9">Mesures acceptées : %1$s</string>
+<string name="sg_service_10">Récepteur indisponible ; nouvelle tentative</string>
+<string name="sg_service_11">Réception interrompue</string>
+<string name="sg_service_12">Accélération %1$.2f m/s², immobile %2$d s, baromètre %3$s</string>
+</resources>

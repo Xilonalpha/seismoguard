@@ -66,7 +66,7 @@ class SeismoService : Service(), SensorEventListener {
 
         // Porneste foreground cu notificare
         if (running) return START_NOT_STICKY
-        val notif = buildNotification("Pornire...")
+        val notif = buildNotification(getString(R.string.sg_service_0))
         startForeground(1, notif)
 
         val prefs = getSharedPreferences("instrument_calibration", Context.MODE_PRIVATE)
@@ -133,7 +133,7 @@ class SeismoService : Service(), SensorEventListener {
                 LocalBroadcastManager.getInstance(this).sendBroadcast(intent)
 
                 // Update notificare
-                val notif = buildNotification("Accel %.2f m/s2, stationar %ds, baro %s".format(linear, detector.getStationarySec(), baroFilter.getStatusString()))
+                val notif = buildNotification(getString(R.string.sg_service_12, linear, detector.getStationarySec(), baroFilter.getStatusString()))
                 val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
                 nm.notify(1, notif)
             }
@@ -202,11 +202,11 @@ class SeismoService : Service(), SensorEventListener {
                 java.io.FileOutputStream(tmp).use { out -> out.write(csv.toByteArray(Charsets.UTF_8)); out.fd.sync() }
                 check(tmp.renameTo(file))
                 val report = if (!NeuralPicker.installed(this)) "Model ONNX neinstalat"
-                    else if (!recording.complete || declination == null) "Fereastră incompletă sau declinație indisponibilă"
+                    else if (!recording.complete || declination == null) getString(R.string.sg_service_1)
                     else try {
                         val window = NeuralWindow.prepare(oriented,recording.trigger,declination)
                         if(window == null) "Semnal incompatibil cu modelul" else NeuralPicker.analyze(this,window)
-                    } catch(e: Exception) { "Inferență eșuată: ${e.javaClass.simpleName}" }
+                    } catch(e: Exception) { getString(R.string.sg_service_2, e.javaClass.simpleName) }
                     catch(e: LinkageError) { "Motor ONNX indisponibil" }
                 java.io.File(dir,file.name+".features.txt").writeText(features?.let { "Descriptive demeaned raw acceleration; not a classifier\nduration_s=${it.durationSeconds}\nnorm_iqr_m_s2=${it.normIqr}\nmax_zero_crossings_per_s=${it.maxCrossingsPerSecond}\nintegrated_norm_m_s=${it.integratedNorm}\nmax_gap_s=${it.maxGapSeconds}" } ?: "Invalid data")
                 val diagnosticsFile = java.io.File(dir,file.name+".motion.txt")
@@ -218,19 +218,19 @@ class SeismoService : Service(), SensorEventListener {
                 LocalBroadcastManager.getInstance(this).sendBroadcast(Intent(BROADCAST_ACCEL).putExtra("neural",report))
             } catch (e: Exception) {
                 android.util.Log.e("SeismoGuard","Salvare eșuată",e)
-                LocalBroadcastManager.getInstance(this).sendBroadcast(Intent(BROADCAST_ACCEL).putExtra("error","Salvarea evenimentului a eșuat"))
+                LocalBroadcastManager.getInstance(this).sendBroadcast(Intent(BROADCAST_ACCEL).putExtra("error",getString(R.string.sg_service_3)))
             }
         }
     }
 
     private fun createChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(CHANNEL_ID, "SeismoGuard Monitorizare", NotificationManager.IMPORTANCE_LOW)
-            channel.description = "Monitorizare experimentală"
+            val channel = NotificationChannel(CHANNEL_ID, getString(R.string.notif_title), NotificationManager.IMPORTANCE_LOW)
+            channel.description = getString(R.string.status_active)
             val nm = getSystemService(NotificationManager::class.java)
             nm.createNotificationChannel(channel)
 
-            val alertChannel = NotificationChannel("vibration_candidate", "Vibrații neconfirmate", NotificationManager.IMPORTANCE_DEFAULT)
+            val alertChannel = NotificationChannel("vibration_candidate", getString(R.string.sg_service_4), NotificationManager.IMPORTANCE_DEFAULT)
             alertChannel.enableVibration(false)
             nm.createNotificationChannel(alertChannel)
         }

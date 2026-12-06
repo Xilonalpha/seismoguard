@@ -1,0 +1,15 @@
+<resources>
+<string name="sg_service_0">Iniciando…</string>
+<string name="sg_service_1">Ventana incompleta o declinación no disponible</string>
+<string name="sg_service_2">Error de inferencia: %1$s</string>
+<string name="sg_service_3">No se pudo guardar el evento</string>
+<string name="sg_service_4">Vibraciones no confirmadas</string>
+<string name="sg_service_5">Recepción LAN</string>
+<string name="sg_service_6">Inicializando receptor</string>
+<string name="sg_service_7">Análisis experimental – no es una alerta</string>
+<string name="sg_service_8">Grupos: %1$d; soluciones candidatas: %2$d</string>
+<string name="sg_service_9">Mediciones aceptadas: %1$s</string>
+<string name="sg_service_10">Receptor no disponible; reintentando</string>
+<string name="sg_service_11">Recepción interrumpida</string>
+<string name="sg_service_12">Aceleración %1$.2f m/s², inmóvil %2$d s, barómetro %3$s</string>
+</resources>

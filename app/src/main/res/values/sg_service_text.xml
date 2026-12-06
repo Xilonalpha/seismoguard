@@ -1,0 +1,15 @@
+<resources>
+<string name="sg_service_0">Pornire...</string>
+<string name="sg_service_1">Fereastră incompletă sau declinație indisponibilă</string>
+<string name="sg_service_2">Inferență eșuată: %1$s</string>
+<string name="sg_service_3">Salvarea evenimentului a eșuat</string>
+<string name="sg_service_4">Vibrații neconfirmate</string>
+<string name="sg_service_5">Recepție LAN</string>
+<string name="sg_service_6">Inițializare receptor</string>
+<string name="sg_service_7">Analiză experimentală – nu alertă</string>
+<string name="sg_service_8">Grupuri: %1$d; soluții candidate: %2$d</string>
+<string name="sg_service_9">Măsurători acceptate: %1$s</string>
+<string name="sg_service_10">Receptor indisponibil; se reîncearcă</string>
+<string name="sg_service_11">Recepție întreruptă</string>
+<string name="sg_service_12">Accelerație %1$.2f m/s², staționar %2$ds, barometru %3$s</string>
+</resources>

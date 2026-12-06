@@ -1,0 +1,15 @@
+<resources>
+<string name="sg_service_0">Starting…</string>
+<string name="sg_service_1">Incomplete window or declination unavailable</string>
+<string name="sg_service_2">Inference failed: %1$s</string>
+<string name="sg_service_3">Event could not be saved</string>
+<string name="sg_service_4">Unconfirmed vibrations</string>
+<string name="sg_service_5">LAN reception</string>
+<string name="sg_service_6">Initializing receiver</string>
+<string name="sg_service_7">Experimental analysis – not an alert</string>
+<string name="sg_service_8">Groups: %1$d; candidate solutions: %2$d</string>
+<string name="sg_service_9">Accepted measurements: %1$s</string>
+<string name="sg_service_10">Receiver unavailable; retrying</string>
+<string name="sg_service_11">Reception interrupted</string>
+<string name="sg_service_12">Acceleration %1$.2f m/s², stationary %2$d s, barometer %3$s</string>
+</resources>

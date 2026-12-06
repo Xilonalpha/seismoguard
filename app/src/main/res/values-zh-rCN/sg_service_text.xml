@@ -1,0 +1,15 @@
+<resources>
+<string name="sg_service_0">正在启动…</string>
+<string name="sg_service_1">测量窗口不完整或磁偏角不可用</string>
+<string name="sg_service_2">推理失败：%1$s</string>
+<string name="sg_service_3">事件保存失败</string>
+<string name="sg_service_4">未确认的振动</string>
+<string name="sg_service_5">LAN接收</string>
+<string name="sg_service_6">正在初始化接收器</string>
+<string name="sg_service_7">实验性分析 — 非预警</string>
+<string name="sg_service_8">分组：%1$d；候选解：%2$d</string>
+<string name="sg_service_9">已接受测量：%1$s</string>
+<string name="sg_service_10">接收器不可用，正在重试</string>
+<string name="sg_service_11">接收中断</string>
+<string name="sg_service_12">加速度 %1$.2f m/s²，静止 %2$d 秒，气压计 %3$s</string>
+</resources>

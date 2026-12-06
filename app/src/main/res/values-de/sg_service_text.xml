@@ -1,0 +1,15 @@
+<resources>
+<string name="sg_service_0">Startet…</string>
+<string name="sg_service_1">Unvollständiges Fenster oder Deklination nicht verfügbar</string>
+<string name="sg_service_2">Inferenz fehlgeschlagen: %1$s</string>
+<string name="sg_service_3">Ereignis konnte nicht gespeichert werden</string>
+<string name="sg_service_4">Unbestätigte Erschütterungen</string>
+<string name="sg_service_5">LAN-Empfang</string>
+<string name="sg_service_6">Empfänger wird initialisiert</string>
+<string name="sg_service_7">Experimentelle Analyse – keine Warnung</string>
+<string name="sg_service_8">Gruppen: %1$d; mögliche Lösungen: %2$d</string>
+<string name="sg_service_9">Akzeptierte Messungen: %1$s</string>
+<string name="sg_service_10">Empfänger nicht verfügbar; neuer Versuch</string>
+<string name="sg_service_11">Empfang unterbrochen</string>
+<string name="sg_service_12">Beschleunigung %1$.2f m/s², stationär %2$d s, Barometer %3$s</string>
+</resources>
