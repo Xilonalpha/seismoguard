@@ -1,0 +1,20 @@
+<resources>
+<string name="sg_dynamic_0">Automatic analysis configured for persistent receiver. Experimental results, no alerts.</string>
+<string name="sg_dynamic_1">Homogeneous model, fixed depth; declared phases are not independently validated.</string>
+<string name="sg_dynamic_2">Signed measurement accepted: %1$s. Declared phase is not independently verified.</string>
+<string name="sg_dynamic_3">Operation failed: %1$s</string>
+<string name="sg_dynamic_4">Search unavailable</string>
+<string name="sg_dynamic_5">Authorized measurement in persistent queue: %1$s. Transmission will retry automatically until signature expiry.</string>
+<string name="sg_dynamic_6">LAN reception: 60 seconds</string>
+<string name="sg_dynamic_7">Encrypted LAN transmission</string>
+<string name="sg_dynamic_8">Fingerprint: %1$s\nPublic key: %2$s</string>
+<string name="sg_dynamic_9">Pending messages: %1$s</string>
+<string name="sg_dynamic_10">Cancellation requested; a transmission already in progress may complete.</string>
+<string name="sg_dynamic_11">Experimental model: %1$d stations</string>
+<string name="sg_dynamic_12">Unconfirmed vibration: %1$.2f m/s²; phone location: %2$s</string>
+<string name="sg_dynamic_13">No events in response from %1$s</string>
+<string name="sg_dynamic_14">%1$s – last 24 h</string>
+<string name="sg_dynamic_15">Indicative correlations (not confirmations):</string>
+<string name="sg_dynamic_16">Not a confirmation or training label.</string>
+<string name="sg_dynamic_17">Local cache (may contain old data); indicative groups, not confirmed identities:</string>
+</resources>

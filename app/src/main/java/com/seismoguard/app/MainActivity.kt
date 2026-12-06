@@ -76,13 +76,13 @@ class MainActivity : AppCompatActivity() {
                 val config=CollectiveAnalysis.Config.parse(v)
                 if(automatic) {
                     check(getSharedPreferences("collective",MODE_PRIVATE).edit().putString("config",v.joinToString(",")).commit())
-                    return@stationTask "Analiză automată configurată pentru receptorul persistent. Rezultate experimentale, fără alerte."
+                    return@stationTask getString(R.string.sg_dynamic_0)
                 }
                 val report=TrustedStations(applicationContext).use{config.run(it.history(System.currentTimeMillis()))}
                 buildString {
                     append("Rezultate experimentale – nu alerte. Grupuri: ${report.groups}; acceptate de model: ${report.candidates.size}; respinse: ${report.rejected}.")
                     report.candidates.forEachIndexed { i,c -> append("\n\n${i+1}. ${c.picks.size} stații; lat ${c.location.latitude}; lon ${c.location.longitude}; RMS ${c.location.solution.rmsSeconds} s; semiaxă 95% ${c.location.uncertainty?.major95Km} km; origine UTC s ${c.location.solution.originSeconds}") }
-                    append("\nModel omogen, adâncime fixă; fazele declarate nu sunt validate independent.")
+                    append("\n" + getString(R.string.sg_dynamic_1))
                 }
             }
         }.show()
@@ -102,11 +102,11 @@ class MainActivity : AppCompatActivity() {
         if(uri != null) stationTask {
             val bytes=contentResolver.openInputStream(uri)?.use { StationWire.read(it) } ?: error(getString(R.string.sg_feedback_6))
             val pick=TrustedStations(applicationContext).use { it.accept(bytes,System.currentTimeMillis()) } ?: error("Mesaj neautorizat, expirat sau repetat")
-            "Măsurătoare semnată acceptată: ${pick.station}. Faza declarată nu este verificată independent."
+            getString(R.string.sg_dynamic_2, pick.station)
         }
     }
     private fun stationTask(work:()->String) { Thread {
-        val message=runCatching(work).getOrElse { "Operațiune eșuată: ${it.message}" }
+        val message=runCatching(work).getOrElse { getString(R.string.sg_dynamic_3, it.message.orEmpty()) }
         runOnUiThread { if(!isDestroyed && !isFinishing) androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_advanced_5).setMessage(message).setPositiveButton(R.string.sg_dialog_close,null).show() }
     }.start() }
     private var lanDiscovery: LanDiscovery? = null
@@ -118,7 +118,7 @@ class MainActivity : AppCompatActivity() {
         val dialog=androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_advanced_6).setView(output).setPositiveButton(R.string.sg_dialog_close,null).create()
         dialog.setOnDismissListener{d.stop();if(lanDiscovery===d)lanDiscovery=null}
         dialog.show()
-        runCatching{d.scan()}.onFailure{output.append("\nCăutare indisponibilă")}
+        runCatching{d.scan()}.onFailure{output.append("\n" + getString(R.string.sg_dynamic_4))}
     }
     private fun selectLanStation() {
         lanDiscovery?.stop()
@@ -143,14 +143,14 @@ class MainActivity : AppCompatActivity() {
             val pick=contentResolver.openInputStream(uri)?.use { ResearchImport.read(it) }?.single() ?: error("CSV indisponibil")
             val signed=StationIdentity.export(applicationContext,pick)
             val id=StationOutbox.enqueue(applicationContext,destination.first,destination.second,signed)
-            "Măsurătoare autorizată în coada persistentă: $id. Transmiterea va fi reîncercată automat până la expirarea semnăturii."
+            getString(R.string.sg_dynamic_5, id.toString())
         }
     }
     private fun lanDialog(receive:Boolean, selectedHost:String="") {
         val host=android.widget.EditText(this).apply{hint=if(receive) getString(R.string.sg_input_12) else getString(R.string.sg_input_13);setText(selectedHost)}
         val secret=android.widget.EditText(this).apply{hint=getString(R.string.sg_input_14);inputType=129}
         val layout=android.widget.LinearLayout(this).apply{orientation=android.widget.LinearLayout.VERTICAL;if(!receive)addView(host);addView(secret)}
-        androidx.appcompat.app.AlertDialog.Builder(this).setTitle(if(receive) "Recepție LAN: 60 secunde" else "Transmitere LAN criptată").setView(layout).setNegativeButton(R.string.sg_dialog_cancel,null).setPositiveButton(R.string.sg_dialog_continue){_,_->
+        androidx.appcompat.app.AlertDialog.Builder(this).setTitle(if(receive) getString(R.string.sg_dynamic_6) else getString(R.string.sg_dynamic_7)).setView(layout).setNegativeButton(R.string.sg_dialog_cancel,null).setPositiveButton(R.string.sg_dialog_continue){_,_->
             val h=host.text.toString().trim();val k=secret.text.toString().trim()
             if(receive) stationTask {
                 val advertisement=LanDiscovery(applicationContext){}
@@ -172,7 +172,7 @@ class MainActivity : AppCompatActivity() {
     private fun stationMenu() {
         androidx.appcompat.app.AlertDialog.Builder(this).setTitle(getString(R.string.sg_menu_4)).setItems(arrayOf(getString(R.string.sg_menu_5), getString(R.string.sg_menu_6), getString(R.string.sg_menu_7), getString(R.string.sg_menu_8), getString(R.string.sg_menu_9), getString(R.string.sg_menu_10), getString(R.string.sg_menu_11), getString(R.string.sg_menu_12), getString(R.string.sg_menu_13), getString(R.string.sg_menu_14), getString(R.string.sg_menu_15), getString(R.string.sg_menu_16), getString(R.string.sg_menu_17), getString(R.string.sg_menu_18), getString(R.string.sg_menu_19), getString(R.string.sg_menu_20), getString(R.string.sg_menu_21), getString(R.string.sg_menu_22), getString(R.string.sg_menu_23))) { _, i ->
             when(i) {
-                0 -> stationTask { val k=StationIdentity.key(); "Amprentă: ${SignedStationBatch.fingerprint(k.public)}\nCheie publică: ${java.util.Base64.getEncoder().encodeToString(k.public.encoded)}" }
+                0 -> stationTask { val k=StationIdentity.key(); getString(R.string.sg_dynamic_8, SignedStationBatch.fingerprint(k.public), java.util.Base64.getEncoder().encodeToString(k.public.encoded)) }
                 1 -> { val key=android.widget.EditText(this).apply{hint=getString(R.string.sg_input_16)}; val fp=android.widget.EditText(this).apply{hint=getString(R.string.sg_input_17)}; val layout=android.widget.LinearLayout(this).apply{orientation=android.widget.LinearLayout.VERTICAL;addView(key);addView(fp)}; androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_advanced_9).setView(layout).setNegativeButton(R.string.sg_dialog_cancel,null).setPositiveButton(R.string.sg_dialog_authorize){_,_->val k=key.text.toString().trim();val f=fp.text.toString().trim();stationTask{TrustedStations(applicationContext).use{it.enroll(k,f)};getString(R.string.sg_feedback_8)}}.show() }
                 2 -> signedPicker.launch(arrayOf("application/octet-stream","*/*"))
                 3 -> { val id=android.widget.EditText(this).apply{hint=getString(R.string.sg_input_18)}; androidx.appcompat.app.AlertDialog.Builder(this).setTitle(getString(R.string.sg_menu_8)).setView(id).setNegativeButton(R.string.sg_dialog_cancel,null).setPositiveButton(R.string.sg_dialog_revoke){_,_->val f=id.text.toString().trim();stationTask{TrustedStations(applicationContext).use{it.revoke(f)};getString(R.string.sg_feedback_9)}}.show() }
@@ -188,8 +188,8 @@ class MainActivity : AppCompatActivity() {
                 12 -> { calibrationCapture?.cancel(); calibrationCapture=CalibrationCapture(this).also{it.start()}; return@setItems }
                 11 -> selectLanStation()
                 12 -> persistentReceiver()
-                14 -> stationTask { "Mesaje în așteptare: ${StationOutbox.pending(applicationContext)}" }
-                15 -> stationTask { StationOutbox.cancelAll(applicationContext); "Anulare solicitată; o transmisie deja în curs poate fi finalizată." }
+                14 -> stationTask { getString(R.string.sg_dynamic_9, StationOutbox.pending(applicationContext).toString()) }
+                15 -> stationTask { StationOutbox.cancelAll(applicationContext); getString(R.string.sg_dynamic_10) }
                 13 -> stopService(android.content.Intent(this, LanReceiverService::class.java))
                 4 -> stationTask { TrustedStations(applicationContext).use{it.history(System.currentTimeMillis()).joinToString("\n"){p->"${p.station}: ${p.utcMs} UTC ms"}.ifBlank{getString(R.string.sg_feedback_10)}} }
             }
@@ -206,7 +206,7 @@ class MainActivity : AppCompatActivity() {
     private fun showResearchModel(picks: List<StationExchange.Pick>) {
         val fields = listOf(getString(R.string.sg_input_3), getString(R.string.sg_input_4), getString(R.string.sg_input_5), getString(R.string.sg_input_6)).map { label -> android.widget.EditText(this).apply { hint=label; inputType=android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL } }
         val layout=android.widget.LinearLayout(this).apply { orientation=android.widget.LinearLayout.VERTICAL; fields.forEach { addView(it) } }
-        androidx.appcompat.app.AlertDialog.Builder(this).setTitle("Model experimental: ${picks.size} stații").setView(layout).setNegativeButton(R.string.sg_dialog_cancel,null).setPositiveButton(R.string.sg_dialog_calculate) { _,_ ->
+        androidx.appcompat.app.AlertDialog.Builder(this).setTitle(getString(R.string.sg_dynamic_11, picks.size)).setView(layout).setNegativeButton(R.string.sg_dialog_cancel,null).setPositiveButton(R.string.sg_dialog_calculate) { _,_ ->
             val model=runCatching { val v=fields.map { it.text.toString().toDouble() }; ResearchImport.Model(v[0],v[1],v[2],v[3]) }.getOrNull()
             if(model==null) Toast.makeText(this,getString(R.string.sg_input_20),Toast.LENGTH_LONG).show()
             else Thread {
@@ -258,7 +258,7 @@ class MainActivity : AppCompatActivity() {
                     val peak = intent.getFloatExtra("peak", Float.NaN)
                     lastLocal = EarthquakeEvent(0, intent.getLongExtra("utc",0), intent.getDoubleExtra("lat",Double.NaN).takeIf{it.isFinite()}, intent.getDoubleExtra("lon",Double.NaN).takeIf{it.isFinite()}, null,peak,null)
                     val location = intent.getStringExtra("location") ?: getString(R.string.sg_feedback_16)
-                    tvLast.text = "Vibrație neconfirmată: %.2f m/s²; locația telefonului: %s".format(peak, location)
+                    tvLast.text = getString(R.string.sg_dynamic_12, peak, location)
 
                 }
             }
@@ -321,11 +321,11 @@ class MainActivity : AppCompatActivity() {
                     if (isFinishing || isDestroyed) return@runOnUiThread
                     button.isEnabled = true
                     val message = result.fold({ events ->
-                        if (events.isEmpty()) "Niciun eveniment în răspunsul ${source.name}" else events.take(30).joinToString("\n\n") { e ->
+                        if (events.isEmpty()) getString(R.string.sg_dynamic_13, source.name) else events.take(30).joinToString("\n\n") { e ->
                             "${java.time.Instant.ofEpochMilli(e.utcMillis)} | ${e.magnitudeType ?: getString(R.string.sg_feedback_19)} ${e.magnitude ?: getString(R.string.sg_feedback_16)} | ${e.place} | ${e.source}"
                         }
                     }, { "Catalog indisponibil: ${it.message ?: "eroare"}" })
-                    androidx.appcompat.app.AlertDialog.Builder(this).setTitle("${source.name} – ultimele 24 h").setMessage(message + result.getOrNull()?.let { events -> local?.let { l -> "\n\nCorelări orientative (nu confirmări):\n" + Correlation.candidates(l,events).take(10).joinToString("\n") { m -> "${m.event.id}: %.1f km, %.1f s".format(m.distanceKm,m.delaySeconds) }.ifEmpty{getString(R.string.sg_feedback_20)} } ?: "" } .orEmpty()).setPositiveButton(R.string.sg_dialog_close, null).show()
+                    androidx.appcompat.app.AlertDialog.Builder(this).setTitle(getString(R.string.sg_dynamic_14, source.name)).setMessage(message + result.getOrNull()?.let { events -> local?.let { l -> "\n\n" + getString(R.string.sg_dynamic_15) + "\n" + Correlation.candidates(l,events).take(10).joinToString("\n") { m -> "${m.event.id}: %.1f km, %.1f s".format(m.distanceKm,m.delaySeconds) }.ifEmpty{getString(R.string.sg_feedback_20)} } ?: "" } .orEmpty()).setPositiveButton(R.string.sg_dialog_close, null).show()
                 }
             }.start()
             }.show()
@@ -348,7 +348,7 @@ class MainActivity : AppCompatActivity() {
                                 val target=java.io.File(file.parentFile,file.name+".catalog.txt")
                                 val tmp=java.io.File.createTempFile("evidence-", ".tmp",file.parentFile)
                                 try { tmp.writeText(report); check(tmp.renameTo(target)) } finally { tmp.delete() }
-                                report.take(4000)+"\nNu reprezintă confirmare sau etichetă de antrenare."
+                                report.take(4000)+"\n" + getString(R.string.sg_dynamic_16)
                             }
                             4 -> {
                                 val evidence=java.io.File(file.parentFile,file.name+".catalog.txt")
@@ -398,7 +398,7 @@ class MainActivity : AppCompatActivity() {
                         runCatching { CatalogSync.fetch(applicationContext,source) }.fold({ "${source.name}: ${it.size} rapoarte" }, { "${source.name}: indisponibil" })
                     }
                     val groups=CatalogAssociation.groups(store.recent())
-                    status.joinToString("\n")+"\n\nCache local (poate conține date vechi); grupări orientative, nu identități confirmate:\n"+groups.take(30).joinToString("\n\n") { g -> g.joinToString("\n") { e -> "${e.source}: ${java.time.Instant.ofEpochMilli(e.utcMillis)} | ${e.magnitude ?: getString(R.string.sg_feedback_16)} ${e.magnitudeType.orEmpty()} | ${e.place}" } }
+                    status.joinToString("\n")+"\n\n" + getString(R.string.sg_dynamic_17) + "\n"+groups.take(30).joinToString("\n\n") { g -> g.joinToString("\n") { e -> "${e.source}: ${java.time.Instant.ofEpochMilli(e.utcMillis)} | ${e.magnitude ?: getString(R.string.sg_feedback_16)} ${e.magnitudeType.orEmpty()} | ${e.place}" } }
                 }
             }
             runOnUiThread {

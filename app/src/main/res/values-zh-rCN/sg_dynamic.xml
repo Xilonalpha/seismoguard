@@ -1,0 +1,20 @@
+<resources>
+<string name="sg_dynamic_0">已配置持续接收器自动分析。实验结果，不提供预警。</string>
+<string name="sg_dynamic_1">均匀模型，固定深度；声明震相未经独立验证。</string>
+<string name="sg_dynamic_2">已接受签名测量：%1$s。声明震相未经独立核实。</string>
+<string name="sg_dynamic_3">操作失败：%1$s</string>
+<string name="sg_dynamic_4">搜索不可用</string>
+<string name="sg_dynamic_5">授权测量已加入持久队列：%1$s。签名过期前将自动重试发送。</string>
+<string name="sg_dynamic_6">LAN接收：60秒</string>
+<string name="sg_dynamic_7">加密LAN传输</string>
+<string name="sg_dynamic_8">指纹：%1$s\n公钥：%2$s</string>
+<string name="sg_dynamic_9">待处理消息：%1$s</string>
+<string name="sg_dynamic_10">已请求取消；正在进行的传输可能完成。</string>
+<string name="sg_dynamic_11">实验模型：%1$d 个台站</string>
+<string name="sg_dynamic_12">未确认振动：%1$.2f m/s²；手机位置：%2$s</string>
+<string name="sg_dynamic_13">%1$s 的响应中无事件</string>
+<string name="sg_dynamic_14">%1$s — 最近24小时</string>
+<string name="sg_dynamic_15">参考关联（非确认）：</string>
+<string name="sg_dynamic_16">不代表确认或训练标签。</string>
+<string name="sg_dynamic_17">本地缓存（可能包含旧数据）；参考分组，身份未经确认：</string>
+</resources>

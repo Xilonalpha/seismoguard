@@ -1,0 +1,20 @@
+<resources>
+<string name="sg_dynamic_0">Análisis automático configurado para el receptor persistente. Resultados experimentales, sin alertas.</string>
+<string name="sg_dynamic_1">Modelo homogéneo, profundidad fija; fases declaradas no validadas independientemente.</string>
+<string name="sg_dynamic_2">Medición firmada aceptada: %1$s. Fase declarada no verificada independientemente.</string>
+<string name="sg_dynamic_3">Error de operación: %1$s</string>
+<string name="sg_dynamic_4">Búsqueda no disponible</string>
+<string name="sg_dynamic_5">Medición autorizada en cola persistente: %1$s. Se reintentará automáticamente hasta que caduque la firma.</string>
+<string name="sg_dynamic_6">Recepción LAN: 60 segundos</string>
+<string name="sg_dynamic_7">Transmisión LAN cifrada</string>
+<string name="sg_dynamic_8">Huella: %1$s\nClave pública: %2$s</string>
+<string name="sg_dynamic_9">Mensajes pendientes: %1$s</string>
+<string name="sg_dynamic_10">Cancelación solicitada; una transmisión en curso puede finalizar.</string>
+<string name="sg_dynamic_11">Modelo experimental: %1$d estaciones</string>
+<string name="sg_dynamic_12">Vibración no confirmada: %1$.2f m/s²; ubicación del teléfono: %2$s</string>
+<string name="sg_dynamic_13">Ningún evento en la respuesta de %1$s</string>
+<string name="sg_dynamic_14">%1$s – últimas 24 h</string>
+<string name="sg_dynamic_15">Correlaciones orientativas (no confirmaciones):</string>
+<string name="sg_dynamic_16">No constituye confirmación ni etiqueta de entrenamiento.</string>
+<string name="sg_dynamic_17">Caché local (puede contener datos antiguos); grupos orientativos, no identidades confirmadas:</string>
+</resources>

@@ -1,0 +1,20 @@
+<resources>
+<string name="sg_dynamic_0">Automatische Analyse für Dauerempfänger konfiguriert. Experimentelle Ergebnisse, keine Warnungen.</string>
+<string name="sg_dynamic_1">Homogenes Modell, feste Tiefe; deklarierte Phasen nicht unabhängig validiert.</string>
+<string name="sg_dynamic_2">Signierte Messung akzeptiert: %1$s. Deklarierte Phase nicht unabhängig geprüft.</string>
+<string name="sg_dynamic_3">Vorgang fehlgeschlagen: %1$s</string>
+<string name="sg_dynamic_4">Suche nicht verfügbar</string>
+<string name="sg_dynamic_5">Autorisierte Messung in dauerhafter Warteschlange: %1$s. Automatische Wiederholung bis zum Ablauf der Signatur.</string>
+<string name="sg_dynamic_6">LAN-Empfang: 60 Sekunden</string>
+<string name="sg_dynamic_7">Verschlüsselte LAN-Übertragung</string>
+<string name="sg_dynamic_8">Fingerabdruck: %1$s\nÖffentlicher Schlüssel: %2$s</string>
+<string name="sg_dynamic_9">Ausstehende Nachrichten: %1$s</string>
+<string name="sg_dynamic_10">Abbruch angefordert; laufende Übertragung kann abgeschlossen werden.</string>
+<string name="sg_dynamic_11">Experimentelles Modell: %1$d Stationen</string>
+<string name="sg_dynamic_12">Unbestätigte Vibration: %1$.2f m/s²; Telefonstandort: %2$s</string>
+<string name="sg_dynamic_13">Keine Ereignisse in Antwort von %1$s</string>
+<string name="sg_dynamic_14">%1$s – letzte 24 h</string>
+<string name="sg_dynamic_15">Indikative Korrelationen (keine Bestätigungen):</string>
+<string name="sg_dynamic_16">Keine Bestätigung oder Trainingskennzeichnung.</string>
+<string name="sg_dynamic_17">Lokaler Cache (möglicherweise alte Daten); indikative Gruppen, keine bestätigten Identitäten:</string>
+</resources>

@@ -1,0 +1,20 @@
+<resources>
+<string name="sg_dynamic_0">Analiză automată configurată pentru receptorul persistent. Rezultate experimentale, fără alerte.</string>
+<string name="sg_dynamic_1">Model omogen, adâncime fixă; fazele declarate nu sunt validate independent.</string>
+<string name="sg_dynamic_2">Măsurătoare semnată acceptată: %1$s. Faza declarată nu este verificată independent.</string>
+<string name="sg_dynamic_3">Operațiune eșuată: %1$s</string>
+<string name="sg_dynamic_4">Căutare indisponibilă</string>
+<string name="sg_dynamic_5">Măsurătoare autorizată în coada persistentă: %1$s. Transmiterea va fi reîncercată automat până la expirarea semnăturii.</string>
+<string name="sg_dynamic_6">Recepție LAN: 60 secunde</string>
+<string name="sg_dynamic_7">Transmitere LAN criptată</string>
+<string name="sg_dynamic_8">Amprentă: %1$s\nCheie publică: %2$s</string>
+<string name="sg_dynamic_9">Mesaje în așteptare: %1$s</string>
+<string name="sg_dynamic_10">Anulare solicitată; o transmisie deja în curs poate fi finalizată.</string>
+<string name="sg_dynamic_11">Model experimental: %1$d stații</string>
+<string name="sg_dynamic_12">Vibrație neconfirmată: %1$.2f m/s²; locația telefonului: %2$s</string>
+<string name="sg_dynamic_13">Niciun eveniment în răspunsul %1$s</string>
+<string name="sg_dynamic_14">%1$s – ultimele 24 h</string>
+<string name="sg_dynamic_15">Corelări orientative (nu confirmări):</string>
+<string name="sg_dynamic_16">Nu reprezintă confirmare sau etichetă de antrenare.</string>
+<string name="sg_dynamic_17">Cache local (poate conține date vechi); grupări orientative, nu identități confirmate:</string>
+</resources>

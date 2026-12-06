@@ -1,0 +1,20 @@
+<resources>
+<string name="sg_dynamic_0">常時受信機の自動解析を設定しました。実験結果であり警報はありません。</string>
+<string name="sg_dynamic_1">均質モデル、固定深度。申告された位相は独立に検証されていません。</string>
+<string name="sg_dynamic_2">署名付き測定を受理：%1$s。申告位相は独立に確認されていません。</string>
+<string name="sg_dynamic_3">操作失敗：%1$s</string>
+<string name="sg_dynamic_4">検索利用不可</string>
+<string name="sg_dynamic_5">承認済み測定を永続キューに登録：%1$s。署名の期限まで自動再送します。</string>
+<string name="sg_dynamic_6">LAN受信：60秒</string>
+<string name="sg_dynamic_7">暗号化LAN送信</string>
+<string name="sg_dynamic_8">フィンガープリント：%1$s\n公開鍵：%2$s</string>
+<string name="sg_dynamic_9">保留メッセージ：%1$s</string>
+<string name="sg_dynamic_10">取消を要求しました。進行中の送信は完了する場合があります。</string>
+<string name="sg_dynamic_11">実験モデル：%1$d 観測点</string>
+<string name="sg_dynamic_12">未確認の振動：%1$.2f m/s²、端末位置：%2$s</string>
+<string name="sg_dynamic_13">%1$s の応答にイベントなし</string>
+<string name="sg_dynamic_14">%1$s — 過去24時間</string>
+<string name="sg_dynamic_15">参考相関（確認ではありません）：</string>
+<string name="sg_dynamic_16">確認または学習ラベルではありません。</string>
+<string name="sg_dynamic_17">ローカルキャッシュ（古いデータを含む場合あり）。参考グループであり同一性は未確認：</string>
+</resources>

@@ -1,0 +1,20 @@
+<resources>
+<string name="sg_dynamic_0">Analyse automatique configurée pour le récepteur persistant. Résultats expérimentaux, aucune alerte.</string>
+<string name="sg_dynamic_1">Modèle homogène, profondeur fixe ; phases déclarées non validées indépendamment.</string>
+<string name="sg_dynamic_2">Mesure signée acceptée : %1$s. Phase déclarée non vérifiée indépendamment.</string>
+<string name="sg_dynamic_3">Échec de l’opération : %1$s</string>
+<string name="sg_dynamic_4">Recherche indisponible</string>
+<string name="sg_dynamic_5">Mesure autorisée dans la file persistante : %1$s. Nouveaux essais automatiques jusqu’à expiration de la signature.</string>
+<string name="sg_dynamic_6">Réception LAN : 60 secondes</string>
+<string name="sg_dynamic_7">Transmission LAN chiffrée</string>
+<string name="sg_dynamic_8">Empreinte : %1$s\nClé publique : %2$s</string>
+<string name="sg_dynamic_9">Messages en attente : %1$s</string>
+<string name="sg_dynamic_10">Annulation demandée ; une transmission en cours peut se terminer.</string>
+<string name="sg_dynamic_11">Modèle expérimental : %1$d stations</string>
+<string name="sg_dynamic_12">Vibration non confirmée : %1$.2f m/s² ; position du téléphone : %2$s</string>
+<string name="sg_dynamic_13">Aucun événement dans la réponse de %1$s</string>
+<string name="sg_dynamic_14">%1$s – dernières 24 h</string>
+<string name="sg_dynamic_15">Corrélations indicatives (pas des confirmations) :</string>
+<string name="sg_dynamic_16">Ne constitue ni confirmation ni étiquette d’entraînement.</string>
+<string name="sg_dynamic_17">Cache local (données potentiellement anciennes) ; groupes indicatifs, identités non confirmées :</string>
+</resources>
