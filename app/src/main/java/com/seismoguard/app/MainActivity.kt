@@ -67,7 +67,7 @@ class MainActivity : AppCompatActivity() {
     }
     private fun groupTrusted(automatic:Boolean=false) {
         val fields=listOf("Distanță maximă între stații (km)","Interval maxim (s)","Viteză P (km/s)","Adâncime (km)","Rază căutare (km)","Pas grilă (km)","RMS maxim (s)","Semiaxă majoră maximă (km)").map { label -> android.widget.EditText(this).apply{hint=label;inputType=8194} }
-        val layout=android.widget.LinearLayout(this).apply{orientation=1;fields.forEach{addView(it)}}
+        val layout=android.widget.LinearLayout(this).apply{orientation=android.widget.LinearLayout.VERTICAL;fields.forEach{addView(it)}}
         val scroll=android.widget.ScrollView(this).apply{addView(layout)}
         androidx.appcompat.app.AlertDialog.Builder(this).setTitle("Analiză colectivă experimentală").setView(scroll).setNegativeButton("Anulează",null).setPositiveButton("Analizează toate"){_,_->
             val values=fields.map{it.text.toString().toDoubleOrNull()}
@@ -90,7 +90,7 @@ class MainActivity : AppCompatActivity() {
     private fun locateTrusted() {
         val start=android.widget.EditText(this).apply{hint="Început UTC (milisecunde)";inputType=2}
         val end=android.widget.EditText(this).apply{hint="Sfârșit UTC (milisecunde)";inputType=2}
-        val layout=android.widget.LinearLayout(this).apply{orientation=1;addView(start);addView(end)}
+        val layout=android.widget.LinearLayout(this).apply{orientation=android.widget.LinearLayout.VERTICAL;addView(start);addView(end)}
         androidx.appcompat.app.AlertDialog.Builder(this).setTitle("Selectează intervalul evenimentului").setView(layout).setNegativeButton("Anulează",null).setPositiveButton("Continuă"){_,_->
             val a=start.text.toString().toDoubleOrNull();val b=end.text.toString().toDoubleOrNull()
             Thread { val result=runCatching { require(a!=null && b!=null); TrustedStations(applicationContext).use{StationExport.window(it.history(System.currentTimeMillis()),a,b)}.also{require(it.size>=4)} }
@@ -149,7 +149,7 @@ class MainActivity : AppCompatActivity() {
     private fun lanDialog(receive:Boolean, selectedHost:String="") {
         val host=android.widget.EditText(this).apply{hint=if(receive) "IP local al acestui telefon" else "IP local sau station:identificator";setText(selectedHost)}
         val secret=android.widget.EditText(this).apply{hint="Secret comun Base64";inputType=129}
-        val layout=android.widget.LinearLayout(this).apply{orientation=1;if(!receive)addView(host);addView(secret)}
+        val layout=android.widget.LinearLayout(this).apply{orientation=android.widget.LinearLayout.VERTICAL;if(!receive)addView(host);addView(secret)}
         androidx.appcompat.app.AlertDialog.Builder(this).setTitle(if(receive) "Recepție LAN: 60 secunde" else "Transmitere LAN criptată").setView(layout).setNegativeButton("Anulează",null).setPositiveButton("Continuă"){_,_->
             val h=host.text.toString().trim();val k=secret.text.toString().trim()
             if(receive) stationTask {
@@ -161,7 +161,7 @@ class MainActivity : AppCompatActivity() {
     }
     private fun persistentReceiver() {
         val secret=android.widget.EditText(this).apply{hint="Secret comun Base64";inputType=129}
-        val layout=android.widget.LinearLayout(this).apply{orientation=1;addView(secret)}
+        val layout=android.widget.LinearLayout(this).apply{orientation=android.widget.LinearLayout.VERTICAL;addView(secret)}
         androidx.appcompat.app.AlertDialog.Builder(this).setTitle("Recepție LAN în fundal").setView(layout).setNegativeButton("Anulează",null).setPositiveButton("Pornește"){_,_->
             val k=secret.text.toString().trim()
             if(runCatching{LanTransport.key(k)}.isSuccess) {
@@ -173,7 +173,7 @@ class MainActivity : AppCompatActivity() {
         androidx.appcompat.app.AlertDialog.Builder(this).setTitle("Stații autentificate").setItems(arrayOf("Identitatea locală", "Autorizează stație", "Import mesaj semnat", "Revocă stație", "Măsurători acceptate", "Semnează și distribuie CSV revizuit", "Localizează din stații autorizate", "Generează secret LAN", "Trimite CSV prin LAN", "Primește prin LAN", "Descoperă stații Wi-Fi", "Trimite către stație descoperită", "Pornește receptor persistent", "Oprește receptor persistent", "Coada de transmitere", "Anulează transmisiile în așteptare", "Grupează sosirile automat", "Configurează analiza continuă", "Dezactivează analiza continuă")) { _, i ->
             when(i) {
                 0 -> stationTask { val k=StationIdentity.key(); "Amprentă: ${SignedStationBatch.fingerprint(k.public)}\nCheie publică: ${java.util.Base64.getEncoder().encodeToString(k.public.encoded)}" }
-                1 -> { val key=android.widget.EditText(this).apply{hint="Cheie publică Base64"}; val fp=android.widget.EditText(this).apply{hint="Amprentă verificată separat"}; val layout=android.widget.LinearLayout(this).apply{orientation=1;addView(key);addView(fp)}; androidx.appcompat.app.AlertDialog.Builder(this).setTitle("Verifică identitatea prin canal independent").setView(layout).setNegativeButton("Anulează",null).setPositiveButton("Autorizează"){_,_->val k=key.text.toString().trim();val f=fp.text.toString().trim();stationTask{TrustedStations(applicationContext).use{it.enroll(k,f)};"Stație autorizată"}}.show() }
+                1 -> { val key=android.widget.EditText(this).apply{hint="Cheie publică Base64"}; val fp=android.widget.EditText(this).apply{hint="Amprentă verificată separat"}; val layout=android.widget.LinearLayout(this).apply{orientation=android.widget.LinearLayout.VERTICAL;addView(key);addView(fp)}; androidx.appcompat.app.AlertDialog.Builder(this).setTitle("Verifică identitatea prin canal independent").setView(layout).setNegativeButton("Anulează",null).setPositiveButton("Autorizează"){_,_->val k=key.text.toString().trim();val f=fp.text.toString().trim();stationTask{TrustedStations(applicationContext).use{it.enroll(k,f)};"Stație autorizată"}}.show() }
                 2 -> signedPicker.launch(arrayOf("application/octet-stream","*/*"))
                 3 -> { val id=android.widget.EditText(this).apply{hint="Amprentă stație"}; androidx.appcompat.app.AlertDialog.Builder(this).setTitle("Revocă stație").setView(id).setNegativeButton("Anulează",null).setPositiveButton("Revocă"){_,_->val f=id.text.toString().trim();stationTask{TrustedStations(applicationContext).use{it.revoke(f)};"Revocare executată"}}.show() }
                 5 -> exportPicker.launch(arrayOf("text/*","*/*"))
