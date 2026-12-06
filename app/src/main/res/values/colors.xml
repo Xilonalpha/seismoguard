@@ -8,4 +8,9 @@
     <color name="white">#FFFFFFFF</color>
     <color name="red_alert">#FFD32F2F</color>
     <color name="green_safe">#FF388E3C</color>
+    <color name="sg_bg">#081522</color>
+    <color name="sg_surface">#102638</color>
+    <color name="sg_cyan">#00D9ED</color>
+    <color name="sg_text">#EAF4FA</color>
+    <color name="sg_muted">#A7C0D0</color>
 </resources>
