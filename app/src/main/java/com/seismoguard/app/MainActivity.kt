@@ -31,7 +31,7 @@ class MainActivity : AppCompatActivity() {
     private fun annotateRecording(file: java.io.File) {
         val labels = TrainingRecord.Label.values()
         androidx.appcompat.app.AlertDialog.Builder(this).setTitle("Etichetă declarată, nevalidată")
-            .setItems(arrayOf("Activitate umană", "Repaus controlat", "Posibil seismic", "Necunoscut")) { _, index ->
+            .setItems(arrayOf(getString(R.string.sg_menu_0), getString(R.string.sg_menu_1), getString(R.string.sg_menu_2), getString(R.string.sg_menu_3))) { _, index ->
                 val note = android.widget.EditText(this).apply { hint="Descrie observația și contextul"; setSingleLine(true) }
                 androidx.appcompat.app.AlertDialog.Builder(this).setTitle("Proveniența observației").setView(note)
                     .setNegativeButton(R.string.sg_dialog_cancel,null).setPositiveButton(R.string.sg_dialog_save) { _, _ ->
@@ -170,12 +170,12 @@ class MainActivity : AppCompatActivity() {
         }.show()
     }
     private fun stationMenu() {
-        androidx.appcompat.app.AlertDialog.Builder(this).setTitle("Stații autentificate").setItems(arrayOf("Identitatea locală", "Autorizează stație", "Import mesaj semnat", "Revocă stație", "Măsurători acceptate", "Semnează și distribuie CSV revizuit", "Localizează din stații autorizate", "Generează secret LAN", "Trimite CSV prin LAN", "Primește prin LAN", "Descoperă stații Wi-Fi", "Trimite către stație descoperită", "Pornește receptor persistent", "Oprește receptor persistent", "Coada de transmitere", "Anulează transmisiile în așteptare", "Grupează sosirile automat", "Configurează analiza continuă", "Dezactivează analiza continuă")) { _, i ->
+        androidx.appcompat.app.AlertDialog.Builder(this).setTitle(getString(R.string.sg_menu_4)).setItems(arrayOf(getString(R.string.sg_menu_5), getString(R.string.sg_menu_6), getString(R.string.sg_menu_7), getString(R.string.sg_menu_8), getString(R.string.sg_menu_9), getString(R.string.sg_menu_10), getString(R.string.sg_menu_11), getString(R.string.sg_menu_12), getString(R.string.sg_menu_13), getString(R.string.sg_menu_14), getString(R.string.sg_menu_15), getString(R.string.sg_menu_16), getString(R.string.sg_menu_17), getString(R.string.sg_menu_18), getString(R.string.sg_menu_19), getString(R.string.sg_menu_20), getString(R.string.sg_menu_21), getString(R.string.sg_menu_22), getString(R.string.sg_menu_23))) { _, i ->
             when(i) {
                 0 -> stationTask { val k=StationIdentity.key(); "Amprentă: ${SignedStationBatch.fingerprint(k.public)}\nCheie publică: ${java.util.Base64.getEncoder().encodeToString(k.public.encoded)}" }
                 1 -> { val key=android.widget.EditText(this).apply{hint="Cheie publică Base64"}; val fp=android.widget.EditText(this).apply{hint="Amprentă verificată separat"}; val layout=android.widget.LinearLayout(this).apply{orientation=android.widget.LinearLayout.VERTICAL;addView(key);addView(fp)}; androidx.appcompat.app.AlertDialog.Builder(this).setTitle("Verifică identitatea prin canal independent").setView(layout).setNegativeButton(R.string.sg_dialog_cancel,null).setPositiveButton(R.string.sg_dialog_authorize){_,_->val k=key.text.toString().trim();val f=fp.text.toString().trim();stationTask{TrustedStations(applicationContext).use{it.enroll(k,f)};"Stație autorizată"}}.show() }
                 2 -> signedPicker.launch(arrayOf("application/octet-stream","*/*"))
-                3 -> { val id=android.widget.EditText(this).apply{hint="Amprentă stație"}; androidx.appcompat.app.AlertDialog.Builder(this).setTitle("Revocă stație").setView(id).setNegativeButton(R.string.sg_dialog_cancel,null).setPositiveButton(R.string.sg_dialog_revoke){_,_->val f=id.text.toString().trim();stationTask{TrustedStations(applicationContext).use{it.revoke(f)};"Revocare executată"}}.show() }
+                3 -> { val id=android.widget.EditText(this).apply{hint="Amprentă stație"}; androidx.appcompat.app.AlertDialog.Builder(this).setTitle(getString(R.string.sg_menu_8)).setView(id).setNegativeButton(R.string.sg_dialog_cancel,null).setPositiveButton(R.string.sg_dialog_revoke){_,_->val f=id.text.toString().trim();stationTask{TrustedStations(applicationContext).use{it.revoke(f)};"Revocare executată"}}.show() }
                 5 -> exportPicker.launch(arrayOf("text/*","*/*"))
                 6 -> locateTrusted()
                 16 -> groupTrusted()
@@ -299,7 +299,7 @@ class MainActivity : AppCompatActivity() {
         }
         findViewById<MaterialButton>(R.id.btnCatalog).setOnClickListener { button ->
             val sources=CatalogClient.Source.values()
-            androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_dialog_catalog_title).setItems((sources.map{it.name}+listOf("Toate sursele / cache local","Activează sincronizarea automată","Dezactivează sincronizarea automată","Starea surselor / cache offline","Evenimente salvate offline","Import stații CSV / localizare experimentală","Pornește flux EMSC live","Oprește flux EMSC live","Stare flux EMSC live","Stații autentificate","Instalează model PhaseNet ONNX","Descarcă PhaseNet ETHZ","Calibrare accelerometru")).toTypedArray()) { _, index ->
+            androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_dialog_catalog_title).setItems((sources.map{it.name}+listOf(getString(R.string.sg_menu_24),getString(R.string.sg_menu_25),getString(R.string.sg_menu_26),getString(R.string.sg_menu_27),getString(R.string.sg_menu_28),getString(R.string.sg_menu_29),getString(R.string.sg_menu_30),getString(R.string.sg_menu_31),getString(R.string.sg_menu_32),getString(R.string.sg_menu_4),getString(R.string.sg_menu_33),getString(R.string.sg_menu_34),getString(R.string.sg_menu_35))).toTypedArray()) { _, index ->
             when(index-sources.size) {
                 11 -> { androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_dialog_ai_download).setMessage("Model din depozitul public SED. Necesită internet o singură dată. Precizia pe telefoane nu este validată.").setPositiveButton(R.string.sg_dialog_download) { _, _ -> stationTask { NeuralPicker.download(applicationContext) } }.setNegativeButton(R.string.sg_dialog_cancel,null).show(); return@setItems }
                 10 -> { modelPicker.launch(arrayOf("*/*")); return@setItems }
@@ -335,7 +335,7 @@ class MainActivity : AppCompatActivity() {
             if (file == null) Toast.makeText(this,"Nicio înregistrare disponibilă",Toast.LENGTH_SHORT).show()
             else {
                 androidx.appcompat.app.AlertDialog.Builder(this).setTitle("Înregistrare locală")
-                    .setItems(arrayOf("Export CSV brut", "Etichetează pentru cercetare", "Export CSV și etichetă", "Corelează cu cache seismic", "Export CSV și dovezi catalog")) { _, choice ->
+                    .setItems(arrayOf(getString(R.string.sg_menu_36), getString(R.string.sg_menu_37), getString(R.string.sg_menu_38), getString(R.string.sg_menu_39), getString(R.string.sg_menu_40))) { _, choice ->
                         when(choice) {
                             0 -> shareResearchFiles(listOf(file))
                             1 -> annotateRecording(file)
