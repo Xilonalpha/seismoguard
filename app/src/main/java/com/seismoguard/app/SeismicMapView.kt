@@ -12,47 +12,86 @@ import kotlin.math.hypot
 /** Equirectangular coordinate plot of catalog reports; no synthetic locations or inferred magnitudes. */
 class SeismicMapView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null): View(context, attrs) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private var allEvents = emptyList<CatalogEvent>()
     private var events = emptyList<CatalogEvent>()
+    private var source: String? = null
+    private var minMagnitude: Double? = null
+    private var zoom = 1f
+    private var offsetX = 0f
+    private var offsetY = 0f
+    private var multiTouch = false
+    private fun clampPan() {
+        offsetX = offsetX.coerceIn(-((width-2*inset).coerceAtLeast(0f))*(zoom-1)/2, ((width-2*inset).coerceAtLeast(0f))*(zoom-1)/2)
+        offsetY = offsetY.coerceIn(-((height-2*inset).coerceAtLeast(0f))*(zoom-1)/2, ((height-2*inset).coerceAtLeast(0f))*(zoom-1)/2)
+    }
+    fun resetViewport() { zoom=1f; offsetX=0f; offsetY=0f; invalidate() }
+    fun filter(sourceName: String?, minimum: Double?): Int {
+        source=sourceName; minMagnitude=minimum
+        events=allEvents.filter { (source == null || it.source == source) && (minMagnitude == null || it.magnitude?.let { m -> m >= minMagnitude!! } == true) }
+        selected=null; invalidate(); return events.size
+    }
+    private val scaleDetector = android.view.ScaleGestureDetector(context, object: android.view.ScaleGestureDetector.SimpleOnScaleGestureListener() {
+        override fun onScale(d: android.view.ScaleGestureDetector): Boolean {
+            val old=zoom
+            zoom=(zoom*d.scaleFactor).coerceIn(1f,16f)
+            val ratio=zoom/old
+            offsetX=(offsetX+width/2f-d.focusX)*ratio-width/2f+d.focusX
+            offsetY=(offsetY+height/2f-d.focusY)*ratio-height/2f+d.focusY
+            clampPan(); invalidate(); return true
+        }
+    })
+    private val gestures = android.view.GestureDetector(context, object: android.view.GestureDetector.SimpleOnGestureListener() {
+        override fun onDown(e: MotionEvent)=true
+        override fun onScroll(e1: MotionEvent?, e2: MotionEvent, distanceX: Float, distanceY: Float): Boolean {
+            if(!multiTouch && zoom>1f) { offsetX-=distanceX; offsetY-=distanceY; clampPan(); invalidate() }
+            return true
+        }
+        override fun onSingleTapUp(e: MotionEvent): Boolean {
+            if(multiTouch) return false
+            selected=events.minByOrNull { hypot((x(it.longitude!!)-e.x).toDouble(),(y(it.latitude!!)-e.y).toDouble()) }?.takeIf { hypot((x(it.longitude!!)-e.x).toDouble(),(y(it.latitude!!)-e.y).toDouble()) <= 24*resources.displayMetrics.density }
+            invalidate(); performClick(); return true
+        }
+    })
     var onEvent: ((CatalogEvent) -> Unit)? = null
     private var selected: CatalogEvent? = null
     private val inset get() = 20f * resources.displayMetrics.density
     fun setEvents(input: List<CatalogEvent>): Int {
-        events = input.filter { e -> e.latitude?.let { it.isFinite() && it in -90.0..90.0 } == true && e.longitude?.let { it.isFinite() && it in -180.0..180.0 } == true }
-        selected = null
-        invalidate()
-        return events.size
+        allEvents = input.filter { e -> e.latitude?.let { it.isFinite() && it in -90.0..90.0 } == true && e.longitude?.let { it.isFinite() && it in -180.0..180.0 } == true }
+        return filter(source,minMagnitude)
     }
-    private fun x(lon: Double) = inset + ((lon + 180.0) / 360.0 * (width - 2*inset)).toFloat()
-    private fun y(lat: Double) = inset + ((90.0 - lat) / 180.0 * (height - 2*inset)).toFloat()
+    private fun x(lon: Double) = width/2f + ((lon / 360.0) * (width - 2*inset)).toFloat()*zoom + offsetX
+    private fun y(lat: Double) = height/2f - (lat / 180.0 * (height - 2*inset)).toFloat()*zoom + offsetY
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         if(width <= 2*inset || height <= 2*inset) return
+        canvas.save()
+        canvas.clipRect(inset,inset,width-inset,height-inset)
         paint.color = Color.rgb(53,78,94)
         paint.strokeWidth = resources.displayMetrics.density
         paint.textSize = 10f * resources.displayMetrics.scaledDensity
         for(lon in -180..180 step 60) {
             val px=x(lon.toDouble())
             canvas.drawLine(px,inset,px,height-inset,paint)
-            if(lon != 180) canvas.drawText(lon.toString()+"°",px+2,height-inset+paint.textSize,paint)
+            if(lon != 180) canvas.drawText(lon.toString()+"°",px+2,height-inset-2,paint)
         }
         for(lat in -90..90 step 30) {
             val py=y(lat.toDouble())
             canvas.drawLine(inset,py,width-inset,py,paint)
-            canvas.drawText(lat.toString()+"°",2f,py-2,paint)
+            canvas.drawText(lat.toString()+"°",inset+2f,py-2,paint)
         }
         for(e in events.asReversed()) {
             paint.color = if(e == selected) Color.WHITE else Color.rgb(0,217,237)
             canvas.drawCircle(x(e.longitude!!),y(e.latitude!!),3f*resources.displayMetrics.density,paint)
         }
+        canvas.restore()
     }
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        if(event.action == MotionEvent.ACTION_DOWN) return true
-        if(event.action == MotionEvent.ACTION_UP) {
-            selected = events.minByOrNull { hypot((x(it.longitude!!)-event.x).toDouble(),(y(it.latitude!!)-event.y).toDouble()) }?.takeIf { hypot((x(it.longitude!!)-event.x).toDouble(),(y(it.latitude!!)-event.y).toDouble()) <= 24*resources.displayMetrics.density }
-            invalidate()
-            performClick()
-            return true
-        }
+        if(event.actionMasked == MotionEvent.ACTION_DOWN) multiTouch=false
+        if(event.pointerCount>1) multiTouch=true
+        parent.requestDisallowInterceptTouchEvent(multiTouch || zoom>1f)
+        scaleDetector.onTouchEvent(event)
+        gestures.onTouchEvent(event)
+        if(event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL) parent.requestDisallowInterceptTouchEvent(false)
         return true
     }
     override fun performClick(): Boolean {

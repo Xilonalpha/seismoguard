@@ -302,6 +302,24 @@ class MainActivity : AppCompatActivity() {
                 }
             }.start()
         }
+        findViewById<MaterialButton>(R.id.btnMapReset).setOnClickListener { map.resetViewport() }
+        var selectedSource = 0
+        var selectedMagnitude = 0
+        findViewById<MaterialButton>(R.id.btnMapFilter).setOnClickListener {
+            val sources = arrayOf(null,"USGS","INGV","EMSC","GFZ")
+            val magnitudes = arrayOf(null,2.0,3.0,4.0,5.0,6.0)
+            androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_map_source)
+                .setSingleChoiceItems(sources.map { it ?: getString(R.string.sg_map_all) }.toTypedArray(),selectedSource) { dialog, index ->
+                    dialog.dismiss()
+                    androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_map_magnitude)
+                        .setSingleChoiceItems(magnitudes.map { it?.let { value -> "M ≥ "+value } ?: getString(R.string.sg_map_all) }.toTypedArray(),selectedMagnitude) { second, mag ->
+                            selectedSource=index; selectedMagnitude=mag
+                            val count=map.filter(sources[index],magnitudes[mag])
+                            mapStatus.text=getString(R.string.sg_map_count,count)
+                            second.dismiss()
+                        }.setNegativeButton(R.string.sg_dialog_cancel,null).show()
+                }.setNegativeButton(R.string.sg_dialog_cancel,null).show()
+        }
         refresh.performClick()
 
         findViewById<MaterialButton>(R.id.btnLanguage).setOnClickListener {
