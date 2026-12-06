@@ -1,0 +1,56 @@
+package com.seismoguard.app
+
+import kotlin.math.*
+import java.util.ArrayDeque
+
+/** Timestamp-aware, experimental signal metrics; no seismic phase inference. */
+class SignalAnalysis {
+    data class Sample(val t: Long, val x: Double, val y: Double, val z: Double)
+    data class Metrics(val hz: Double, val ratio: Double?, val dominantHz: Double?, val rms: Double)
+    private val samples = ArrayDeque<Sample>()
+    fun reset() = samples.clear()
+    fun add(t: Long, x: Double, y: Double, z: Double) {
+        if (t < 0 || !x.isFinite() || !y.isFinite() || !z.isFinite()) return
+        samples.lastOrNull()?.let { if (t <= it.t || t-it.t > 250_000_000L) samples.clear() }
+        samples.addLast(Sample(t,x,y,z))
+        while (samples.size > 4096 || t-samples.first().t > 12_000_000_000L) samples.removeFirst()
+    }
+    fun metrics(): Metrics? {
+        val a=samples.toList(); if(a.size<64) return null
+        val end=a.last().t; val duration=(end-a.first().t)/1e9
+        if(duration<2) return null
+        val hz=(a.size-1)/duration
+        fun energy(s: Sample)=s.x*s.x+s.y*s.y+s.z*s.z
+        val recent=a.filter { end-it.t<=1_000_000_000L }
+        val baseline=a.filter { end-it.t in 1_000_000_001L..11_000_000_000L }
+        val sta=recent.map(::energy).average()
+        val lta=baseline.map(::energy).average()
+        val ratio=if(duration>=11 && lta.isFinite() && lta>1e-12) sta/lta else null
+        // Resample onto a uniform grid before windowed FFT. No interpolation across large gaps.
+        val n=128; val step=1e9/hz; val start=end-(n-1)*step
+        var dominant: Double?=null
+        if(start>=a.first().t && hz>=10 && a.zipWithNext().all { (u,v)->v.t-u.t<=2.5*step }) {
+            val power=DoubleArray(n/2); var j=0
+            val axes=Array(3){DoubleArray(n)}
+            for(i in 0 until n){
+                val t=start+i*step
+                while(j<a.size-2 && a[j+1].t<t) j++
+                val u=a[j]; val v=a[j+1]; val f=((t-u.t)/(v.t-u.t)).coerceIn(0.0,1.0)
+                axes[0][i]=u.x+f*(v.x-u.x); axes[1][i]=u.y+f*(v.y-u.y); axes[2][i]=u.z+f*(v.z-u.z)
+            }
+            for(axis in axes){
+                val mean=axis.average(); val re=DoubleArray(n){i->(axis[i]-mean)*(.5-.5*cos(2*PI*i/(n-1)))}; val im=DoubleArray(n)
+                fft(re,im); for(k in 1 until n/2) power[k]+=re[k]*re[k]+im[k]*im[k]
+            }
+            val k=(1 until n/2).maxByOrNull { power[it] }!!
+            if(power[k]>1e-10) dominant=k*hz/n
+        }
+        return Metrics(hz,ratio,dominant,sqrt(sta))
+    }
+    private fun fft(r:DoubleArray,i:DoubleArray){
+        val n=r.size; var j=0
+        for(k in 1 until n){var bit=n shr 1; while(j and bit !=0){j=j xor bit;bit=bit shr 1};j=j xor bit;if(k<j){val t=r[k];r[k]=r[j];r[j]=t}}
+        var len=2
+        while(len<=n){for(b in 0 until n step len) for(k in 0 until len/2){val angle=-2*PI*k/len;val c=cos(angle);val s=sin(angle);val u=b+k;val v=u+len/2;val x=r[v]*c-i[v]*s;val y=r[v]*s+i[v]*c;r[v]=r[u]-x;i[v]=i[u]-y;r[u]+=x;i[u]+=y};len*=2}
+    }
+}

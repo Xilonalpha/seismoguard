@@ -1,0 +1,275 @@
+package com.seismoguard.app
+
+import android.app.*
+import android.content.Context
+import android.content.Intent
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
+import android.os.*
+import androidx.core.app.NotificationCompat
+import androidx.localbroadcastmanager.content.LocalBroadcastManager
+
+class SeismoService : Service(), SensorEventListener {
+
+    companion object {
+        const val ACTION_START = "START"
+        const val ACTION_STOP = "STOP"
+        const val BROADCAST_ACCEL = "accel_update"
+        const val BROADCAST_BARO = "baro_update"
+        const val BROADCAST_QUAKE = "quake_detected"
+        const val CHANNEL_ID = "seismoguard_channel"
+    }
+
+    private lateinit var sensorManager: SensorManager
+    private var accelSensor: Sensor? = null
+    private var pressureSensor: Sensor? = null
+    private lateinit var detector: SeismoDetector
+    private lateinit var baroFilter: BarometerFilter
+    private lateinit var locationSync: LocationTimeSync
+    private var running = false
+    private var calibrationProfile: CalibrationProfile.Profile? = null
+    private var lastSample = -1L
+    private var lastUi = -1L
+    private val waveform = Waveform(4000)
+    private val context = SensorContext()
+    private val compensatedRows = java.util.TreeMap<Long, MotionSample>()
+    private var recordingDeclination: Double? = null
+    private val contextRows = java.util.TreeMap<Long, String>()
+    private val recorder = EventRecorder()
+    private var recordingEvent: EarthquakeEvent? = null
+    private var recordingTiming: StationTiming? = null
+    private val io = java.util.concurrent.Executors.newSingleThreadExecutor()
+
+    override fun onCreate() {
+        super.onCreate()
+        sensorManager = getSystemService(Context.SENSOR_SERVICE) as SensorManager
+        accelSensor = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+        pressureSensor = sensorManager.getDefaultSensor(Sensor.TYPE_PRESSURE)
+        baroFilter = BarometerFilter()
+        locationSync = LocationTimeSync(this)
+        detector = SeismoDetector { peakAccel, timestamp ->
+            handleQuakeDetected(peakAccel, timestamp)
+        }
+        createChannel()
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        when (intent?.action) {
+            ACTION_STOP -> {
+                stopForeground(STOP_FOREGROUND_REMOVE)
+                stopSelf()
+                return START_NOT_STICKY
+            }
+        }
+
+        // Porneste foreground cu notificare
+        if (running) return START_NOT_STICKY
+        val notif = buildNotification("Pornire...")
+        startForeground(1, notif)
+
+        val prefs = getSharedPreferences("instrument_calibration", Context.MODE_PRIVATE)
+        calibrationProfile = runCatching { CalibrationProfile.parse(prefs.getString("bias",null),prefs.getString("gain",null),prefs.getString("gravity",null),prefs.getString("residual",null),prefs.getLong("utc",0),prefs.getInt("samples",0)) }.getOrNull()
+        val sensor = accelSensor
+        if (sensor == null || !sensorManager.registerListener(this, sensor, 10000, 0)) {
+            LocalBroadcastManager.getInstance(this).sendBroadcast(Intent(BROADCAST_ACCEL).putExtra("error", "Accelerometru indisponibil"))
+            stopForeground(STOP_FOREGROUND_REMOVE); stopSelf(); return START_NOT_STICKY
+        }
+        running = true
+        listOf(Sensor.TYPE_ROTATION_VECTOR, Sensor.TYPE_GYROSCOPE, Sensor.TYPE_GRAVITY).forEach { type ->
+            sensorManager.getDefaultSensor(type)?.let { sensorManager.registerListener(this, it, 10000, 0) }
+        }
+        pressureSensor?.let { sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_NORMAL) }
+        return START_NOT_STICKY
+    }
+
+    override fun onSensorChanged(event: SensorEvent?) {
+        if (!running) return
+        event ?: return
+        when (event.sensor.type) {
+            Sensor.TYPE_ROTATION_VECTOR -> {
+                if (event.accuracy == SensorManager.SENSOR_STATUS_UNRELIABLE || event.values.size < 3 || event.values.any { !it.isFinite() }) {
+                    context.invalidate("rotation"); return
+                }
+                val matrix = FloatArray(9)
+                SensorManager.getRotationMatrixFromVector(matrix,event.values)
+                context.update("rotation",event.timestamp,matrix)
+            }
+            Sensor.TYPE_GYROSCOPE, Sensor.TYPE_GRAVITY -> {
+                val kind = if(event.sensor.type == Sensor.TYPE_GYROSCOPE) "gyro" else "gravity"
+                if(event.values.size < 3 || event.accuracy == SensorManager.SENSOR_STATUS_UNRELIABLE) context.invalidate(kind)
+                else context.update(kind,event.timestamp,event.values.copyOf(3))
+            }
+            Sensor.TYPE_ACCELEROMETER -> {
+                if (event.values.size < 3) return
+                val sample = MotionSample(event.timestamp,event.values[0],event.values[1],event.values[2])
+                if (sample.nanos < 0 || !sample.x.isFinite() || !sample.y.isFinite() || !sample.z.isFinite() || sample.nanos <= lastSample) return
+                if (lastSample >= 0 && sample.nanos-lastSample > 500_000_000L) {
+                    recorder.finish()?.let { saveRecording(it) }; waveform.clear()
+                }
+                lastSample = sample.nanos
+                val compensated = LinearMotion.compensate(sample,context.at("gravity",sample.nanos),context.at("rotation",sample.nanos),calibrationProfile?.calibration)
+                if (compensated != null) compensatedRows[sample.nanos] = compensated
+                while(compensatedRows.size > 20000) compensatedRows.pollFirstEntry()
+                contextRows[sample.nanos] = listOf(context.csv("rotation",sample.nanos,9),context.csv("gyro",sample.nanos,3),context.csv("gravity",sample.nanos,3), compensated?.let { "${it.x},${it.y},${it.z}" } ?: ",,").joinToString(",")
+                while(contextRows.size > 20000) contextRows.pollFirstEntry()
+                waveform.add(sample)
+                recorder.add(sample)?.let { saveRecording(it) }
+                val linear = detector.onAccelerometer(event.values[0], event.values[1], event.values[2], event.timestamp)
+                if (!linear.isFinite() || (lastUi >= 0 && event.timestamp-lastUi < 1_000_000_000L)) return
+                lastUi=event.timestamp
+                val intent = Intent(BROADCAST_ACCEL)
+                intent.putExtra("accel", linear)
+                intent.putExtra("waveform", waveform.snapshot().takeLast(250).flatMap { listOf(it.x,it.y,it.z) }.toFloatArray())
+                detector.analysis.metrics()?.let { m ->
+                    intent.putExtra("hz", m.hz)
+                    intent.putExtra("rms", m.rms)
+                    m.ratio?.let { intent.putExtra("ratio", it) }
+                    m.dominantHz?.let { intent.putExtra("dominant", it) }
+                }
+                intent.putExtra("stationary", detector.getStationarySec())
+                intent.putExtra("isStationary", detector.isStationary())
+                LocalBroadcastManager.getInstance(this).sendBroadcast(intent)
+
+                // Update notificare
+                val notif = buildNotification("Accel %.2f m/s2, stationar %ds, baro %s".format(linear, detector.getStationarySec(), baroFilter.getStatusString()))
+                val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                nm.notify(1, notif)
+            }
+            Sensor.TYPE_PRESSURE -> {
+                if (event.values.isEmpty() || !event.values[0].isFinite() || event.values[0] <= 0) return
+                baroFilter.onPressureChanged(event.values[0])
+                val intent = Intent(BROADCAST_BARO)
+                intent.putExtra("baro", baroFilter.getStatusString())
+                intent.putExtra("delta", baroFilter.lastDelta)
+                LocalBroadcastManager.getInstance(this).sendBroadcast(intent)
+            }
+        }
+    }
+
+    private fun handleQuakeDetected(peakAccel: Float, timestamp: Long) {
+        val loc = locationSync.getCurrentLocation()
+        val anchor = locationSync.anchor()
+        val utc = anchor.estimate(timestamp) ?: return
+        val event = EarthquakeEvent(timestamp, utc, loc?.latitude, loc?.longitude, loc?.accuracy, peakAccel, baroFilter.baseline?.let { baroFilter.lastDelta })
+        if (!recorder.start(timestamp, waveform.snapshot())) return
+        recordingEvent = event
+        recordingDeclination = loc?.takeIf { it.hasAltitude() && it.altitude.isFinite() }?.let {
+            android.hardware.GeomagneticField(it.latitude.toFloat(),it.longitude.toFloat(),it.altitude.toFloat(),utc).declination.toDouble()
+        }
+        recordingTiming = locationSync.gnssTiming()
+        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        nm.notify(2, buildAlertNotification(event))
+        val intent = Intent(BROADCAST_QUAKE).putExtra("peak", peakAccel)
+            .putExtra("utc", event.approximateUtcMillis)
+        if (loc != null) intent.putExtra("lat",loc.latitude).putExtra("lon",loc.longitude).putExtra("location", "%.5f, %.5f (±%.0f m)".format(loc.latitude, loc.longitude, loc.accuracy))
+        LocalBroadcastManager.getInstance(this).sendBroadcast(intent)
+    }
+
+    private fun saveRecording(recording: EventRecorder.Recording) {
+        val event = recordingEvent ?: return
+        recordingEvent = null
+        val sensorRows = recording.samples.associate { it.nanos to contextRows[it.nanos] }
+        val oriented = recording.samples.mapNotNull { compensatedRows[it.nanos] }
+        val profile = calibrationProfile
+        val declination = recordingDeclination
+        recordingDeclination = null
+        val timing = recordingTiming
+        recordingTiming = null
+        io.execute {
+        val quality = RecordingQuality.assess(recording)
+        val gyro = recording.samples.mapNotNull { sample ->
+            val fields = sensorRows[sample.nanos]?.split(',') ?: return@mapNotNull null
+            val x = fields.getOrNull(11)?.toFloatOrNull() ?: return@mapNotNull null
+            val y = fields.getOrNull(12)?.toFloatOrNull() ?: return@mapNotNull null
+            val z = fields.getOrNull(13)?.toFloatOrNull() ?: return@mapNotNull null
+            MotionSample(sample.nanos,x,y,z)
+        }
+        val diagnostics = MotionDiagnostics.assess(recording.samples,gyro)
+        val features = VibrationFeatures.assess(recording.samples)
+        val polarization = Polarization.assess(recording.samples)
+        val picks = PhaseCandidates.detect(recording.samples)
+        val refined = picks.mapNotNull { OnsetRefinement.refine(recording.samples, it.nanos) }.associateBy { it.nanos }
+        val csv = buildString {
+            append("sensor_elapsed_ns,raw_x_m_s2,raw_y_m_s2,raw_z_m_s2,trigger_elapsed_ns,trigger_approx_utc_ms,window_complete,station_lat,station_lon,station_accuracy_m,sample_rate_hz,max_gap_ms,jitter_ms,pre_s,post_s,device_rectilinearity,device_axis_x,device_axis_y,device_axis_z,energy_onset_ratio,gnss_location_utc_estimate_ms,gnss_elapsed_uncertainty_component_ms,gnss_anchor_age_s,experimental_refined_onset_variance_ratio,experimental_refined_onset_gain,rotation_elapsed_ns,r00,r01,r02,r10,r11,r12,r20,r21,r22,gyro_elapsed_ns,gyro_x_rad_s,gyro_y_rad_s,gyro_z_rad_s,gravity_elapsed_ns,gravity_x_m_s2,gravity_y_m_s2,gravity_z_m_s2,linear_up_m_s2,linear_magnetic_north_m_s2,linear_magnetic_east_m_s2\n")
+            recording.samples.forEach { val estimate=timing?.estimate(it.nanos); append("${it.nanos},${it.x},${it.y},${it.z},${recording.trigger},${event.approximateUtcMillis},${recording.complete},${event.latitude ?: ""},${event.longitude ?: ""},${event.locationAccuracyMeters ?: ""},${quality.hz ?: ""},${quality.largestGapMs ?: ""},${quality.jitterMs ?: ""},${quality.preSeconds},${quality.postSeconds},${polarization?.rectilinearity ?: ""},${polarization?.axisX ?: ""},${polarization?.axisY ?: ""},${polarization?.axisZ ?: ""},${picks.firstOrNull { p -> p.nanos == it.nanos }?.ratio ?: ""},${estimate?.utcMs ?: ""},${estimate?.reportedComponentMs ?: ""},${estimate?.anchorAgeSeconds ?: ""},${refined[it.nanos]?.varianceRatio ?: ""},${refined[it.nanos]?.improvement ?: ""},${sensorRows[it.nanos] ?: List(21){""}.joinToString(",")}\n") }
+        }
+            try {
+                val dir = java.io.File(filesDir,"events").apply { mkdirs() }
+                val file = java.io.File(dir,"${event.approximateUtcMillis}_${if (recording.complete) "window" else "partial"}_${java.util.UUID.randomUUID()}.csv")
+                val tmp = java.io.File(dir,file.name+".tmp")
+                java.io.FileOutputStream(tmp).use { out -> out.write(csv.toByteArray(Charsets.UTF_8)); out.fd.sync() }
+                check(tmp.renameTo(file))
+                val report = if (!NeuralPicker.installed(this)) "Model ONNX neinstalat"
+                    else if (!recording.complete || declination == null) "Fereastră incompletă sau declinație indisponibilă"
+                    else try {
+                        val window = NeuralWindow.prepare(oriented,recording.trigger,declination)
+                        if(window == null) "Semnal incompatibil cu modelul" else NeuralPicker.analyze(this,window)
+                    } catch(e: Exception) { "Inferență eșuată: ${e.javaClass.simpleName}" }
+                    catch(e: LinkageError) { "Motor ONNX indisponibil" }
+                java.io.File(dir,file.name+".features.txt").writeText(features?.let { "Descriptive demeaned raw acceleration; not a classifier\nduration_s=${it.durationSeconds}\nnorm_iqr_m_s2=${it.normIqr}\nmax_zero_crossings_per_s=${it.maxCrossingsPerSecond}\nintegrated_norm_m_s=${it.integratedNorm}\nmax_gap_s=${it.maxGapSeconds}" } ?: "Invalid data")
+                val diagnosticsFile = java.io.File(dir,file.name+".motion.txt")
+                diagnosticsFile.writeText("Diagnostic descriptiv; nu clasifică sursa vibrației.\n" +
+                    (diagnostics?.let { "AC RMS m/s²=${it.rms}\nAC peak m/s²=${it.peak}\nGyro coverage=${it.gyroCoverage}\nGyro RMS rad/s=${it.gyroRms ?: "indisponibil"}\nGyro peak rad/s=${it.gyroPeak ?: "indisponibil"}" } ?: "Date invalide"))
+                java.io.File(dir,file.name+".calibration.txt").writeText(profile?.let { "utc=${it.utc}\nbias=${it.calibration.bias.joinToString(",")}\ngain=${it.calibration.gain.joinToString(",")}\nresidual=${it.residual}\nMethod: differential gain on Android gravity subtraction; experimental" } ?: "No measured calibration profile")
+                val reportFile = java.io.File(dir,file.name+".neural.txt")
+                reportFile.writeText("Analiză experimentală; nu este alertă seismică.\nProfil: ${profile?.utc ?: "absent"}; corecție diferențială a sensibilității.\n$report")
+                LocalBroadcastManager.getInstance(this).sendBroadcast(Intent(BROADCAST_ACCEL).putExtra("neural",report))
+            } catch (e: Exception) {
+                android.util.Log.e("SeismoGuard","Salvare eșuată",e)
+                LocalBroadcastManager.getInstance(this).sendBroadcast(Intent(BROADCAST_ACCEL).putExtra("error","Salvarea evenimentului a eșuat"))
+            }
+        }
+    }
+
+    private fun createChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = NotificationChannel(CHANNEL_ID, "SeismoGuard Monitorizare", NotificationManager.IMPORTANCE_LOW)
+            channel.description = "Monitorizare experimentală"
+            val nm = getSystemService(NotificationManager::class.java)
+            nm.createNotificationChannel(channel)
+
+            val alertChannel = NotificationChannel("vibration_candidate", "Vibrații neconfirmate", NotificationManager.IMPORTANCE_DEFAULT)
+            alertChannel.enableVibration(false)
+            nm.createNotificationChannel(alertChannel)
+        }
+    }
+
+    private fun buildNotification(text: String): Notification {
+        val intent = Intent(this, MainActivity::class.java)
+        val pending = PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE)
+        return NotificationCompat.Builder(this, CHANNEL_ID)
+            .setContentTitle(getString(R.string.notif_title))
+            .setContentText(getString(R.string.notif_text, text))
+            .setSmallIcon(android.R.drawable.ic_dialog_alert)
+            .setContentIntent(pending)
+            .setOngoing(true)
+            .build()
+    }
+
+    private fun buildAlertNotification(event: EarthquakeEvent): Notification {
+        val intent = Intent(this, MainActivity::class.java)
+        val pending = PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE)
+        return NotificationCompat.Builder(this, "vibration_candidate")
+            .setContentTitle(getString(R.string.alert_title))
+            .setContentText(getString(R.string.alert_text, "%.2f m/s²".format(event.peakAccel)))
+            .setSmallIcon(android.R.drawable.ic_dialog_alert)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .setContentIntent(pending)
+            .setAutoCancel(true)
+            .build()
+    }
+
+    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onDestroy() {
+        running = false
+        sensorManager.unregisterListener(this)
+        recorder.finish()?.let { saveRecording(it) }
+        io.shutdown()
+        super.onDestroy()
+    }
+}

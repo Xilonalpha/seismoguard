@@ -1,0 +1,12 @@
+<resources>
+<string name="app_name">SeismoGuard</string>
+<string name="status_inactive">Monitorizare inactivă</string>
+<string name="status_active">Monitorizare experimentală</string>
+<string name="btn_start">Pornește monitorizarea</string>
+<string name="btn_stop">Oprește monitorizarea</string>
+<string name="permission_needed">Permisiuni opționale pentru locație și notificări</string>
+<string name="notif_title">SeismoGuard — monitorizare</string>
+<string name="notif_text">%s</string>
+<string name="alert_title">Vibrație neconfirmată</string>
+<string name="alert_text">Semnal local: %s. Nu confirmă un cutremur.</string>
+</resources>

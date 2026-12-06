@@ -1,0 +1,66 @@
+package com.seismoguard.app
+
+import ai.onnxruntime.*
+import android.content.Context
+import java.io.File
+import java.io.InputStream
+import java.nio.FloatBuffer
+
+/** Experimental inference; never promotes a model score to a confirmed earthquake. */
+object NeuralPicker {
+    private val env by lazy { OrtEnvironment.getEnvironment() }
+    private fun file(c: Context) = File(c.filesDir,"phasenet.onnx")
+    fun installed(c: Context) = file(c).isFile
+    private fun contract(s: OrtSession): List<String> {
+        val m=s.metadata.customMetadata
+        val prefix="seiscomp.picker."
+        require(m[prefix+"numComponents"]=="3" && m[prefix+"sampleRate"]?.toDoubleOrNull()==100.0 && m[prefix+"windowLength"]=="3001")
+        require((m[prefix+"componentOrder"]?:"ZNE")=="ZNE" && (m[prefix+"normalization"]?:"std")=="std")
+        val phases=m[prefix+"phases"]!!.split(',').map{it.trim()}
+        require(phases.size==3 && phases.toSet()==setOf("P","S","N"))
+        require(s.inputInfo.size==1 && s.outputInfo.size==1)
+        for(info in listOf(s.inputInfo.values.single().info,s.outputInfo.values.single().info)) {
+            require(info is TensorInfo && info.type==OnnxJavaType.FLOAT && info.shape.contentEquals(longArrayOf(1,3,3001)))
+        }
+        return phases
+    }
+    @Synchronized fun install(c:Context, input:InputStream, expected:Long? = null):String {
+        val tmp=File(c.filesDir,"phasenet.import")
+        try {
+            val hash = input.use { src -> tmp.outputStream().use { dst -> ModelTransfer.copy(src,dst,expected) } }
+            OrtSession.SessionOptions().use { opts -> env.createSession(tmp.absolutePath,opts).use { contract(it) } }
+            check(tmp.renameTo(file(c)))
+            return "Model ONNX instalat; compatibilitate structurală verificată, precizie nevalidată. SHA-256: $hash"
+        } finally { tmp.delete() }
+    }
+    fun download(c: Context): String {
+        val client = okhttp3.OkHttpClient.Builder()
+            .followRedirects(false).followSslRedirects(false)
+            .callTimeout(120, java.util.concurrent.TimeUnit.SECONDS).build()
+        val request = okhttp3.Request.Builder().url(ModelTransfer.URL).build()
+        return client.newCall(request).execute().use { response ->
+            check(response.isSuccessful) { "Descărcare model: HTTP ${response.code}" }
+            val body = requireNotNull(response.body)
+            install(c, body.byteStream(), body.contentLength().takeIf { it >= 0 })
+        }
+    }
+    @Synchronized fun analyze(c:Context,w:PhaseNetInput.Window):String {
+        if(!file(c).isFile) return "Model ONNX neinstalat"
+        OrtSession.SessionOptions().use { opts ->
+            opts.setIntraOpNumThreads(2)
+            env.createSession(file(c).absolutePath,opts).use { s ->
+                val phases=contract(s)
+                val flat=FloatArray(9003){i->w.channels[i/3001][i%3001]*kotlin.math.sqrt(3000f/3001f)}
+                OnnxTensor.createTensor(env,FloatBuffer.wrap(flat),longArrayOf(1,3,3001)).use { t ->
+                    s.run(mapOf(s.inputNames.single() to t)).use { r ->
+                        val output=(r[0] as OnnxTensor).floatBuffer
+                        require(output.remaining()==9003)
+                        val values=FloatArray(9003); output.get(values)
+                        require(values.all{it.isFinite() && it in 0f..1f})
+                        return listOf("P","S").joinToString("\n") { phase -> val row=phases.indexOf(phase)*3001; val i=(0..3000).maxByOrNull{values[row+it]}!!; "$phase: scor experimental ${values[row+i]}, elapsed_ns=${w.startNs+i*PhaseNetInput.STEP_NS}" }
+                    }
+                }
+            }
+        }
+    }
+}
