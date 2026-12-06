@@ -1,0 +1,16 @@
+<resources>
+<string name="sg_live_0">EMSCストリーム停止</string>
+<string name="sg_live_1">EMSCに接続中…</string>
+<string name="sg_live_2">EMSC接続済み、データ待機中</string>
+<string name="sg_live_3">EMSC：報告を受信して保存しました</string>
+<string name="sg_live_4">EMSC：保存エラー</string>
+<string name="sg_live_5">EMSC利用不可、%1$s 秒後に再試行</string>
+<string name="sg_live_6">線形加速度：%1$.3f m/s² | 静止：%2$d 秒 %3$s</string>
+<string name="sg_live_7">✗ 移動中</string>
+<string name="sg_live_8">気圧計：%1$s</string>
+<string name="sg_live_9">校正中…</string>
+<string name="sg_live_10">加速度センサー利用不可</string>
+<string name="sg_live_11">ONNXモデル未インストール</string>
+<string name="sg_live_12">信号がモデルに適合しません</string>
+<string name="sg_live_13">ONNXエンジン利用不可</string>
+</resources>

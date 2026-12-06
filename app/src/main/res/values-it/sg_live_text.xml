@@ -1,0 +1,16 @@
+<resources>
+<string name="sg_live_0">Flusso EMSC arrestato</string>
+<string name="sg_live_1">Connessione EMSC…</string>
+<string name="sg_live_2">EMSC connesso; in attesa di dati</string>
+<string name="sg_live_3">EMSC: rapporto ricevuto e salvato</string>
+<string name="sg_live_4">EMSC: errore di archiviazione</string>
+<string name="sg_live_5">EMSC non disponibile; nuovo tentativo tra %1$s s</string>
+<string name="sg_live_6">Accelerazione lineare: %1$.3f m/s² | Fermo: %2$d s %3$s</string>
+<string name="sg_live_7">✗ movimento</string>
+<string name="sg_live_8">Barometro: %1$s</string>
+<string name="sg_live_9">calibrazione…</string>
+<string name="sg_live_10">Accelerometro non disponibile</string>
+<string name="sg_live_11">Modello ONNX non installato</string>
+<string name="sg_live_12">Segnale incompatibile con il modello</string>
+<string name="sg_live_13">Motore ONNX non disponibile</string>
+</resources>

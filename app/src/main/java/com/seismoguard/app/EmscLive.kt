@@ -12,6 +12,7 @@ import java.util.concurrent.Executors
 /** Foreground-only, opt-in stream. No local sensor data is transmitted. */
 class EmscLive(context: Context, private val status: (String)->Unit) {
     private val app = context.applicationContext
+    private val strings = context
     private val handler = Handler(Looper.getMainLooper())
     private val writer = Executors.newSingleThreadExecutor()
     private val client = OkHttpClient.Builder().pingInterval(30, TimeUnit.SECONDS).followRedirects(false).followSslRedirects(false).build()
@@ -20,14 +21,14 @@ class EmscLive(context: Context, private val status: (String)->Unit) {
     private var attempt = 0
     private var generation = 0L
     fun start() { if(active) return; active=true; attempt=0; connect() }
-    fun stop() { active=false; generation++; handler.removeCallbacksAndMessages(null); socket?.cancel(); socket=null; status("Flux EMSC oprit") }
+    fun stop() { active=false; generation++; handler.removeCallbacksAndMessages(null); socket?.cancel(); socket=null; status(strings.getString(R.string.sg_live_0)) }
     fun close() { stop(); writer.shutdownNow(); client.dispatcher.executorService.shutdown(); client.connectionPool.evictAll() }
     private fun connect() {
         if(!active) return
         val token=++generation
-        status("Conectare EMSC…")
+        status(strings.getString(R.string.sg_live_1))
         socket=client.newWebSocket(Request.Builder().url("wss://www.seismicportal.eu/standing_order/websocket").build(),object:WebSocketListener(){
-            override fun onOpen(webSocket:WebSocket,response:Response) { handler.post { if(active && token==generation) status("EMSC conectat; aștept date") } }
+            override fun onOpen(webSocket:WebSocket,response:Response) { handler.post { if(active && token==generation) status(strings.getString(R.string.sg_live_2)) } }
             override fun onMessage(webSocket:WebSocket,text:String) {
                 handler.post {
                     if(!active || token!=generation) return@post
@@ -35,7 +36,7 @@ class EmscLive(context: Context, private val status: (String)->Unit) {
                     attempt=0
                     writer.execute {
                         val saved=runCatching { CatalogStore(app).use { it.save(listOf(event)) } }.isSuccess
-                        handler.post { if(active && token==generation) status(if(saved) "EMSC: raport primit și salvat" else "EMSC: eroare stocare") }
+                        handler.post { if(active && token==generation) status(if(saved) strings.getString(R.string.sg_live_3) else strings.getString(R.string.sg_live_4)) }
                     }
                 }
             }
@@ -48,7 +49,7 @@ class EmscLive(context: Context, private val status: (String)->Unit) {
         if(!active || token!=generation) return@post
         generation++; socket?.cancel(); socket=null
         val delay=LiveCatalogPolicy.retrySeconds(attempt++).coerceAtMost(60)
-        status("EMSC indisponibil; reîncercare în $delay s")
+        status(strings.getString(R.string.sg_live_5, delay.toString()))
         handler.postDelayed({connect()},delay*1000)
     } }
     companion object {

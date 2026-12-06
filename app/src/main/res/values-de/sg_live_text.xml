@@ -1,0 +1,16 @@
+<resources>
+<string name="sg_live_0">EMSC-Datenstrom gestoppt</string>
+<string name="sg_live_1">Verbindung zu EMSC…</string>
+<string name="sg_live_2">EMSC verbunden; warte auf Daten</string>
+<string name="sg_live_3">EMSC: Bericht empfangen und gespeichert</string>
+<string name="sg_live_4">EMSC: Speicherfehler</string>
+<string name="sg_live_5">EMSC nicht verfügbar; neuer Versuch in %1$s s</string>
+<string name="sg_live_6">Lineare Beschleunigung: %1$.3f m/s² | Stationär: %2$d s %3$s</string>
+<string name="sg_live_7">✗ Bewegung</string>
+<string name="sg_live_8">Barometer: %1$s</string>
+<string name="sg_live_9">Kalibrierung…</string>
+<string name="sg_live_10">Beschleunigungssensor nicht verfügbar</string>
+<string name="sg_live_11">ONNX-Modell nicht installiert</string>
+<string name="sg_live_12">Signal nicht mit Modell kompatibel</string>
+<string name="sg_live_13">ONNX-Engine nicht verfügbar</string>
+</resources>

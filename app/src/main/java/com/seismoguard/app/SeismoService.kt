@@ -73,7 +73,7 @@ class SeismoService : Service(), SensorEventListener {
         calibrationProfile = runCatching { CalibrationProfile.parse(prefs.getString("bias",null),prefs.getString("gain",null),prefs.getString("gravity",null),prefs.getString("residual",null),prefs.getLong("utc",0),prefs.getInt("samples",0)) }.getOrNull()
         val sensor = accelSensor
         if (sensor == null || !sensorManager.registerListener(this, sensor, 10000, 0)) {
-            LocalBroadcastManager.getInstance(this).sendBroadcast(Intent(BROADCAST_ACCEL).putExtra("error", "Accelerometru indisponibil"))
+            LocalBroadcastManager.getInstance(this).sendBroadcast(Intent(BROADCAST_ACCEL).putExtra("error", getString(R.string.sg_live_10)))
             stopForeground(STOP_FOREGROUND_REMOVE); stopSelf(); return START_NOT_STICKY
         }
         running = true
@@ -133,7 +133,7 @@ class SeismoService : Service(), SensorEventListener {
                 LocalBroadcastManager.getInstance(this).sendBroadcast(intent)
 
                 // Update notificare
-                val notif = buildNotification(getString(R.string.sg_service_12, linear, detector.getStationarySec(), baroFilter.getStatusString()))
+                val notif = buildNotification(getString(R.string.sg_service_12, linear, detector.getStationarySec(), (if (baroFilter.baseline == null) getString(R.string.sg_live_9) else baroFilter.getStatusString())))
                 val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
                 nm.notify(1, notif)
             }
@@ -141,7 +141,7 @@ class SeismoService : Service(), SensorEventListener {
                 if (event.values.isEmpty() || !event.values[0].isFinite() || event.values[0] <= 0) return
                 baroFilter.onPressureChanged(event.values[0])
                 val intent = Intent(BROADCAST_BARO)
-                intent.putExtra("baro", baroFilter.getStatusString())
+                intent.putExtra("baro", (if (baroFilter.baseline == null) getString(R.string.sg_live_9) else baroFilter.getStatusString()))
                 intent.putExtra("delta", baroFilter.lastDelta)
                 LocalBroadcastManager.getInstance(this).sendBroadcast(intent)
             }
@@ -201,13 +201,13 @@ class SeismoService : Service(), SensorEventListener {
                 val tmp = java.io.File(dir,file.name+".tmp")
                 java.io.FileOutputStream(tmp).use { out -> out.write(csv.toByteArray(Charsets.UTF_8)); out.fd.sync() }
                 check(tmp.renameTo(file))
-                val report = if (!NeuralPicker.installed(this)) "Model ONNX neinstalat"
+                val report = if (!NeuralPicker.installed(this)) getString(R.string.sg_live_11)
                     else if (!recording.complete || declination == null) getString(R.string.sg_service_1)
                     else try {
                         val window = NeuralWindow.prepare(oriented,recording.trigger,declination)
-                        if(window == null) "Semnal incompatibil cu modelul" else NeuralPicker.analyze(this,window)
+                        if(window == null) getString(R.string.sg_live_12) else NeuralPicker.analyze(this,window)
                     } catch(e: Exception) { getString(R.string.sg_service_2, e.javaClass.simpleName) }
-                    catch(e: LinkageError) { "Motor ONNX indisponibil" }
+                    catch(e: LinkageError) { getString(R.string.sg_live_13) }
                 java.io.File(dir,file.name+".features.txt").writeText(features?.let { "Descriptive demeaned raw acceleration; not a classifier\nduration_s=${it.durationSeconds}\nnorm_iqr_m_s2=${it.normIqr}\nmax_zero_crossings_per_s=${it.maxCrossingsPerSecond}\nintegrated_norm_m_s=${it.integratedNorm}\nmax_gap_s=${it.maxGapSeconds}" } ?: "Invalid data")
                 val diagnosticsFile = java.io.File(dir,file.name+".motion.txt")
                 diagnosticsFile.writeText("Diagnostic descriptiv; nu clasifică sursa vibrației.\n" +

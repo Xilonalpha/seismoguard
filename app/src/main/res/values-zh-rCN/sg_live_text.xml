@@ -1,0 +1,16 @@
+<resources>
+<string name="sg_live_0">EMSC数据流已停止</string>
+<string name="sg_live_1">正在连接EMSC…</string>
+<string name="sg_live_2">EMSC已连接，等待数据</string>
+<string name="sg_live_3">EMSC：报告已接收并保存</string>
+<string name="sg_live_4">EMSC：存储错误</string>
+<string name="sg_live_5">EMSC不可用，%1$s 秒后重试</string>
+<string name="sg_live_6">线性加速度：%1$.3f m/s² | 静止：%2$d 秒 %3$s</string>
+<string name="sg_live_7">✗ 移动</string>
+<string name="sg_live_8">气压计：%1$s</string>
+<string name="sg_live_9">正在校准…</string>
+<string name="sg_live_10">加速度计不可用</string>
+<string name="sg_live_11">未安装ONNX模型</string>
+<string name="sg_live_12">信号与模型不兼容</string>
+<string name="sg_live_13">ONNX引擎不可用</string>
+</resources>

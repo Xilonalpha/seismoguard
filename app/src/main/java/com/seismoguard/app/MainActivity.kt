@@ -219,7 +219,7 @@ class MainActivity : AppCompatActivity() {
         }.show()
     }
     private var live: EmscLive? = null
-    private var liveStatus = "Flux EMSC oprit"
+    private var liveStatus: String? = null
     private var lastLocal: EarthquakeEvent? = null
     private lateinit var waveform: WaveformView
     private lateinit var tvMetrics: TextView
@@ -248,11 +248,11 @@ class MainActivity : AppCompatActivity() {
                     val accel = intent.getFloatExtra("accel", Float.NaN)
                     val statSec = intent.getIntExtra("stationary", 0)
                     val isStat = intent.getBooleanExtra("isStationary", false)
-                    tvAccel.text = "Accel liniar: %.3f m/s2 | Stationar: %ds %s".format(accel, statSec, if (isStat) "✓" else "✗ miscare")
+                    tvAccel.text = getString(R.string.sg_live_6, accel, statSec, if (isStat) "✓" else getString(R.string.sg_live_7))
                 }
                 SeismoService.BROADCAST_BARO -> {
                     val baro = intent.getStringExtra("baro") ?: "--"
-                    tvBaro.text = "Barometru: $baro"
+                    tvBaro.text = getString(R.string.sg_live_8, baro)
                 }
                 SeismoService.BROADCAST_QUAKE -> {
                     val peak = intent.getFloatExtra("peak", Float.NaN)
@@ -306,7 +306,7 @@ class MainActivity : AppCompatActivity() {
                 9 -> { stationMenu(); return@setItems }
                 6 -> { if(live==null) live=EmscLive(this) { liveStatus=it }; live?.start(); return@setItems }
                 7 -> { live?.stop(); return@setItems }
-                8 -> { Toast.makeText(this,liveStatus,Toast.LENGTH_LONG).show(); return@setItems }
+                8 -> { Toast.makeText(this,liveStatus ?: getString(R.string.sg_live_0),Toast.LENGTH_LONG).show(); return@setItems }
                 5 -> { researchPicker.launch(arrayOf("text/*", "application/octet-stream")); return@setItems }
                 0 -> { showCombined(button); return@setItems }
                 1 -> { CatalogSync.enable(this); Toast.makeText(this,getString(R.string.sg_input_21),Toast.LENGTH_SHORT).show(); return@setItems }

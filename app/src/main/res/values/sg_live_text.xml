@@ -1,0 +1,16 @@
+<resources>
+<string name="sg_live_0">Flux EMSC oprit</string>
+<string name="sg_live_1">Conectare EMSC…</string>
+<string name="sg_live_2">EMSC conectat; aștept date</string>
+<string name="sg_live_3">EMSC: raport primit și salvat</string>
+<string name="sg_live_4">EMSC: eroare stocare</string>
+<string name="sg_live_5">EMSC indisponibil; reîncercare în %1$s s</string>
+<string name="sg_live_6">Accelerație liniară: %1$.3f m/s² | Staționar: %2$d s %3$s</string>
+<string name="sg_live_7">✗ mișcare</string>
+<string name="sg_live_8">Barometru: %1$s</string>
+<string name="sg_live_9">calibrare…</string>
+<string name="sg_live_10">Accelerometru indisponibil</string>
+<string name="sg_live_11">Model ONNX neinstalat</string>
+<string name="sg_live_12">Semnal incompatibil cu modelul</string>
+<string name="sg_live_13">Motor ONNX indisponibil</string>
+</resources>

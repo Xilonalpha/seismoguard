@@ -1,0 +1,16 @@
+<resources>
+<string name="sg_live_0">EMSC stream stopped</string>
+<string name="sg_live_1">Connecting to EMSC…</string>
+<string name="sg_live_2">EMSC connected; waiting for data</string>
+<string name="sg_live_3">EMSC: report received and saved</string>
+<string name="sg_live_4">EMSC: storage error</string>
+<string name="sg_live_5">EMSC unavailable; retry in %1$s s</string>
+<string name="sg_live_6">Linear acceleration: %1$.3f m/s² | Stationary: %2$d s %3$s</string>
+<string name="sg_live_7">✗ moving</string>
+<string name="sg_live_8">Barometer: %1$s</string>
+<string name="sg_live_9">calibrating…</string>
+<string name="sg_live_10">Accelerometer unavailable</string>
+<string name="sg_live_11">ONNX model not installed</string>
+<string name="sg_live_12">Signal incompatible with model</string>
+<string name="sg_live_13">ONNX engine unavailable</string>
+</resources>
