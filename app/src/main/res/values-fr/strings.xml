@@ -1,0 +1,20 @@
+<resources>
+<string name="status_inactive">Surveillance inactive</string>
+<string name="status_active">Surveillance expérimentale</string>
+<string name="btn_start">Démarrer la surveillance</string>
+<string name="btn_stop">Arrêter la surveillance</string>
+<string name="permission_needed">Autorisations facultatives de localisation et de notification</string>
+<string name="notif_title">SeismoGuard — surveillance</string>
+<string name="alert_title">Vibration non confirmée</string>
+<string name="alert_text">Signal local : %s. Ne confirme pas un séisme.</string>
+<string name="sg_accel">Accélération : --</string>
+<string name="sg_baro">Baromètre : -- hPa</string>
+<string name="sg_spectral">Analyse spectrale : en attente</string>
+<string name="sg_last">Dernier événement : aucun enregistrement</string>
+<string name="sg_export">Exporter le dernier enregistrement CSV</string>
+<string name="sg_catalog">Catalogues sismiques (internet)</string>
+<string name="sg_stations">Réseau de stations</string>
+<string name="sg_calibration">Étalonnage des capteurs</string>
+<string name="sg_model">Modèle IA local</string>
+<string name="sg_disclaimer">Surveillance expérimentale des vibrations locales. Ne confirme pas les séismes et ne remplace pas les alertes officielles.</string>
+</resources>

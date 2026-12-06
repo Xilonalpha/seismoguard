@@ -1,0 +1,20 @@
+<resources>
+<string name="status_inactive">監視停止中</string>
+<string name="status_active">実験的監視</string>
+<string name="btn_start">監視を開始</string>
+<string name="btn_stop">監視を停止</string>
+<string name="permission_needed">位置情報と通知の任意権限</string>
+<string name="notif_title">SeismoGuard — 監視</string>
+<string name="alert_title">未確認の振動</string>
+<string name="alert_text">局所信号：%s。地震を確認するものではありません。</string>
+<string name="sg_accel">加速度：--</string>
+<string name="sg_baro">気圧計：-- hPa</string>
+<string name="sg_spectral">スペクトル解析：待機中</string>
+<string name="sg_last">最新イベント：記録なし</string>
+<string name="sg_export">最新のCSV記録を出力</string>
+<string name="sg_catalog">地震カタログ（インターネット）</string>
+<string name="sg_stations">観測点ネットワーク</string>
+<string name="sg_calibration">センサー校正</string>
+<string name="sg_model">ローカルAIモデル</string>
+<string name="sg_disclaimer">局所振動の実験的監視です。地震を確認するものではなく、公式の警報に代わるものではありません。</string>
+</resources>

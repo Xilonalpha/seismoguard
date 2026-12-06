@@ -1,0 +1,20 @@
+<resources>
+<string name="status_inactive">Monitoraggio inattivo</string>
+<string name="status_active">Monitoraggio sperimentale</string>
+<string name="btn_start">Avvia monitoraggio</string>
+<string name="btn_stop">Interrompi monitoraggio</string>
+<string name="permission_needed">Autorizzazioni facoltative per posizione e notifiche</string>
+<string name="notif_title">SeismoGuard — monitoraggio</string>
+<string name="alert_title">Vibrazione non confermata</string>
+<string name="alert_text">Segnale locale: %s. Non conferma un terremoto.</string>
+<string name="sg_accel">Accelerazione: --</string>
+<string name="sg_baro">Barometro: -- hPa</string>
+<string name="sg_spectral">Analisi spettrale: in attesa</string>
+<string name="sg_last">Ultimo evento: nessuna registrazione</string>
+<string name="sg_export">Esporta ultima registrazione CSV</string>
+<string name="sg_catalog">Cataloghi sismici (internet)</string>
+<string name="sg_stations">Rete di stazioni</string>
+<string name="sg_calibration">Calibrazione sensori</string>
+<string name="sg_model">Modello IA locale</string>
+<string name="sg_disclaimer">Monitoraggio sperimentale delle vibrazioni locali. Non conferma terremoti né sostituisce le allerte ufficiali.</string>
+</resources>

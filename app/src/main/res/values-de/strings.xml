@@ -1,0 +1,20 @@
+<resources>
+<string name="status_inactive">Überwachung inaktiv</string>
+<string name="status_active">Experimentelle Überwachung</string>
+<string name="btn_start">Überwachung starten</string>
+<string name="btn_stop">Überwachung stoppen</string>
+<string name="permission_needed">Optionale Standort- und Benachrichtigungsberechtigungen</string>
+<string name="notif_title">SeismoGuard — Überwachung</string>
+<string name="alert_title">Unbestätigte Erschütterung</string>
+<string name="alert_text">Lokales Signal: %s. Bestätigt kein Erdbeben.</string>
+<string name="sg_accel">Beschleunigung: --</string>
+<string name="sg_baro">Barometer: -- hPa</string>
+<string name="sg_spectral">Spektralanalyse: wartet</string>
+<string name="sg_last">Letztes Ereignis: keine Aufzeichnungen</string>
+<string name="sg_export">Letzte CSV-Aufzeichnung exportieren</string>
+<string name="sg_catalog">Erdbebenkataloge (Internet)</string>
+<string name="sg_stations">Stationsnetz</string>
+<string name="sg_calibration">Sensorkalibrierung</string>
+<string name="sg_model">Lokales KI-Modell</string>
+<string name="sg_disclaimer">Experimentelle Überwachung lokaler Erschütterungen. Bestätigt keine Erdbeben und ersetzt keine offiziellen Warnungen.</string>
+</resources>

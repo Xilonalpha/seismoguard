@@ -1,0 +1,20 @@
+<resources>
+<string name="status_inactive">监测未启动</string>
+<string name="status_active">实验性监测</string>
+<string name="btn_start">开始监测</string>
+<string name="btn_stop">停止监测</string>
+<string name="permission_needed">可选的位置和通知权限</string>
+<string name="notif_title">SeismoGuard — 监测</string>
+<string name="alert_title">未确认的振动</string>
+<string name="alert_text">本地信号：%s。不能确认地震。</string>
+<string name="sg_accel">加速度：--</string>
+<string name="sg_baro">气压计：-- hPa</string>
+<string name="sg_spectral">频谱分析：等待中</string>
+<string name="sg_last">最近事件：无记录</string>
+<string name="sg_export">导出最新CSV记录</string>
+<string name="sg_catalog">地震目录（互联网）</string>
+<string name="sg_stations">台站网络</string>
+<string name="sg_calibration">传感器校准</string>
+<string name="sg_model">本地AI模型</string>
+<string name="sg_disclaimer">本地振动的实验性监测。不能确认地震，也不能替代官方预警。</string>
+</resources>

@@ -9,4 +9,14 @@
 <string name="notif_text">%s</string>
 <string name="alert_title">Vibrație neconfirmată</string>
 <string name="alert_text">Semnal local: %s. Nu confirmă un cutremur.</string>
+<string name="sg_accel">Accelerație: --</string>
+<string name="sg_baro">Barometru: -- hPa</string>
+<string name="sg_spectral">Analiză spectrală: în așteptare</string>
+<string name="sg_last">Ultimul eveniment: fără înregistrări</string>
+<string name="sg_export">Exportă ultima înregistrare CSV</string>
+<string name="sg_catalog">Cataloage seismice (internet)</string>
+<string name="sg_stations">Rețea de stații</string>
+<string name="sg_calibration">Calibrare senzori</string>
+<string name="sg_model">Model AI local</string>
+<string name="sg_disclaimer">Monitorizare experimentală a vibrațiilor locale. Nu confirmă cutremure și nu înlocuiește avertizările oficiale.</string>
 </resources>
