@@ -21,4 +21,23 @@
 <string name="notif_text">%s</string>
 <string name="sg_language">Idioma de la aplicación</string>
 <string name="sg_system_language">Idioma del sistema</string>
+<string name="sg_dialog_cancel">Cancelar</string>
+<string name="sg_dialog_close">Cerrar</string>
+<string name="sg_dialog_continue">Continuar</string>
+<string name="sg_dialog_save">Guardar</string>
+<string name="sg_dialog_share">Compartir</string>
+<string name="sg_dialog_download">Descargar</string>
+<string name="sg_dialog_start">Iniciar</string>
+<string name="sg_dialog_calculate">Calcular</string>
+<string name="sg_dialog_authorize">Autorizar</string>
+<string name="sg_dialog_revoke">Revocar</string>
+<string name="sg_dialog_ai_title">Modelo de IA experimental</string>
+<string name="sg_dialog_ai_import">Importar modelo ONNX</string>
+<string name="sg_dialog_ai_download">Descargar modelo experimental</string>
+<string name="sg_dialog_ai_warning">Requiere internet. La precisión en teléfonos no está validada.</string>
+<string name="sg_dialog_catalog_title">Elegir catálogo sísmico</string>
+<string name="sg_dialog_research_export">Exportar datos de investigación</string>
+<string name="sg_dialog_research_privacy">Los archivos pueden contener coordenadas y horas exactas. Comparte solo con destinatarios de confianza.</string>
+<string name="sg_dialog_experimental_result">Resultado experimental – no es una alerta</string>
+<string name="sg_wave_empty">Esperando mediciones</string>
 </resources>

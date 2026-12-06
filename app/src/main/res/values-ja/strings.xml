@@ -21,4 +21,23 @@
 <string name="notif_text">%s</string>
 <string name="sg_language">アプリの言語</string>
 <string name="sg_system_language">システムの言語</string>
+<string name="sg_dialog_cancel">キャンセル</string>
+<string name="sg_dialog_close">閉じる</string>
+<string name="sg_dialog_continue">続行</string>
+<string name="sg_dialog_save">保存</string>
+<string name="sg_dialog_share">共有</string>
+<string name="sg_dialog_download">ダウンロード</string>
+<string name="sg_dialog_start">開始</string>
+<string name="sg_dialog_calculate">計算</string>
+<string name="sg_dialog_authorize">承認</string>
+<string name="sg_dialog_revoke">取り消す</string>
+<string name="sg_dialog_ai_title">実験的AIモデル</string>
+<string name="sg_dialog_ai_import">ONNXモデルを読み込む</string>
+<string name="sg_dialog_ai_download">実験モデルをダウンロード</string>
+<string name="sg_dialog_ai_warning">インターネットが必要です。スマートフォンでの精度は未検証です。</string>
+<string name="sg_dialog_catalog_title">地震カタログを選択</string>
+<string name="sg_dialog_research_export">研究データを出力</string>
+<string name="sg_dialog_research_privacy">ファイルには正確な座標と時刻が含まれる場合があります。信頼できる相手とのみ共有してください。</string>
+<string name="sg_dialog_experimental_result">実験結果 — 警報ではありません</string>
+<string name="sg_wave_empty">測定データを待機中</string>
 </resources>

@@ -21,4 +21,23 @@
 <string name="notif_text">%s</string>
 <string name="sg_language">应用语言</string>
 <string name="sg_system_language">系统语言</string>
+<string name="sg_dialog_cancel">取消</string>
+<string name="sg_dialog_close">关闭</string>
+<string name="sg_dialog_continue">继续</string>
+<string name="sg_dialog_save">保存</string>
+<string name="sg_dialog_share">分享</string>
+<string name="sg_dialog_download">下载</string>
+<string name="sg_dialog_start">启动</string>
+<string name="sg_dialog_calculate">计算</string>
+<string name="sg_dialog_authorize">授权</string>
+<string name="sg_dialog_revoke">撤销</string>
+<string name="sg_dialog_ai_title">实验性AI模型</string>
+<string name="sg_dialog_ai_import">导入ONNX模型</string>
+<string name="sg_dialog_ai_download">下载实验模型</string>
+<string name="sg_dialog_ai_warning">需要互联网。手机上的精度尚未验证。</string>
+<string name="sg_dialog_catalog_title">选择地震目录</string>
+<string name="sg_dialog_research_export">导出研究数据</string>
+<string name="sg_dialog_research_privacy">文件可能包含精确坐标和时间。仅与可信接收者分享。</string>
+<string name="sg_dialog_experimental_result">实验结果 — 非预警</string>
+<string name="sg_wave_empty">等待测量数据</string>
 </resources>

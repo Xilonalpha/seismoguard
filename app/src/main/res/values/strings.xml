@@ -18,4 +18,22 @@
 <string name="sg_disclaimer">Monitorizare experimentală a vibrațiilor locale. Nu confirmă cutremure și nu înlocuiește avertizările oficiale.</string>
 <string name="sg_language">Limba aplicației</string>
 <string name="sg_system_language">Limba telefonului</string>
+<string name="sg_dialog_cancel">Anulează</string>
+<string name="sg_dialog_close">Închide</string>
+<string name="sg_dialog_continue">Continuă</string>
+<string name="sg_dialog_save">Salvează</string>
+<string name="sg_dialog_share">Distribuie</string>
+<string name="sg_dialog_download">Descarcă</string>
+<string name="sg_dialog_start">Pornește</string>
+<string name="sg_dialog_calculate">Calculează</string>
+<string name="sg_dialog_authorize">Autorizează</string>
+<string name="sg_dialog_revoke">Revocă</string>
+<string name="sg_dialog_ai_title">Model AI experimental</string>
+<string name="sg_dialog_ai_import">Importă model ONNX</string>
+<string name="sg_dialog_ai_download">Descarcă model experimental</string>
+<string name="sg_dialog_ai_warning">Necesită internet. Precizia pe telefoane nu este validată.</string>
+<string name="sg_dialog_catalog_title">Alege catalogul seismic</string>
+<string name="sg_dialog_research_export">Export date de cercetare</string>
+<string name="sg_dialog_research_privacy">Fișierele pot conține coordonate și ore exacte. Distribuie numai către destinatari de încredere.</string>
+<string name="sg_dialog_experimental_result">Rezultat experimental – nu alertă</string>
 </resources>

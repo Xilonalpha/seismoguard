@@ -21,4 +21,23 @@
 <string name="notif_text">%s</string>
 <string name="sg_language">App-Sprache</string>
 <string name="sg_system_language">Systemsprache</string>
+<string name="sg_dialog_cancel">Abbrechen</string>
+<string name="sg_dialog_close">Schließen</string>
+<string name="sg_dialog_continue">Weiter</string>
+<string name="sg_dialog_save">Speichern</string>
+<string name="sg_dialog_share">Teilen</string>
+<string name="sg_dialog_download">Herunterladen</string>
+<string name="sg_dialog_start">Starten</string>
+<string name="sg_dialog_calculate">Berechnen</string>
+<string name="sg_dialog_authorize">Autorisieren</string>
+<string name="sg_dialog_revoke">Widerrufen</string>
+<string name="sg_dialog_ai_title">Experimentelles KI-Modell</string>
+<string name="sg_dialog_ai_import">ONNX-Modell importieren</string>
+<string name="sg_dialog_ai_download">Experimentelles Modell herunterladen</string>
+<string name="sg_dialog_ai_warning">Internet erforderlich. Die Genauigkeit auf Smartphones ist nicht validiert.</string>
+<string name="sg_dialog_catalog_title">Erdbebenkatalog auswählen</string>
+<string name="sg_dialog_research_export">Forschungsdaten exportieren</string>
+<string name="sg_dialog_research_privacy">Dateien können genaue Koordinaten und Zeiten enthalten. Nur mit vertrauenswürdigen Empfängern teilen.</string>
+<string name="sg_dialog_experimental_result">Experimentelles Ergebnis – keine Warnung</string>
+<string name="sg_wave_empty">Warten auf Messwerte</string>
 </resources>
