@@ -38,11 +38,11 @@ class MainActivity : AppCompatActivity() {
                         val description = note.text.toString().trim()
                         stationTask {
                             require(file.length() in 1L..20_000_000L)
-                            val value = TrainingRecord.annotation(TrainingRecord.digest(file.readBytes()),labels[index],System.currentTimeMillis(),description) ?: error("Descriere invalidă")
+                            val value = TrainingRecord.annotation(TrainingRecord.digest(file.readBytes()),labels[index],System.currentTimeMillis(),description) ?: error(getString(R.string.sg_feedback_0))
                             val target = java.io.File(file.parentFile,file.name+".label.txt")
                             val tmp = java.io.File(file.parentFile,target.name+".tmp")
                             tmp.writeText(value); check(tmp.renameTo(target))
-                            "Etichetă salvată. Nu reprezintă confirmare seismică."
+                            getString(R.string.sg_feedback_1)
                         }
                     }.show()
             }.show()
@@ -56,13 +56,13 @@ class MainActivity : AppCompatActivity() {
     }
     private val exportPicker = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
         if(uri != null) stationTask {
-            val pick=contentResolver.openInputStream(uri)?.use { ResearchImport.read(it) }?.single() ?: error("Este necesară o singură sosire P revizuită")
+            val pick=contentResolver.openInputStream(uri)?.use { ResearchImport.read(it) }?.single() ?: error(getString(R.string.sg_feedback_2))
             val bytes=StationIdentity.export(applicationContext,pick)
             val dir=java.io.File(cacheDir,"station_exports").apply{mkdirs()}
             val file=java.io.File.createTempFile("station-", ".sg1",dir).apply{writeBytes(bytes)}
             val share=androidx.core.content.FileProvider.getUriForFile(this,"$packageName.files",file)
-            runOnUiThread { if(!isFinishing && !isDestroyed) startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply{type="application/octet-stream";putExtra(Intent.EXTRA_STREAM,share);addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)},"Distribuie măsurătoarea semnată")) }
-            "Mesaj semnat pregătit. Distribuie numai către destinatari autorizați."
+            runOnUiThread { if(!isFinishing && !isDestroyed) startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply{type="application/octet-stream";putExtra(Intent.EXTRA_STREAM,share);addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)},getString(R.string.sg_feedback_3))) }
+            getString(R.string.sg_feedback_4)
         }
     }
     private fun groupTrusted(automatic:Boolean=false) {
@@ -72,7 +72,7 @@ class MainActivity : AppCompatActivity() {
         androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_advanced_2).setView(scroll).setNegativeButton(R.string.sg_dialog_cancel,null).setPositiveButton(R.string.sg_advanced_3){_,_->
             val values=fields.map{it.text.toString().toDoubleOrNull()}
             stationTask {
-                val v=values.map{requireNotNull(it){"Parametri incompleți"}}
+                val v=values.map{requireNotNull(it){getString(R.string.sg_feedback_5)}}
                 val config=CollectiveAnalysis.Config.parse(v)
                 if(automatic) {
                     check(getSharedPreferences("collective",MODE_PRIVATE).edit().putString("config",v.joinToString(",")).commit())
@@ -100,7 +100,7 @@ class MainActivity : AppCompatActivity() {
     }
     private val signedPicker = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
         if(uri != null) stationTask {
-            val bytes=contentResolver.openInputStream(uri)?.use { StationWire.read(it) } ?: error("Fișier indisponibil")
+            val bytes=contentResolver.openInputStream(uri)?.use { StationWire.read(it) } ?: error(getString(R.string.sg_feedback_6))
             val pick=TrustedStations(applicationContext).use { it.accept(bytes,System.currentTimeMillis()) } ?: error("Mesaj neautorizat, expirat sau repetat")
             "Măsurătoare semnată acceptată: ${pick.station}. Faza declarată nu este verificată independent."
         }
@@ -112,7 +112,7 @@ class MainActivity : AppCompatActivity() {
     private var lanDiscovery: LanDiscovery? = null
     private fun discoverStations() {
         lanDiscovery?.stop()
-        val output=android.widget.TextView(this).apply { text="Stațiile descoperite nu sunt autentificate. Verifică identitatea separat."; setTextIsSelectable(true) }
+        val output=android.widget.TextView(this).apply { text=getString(R.string.sg_feedback_7); setTextIsSelectable(true) }
         val d=LanDiscovery(applicationContext){message->runOnUiThread{if(!isDestroyed)output.append("\n"+message)}}
         lanDiscovery=d
         val dialog=androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_advanced_6).setView(output).setPositiveButton(R.string.sg_dialog_close,null).create()
@@ -173,9 +173,9 @@ class MainActivity : AppCompatActivity() {
         androidx.appcompat.app.AlertDialog.Builder(this).setTitle(getString(R.string.sg_menu_4)).setItems(arrayOf(getString(R.string.sg_menu_5), getString(R.string.sg_menu_6), getString(R.string.sg_menu_7), getString(R.string.sg_menu_8), getString(R.string.sg_menu_9), getString(R.string.sg_menu_10), getString(R.string.sg_menu_11), getString(R.string.sg_menu_12), getString(R.string.sg_menu_13), getString(R.string.sg_menu_14), getString(R.string.sg_menu_15), getString(R.string.sg_menu_16), getString(R.string.sg_menu_17), getString(R.string.sg_menu_18), getString(R.string.sg_menu_19), getString(R.string.sg_menu_20), getString(R.string.sg_menu_21), getString(R.string.sg_menu_22), getString(R.string.sg_menu_23))) { _, i ->
             when(i) {
                 0 -> stationTask { val k=StationIdentity.key(); "Amprentă: ${SignedStationBatch.fingerprint(k.public)}\nCheie publică: ${java.util.Base64.getEncoder().encodeToString(k.public.encoded)}" }
-                1 -> { val key=android.widget.EditText(this).apply{hint=getString(R.string.sg_input_16)}; val fp=android.widget.EditText(this).apply{hint=getString(R.string.sg_input_17)}; val layout=android.widget.LinearLayout(this).apply{orientation=android.widget.LinearLayout.VERTICAL;addView(key);addView(fp)}; androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_advanced_9).setView(layout).setNegativeButton(R.string.sg_dialog_cancel,null).setPositiveButton(R.string.sg_dialog_authorize){_,_->val k=key.text.toString().trim();val f=fp.text.toString().trim();stationTask{TrustedStations(applicationContext).use{it.enroll(k,f)};"Stație autorizată"}}.show() }
+                1 -> { val key=android.widget.EditText(this).apply{hint=getString(R.string.sg_input_16)}; val fp=android.widget.EditText(this).apply{hint=getString(R.string.sg_input_17)}; val layout=android.widget.LinearLayout(this).apply{orientation=android.widget.LinearLayout.VERTICAL;addView(key);addView(fp)}; androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_advanced_9).setView(layout).setNegativeButton(R.string.sg_dialog_cancel,null).setPositiveButton(R.string.sg_dialog_authorize){_,_->val k=key.text.toString().trim();val f=fp.text.toString().trim();stationTask{TrustedStations(applicationContext).use{it.enroll(k,f)};getString(R.string.sg_feedback_8)}}.show() }
                 2 -> signedPicker.launch(arrayOf("application/octet-stream","*/*"))
-                3 -> { val id=android.widget.EditText(this).apply{hint=getString(R.string.sg_input_18)}; androidx.appcompat.app.AlertDialog.Builder(this).setTitle(getString(R.string.sg_menu_8)).setView(id).setNegativeButton(R.string.sg_dialog_cancel,null).setPositiveButton(R.string.sg_dialog_revoke){_,_->val f=id.text.toString().trim();stationTask{TrustedStations(applicationContext).use{it.revoke(f)};"Revocare executată"}}.show() }
+                3 -> { val id=android.widget.EditText(this).apply{hint=getString(R.string.sg_input_18)}; androidx.appcompat.app.AlertDialog.Builder(this).setTitle(getString(R.string.sg_menu_8)).setView(id).setNegativeButton(R.string.sg_dialog_cancel,null).setPositiveButton(R.string.sg_dialog_revoke){_,_->val f=id.text.toString().trim();stationTask{TrustedStations(applicationContext).use{it.revoke(f)};getString(R.string.sg_feedback_9)}}.show() }
                 5 -> exportPicker.launch(arrayOf("text/*","*/*"))
                 6 -> locateTrusted()
                 16 -> groupTrusted()
@@ -191,14 +191,14 @@ class MainActivity : AppCompatActivity() {
                 14 -> stationTask { "Mesaje în așteptare: ${StationOutbox.pending(applicationContext)}" }
                 15 -> stationTask { StationOutbox.cancelAll(applicationContext); "Anulare solicitată; o transmisie deja în curs poate fi finalizată." }
                 13 -> stopService(android.content.Intent(this, LanReceiverService::class.java))
-                4 -> stationTask { TrustedStations(applicationContext).use{it.history(System.currentTimeMillis()).joinToString("\n"){p->"${p.station}: ${p.utcMs} UTC ms"}.ifBlank{"Nicio măsurătoare acceptată"}} }
+                4 -> stationTask { TrustedStations(applicationContext).use{it.history(System.currentTimeMillis()).joinToString("\n"){p->"${p.station}: ${p.utcMs} UTC ms"}.ifBlank{getString(R.string.sg_feedback_10)}} }
             }
         }.show()
     }
     private val researchPicker = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             Thread {
-                val result = runCatching { contentResolver.openInputStream(uri)?.use { ResearchImport.read(it) } ?: error("Fișier indisponibil") }
+                val result = runCatching { contentResolver.openInputStream(uri)?.use { ResearchImport.read(it) } ?: error(getString(R.string.sg_feedback_6)) }
                 runOnUiThread { if (!isFinishing && !isDestroyed) result.fold({ showResearchModel(it) }, { Toast.makeText(this,"Import invalid: ${it.message}",Toast.LENGTH_LONG).show() }) }
             }.start()
         }
@@ -212,7 +212,7 @@ class MainActivity : AppCompatActivity() {
             else Thread {
                 val result=runCatching { ResearchImport.solve(picks,model) }
                 runOnUiThread { if(!isFinishing && !isDestroyed) {
-                    val message=result.fold({ r -> if(r==null) "Nicio soluție acceptabilă" else "Latitudine: ${r.latitude}\nLongitudine: ${r.longitude}\nReziduu RMS: ${r.solution.rmsSeconds} s\nModel omogen cu adâncime fixă. Elipsă 95% condiționată: ${r.uncertainty?.let { "semiaxe ${it.major95Km} / ${it.minor95Km} km" } ?: "indisponibilă"}. Nu include erorile modelului sau ale grilei. Fazele importate nu sunt verificate independent." }, { "Calcul eșuat" })
+                    val message=result.fold({ r -> if(r==null) getString(R.string.sg_feedback_11) else "Latitudine: ${r.latitude}\nLongitudine: ${r.longitude}\nReziduu RMS: ${r.solution.rmsSeconds} s\nModel omogen cu adâncime fixă. Elipsă 95% condiționată: ${r.uncertainty?.let { "semiaxe ${it.major95Km} / ${it.minor95Km} km" } ?: getString(R.string.sg_feedback_16)}. Nu include erorile modelului sau ale grilei. Fazele importate nu sunt verificate independent." }, { getString(R.string.sg_feedback_12) })
                     androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_dialog_experimental_result).setMessage(message).setPositiveButton(R.string.sg_dialog_close,null).show()
                 } }
             }.start()
@@ -243,7 +243,7 @@ class MainActivity : AppCompatActivity() {
                 SeismoService.BROADCAST_ACCEL -> {
                     intent.getStringExtra("neural")?.let { tvStatus.text=it; return }
                     intent.getStringExtra("error")?.let { tvStatus.text=it; return }
-                    tvMetrics.text = listOf("Eșantionare (Hz)" to "hz", "RMS (m/s²)" to "rms", "STA/LTA" to "ratio", "Frecvență dominantă (Hz)" to "dominant").joinToString("\n") { (label,key) -> "$label: " + if(intent.hasExtra(key)) "%.2f".format(intent.getDoubleExtra(key, Double.NaN)) else "indisponibil" }
+                    tvMetrics.text = listOf(getString(R.string.sg_feedback_13) to "hz", "RMS (m/s²)" to "rms", "STA/LTA" to "ratio", getString(R.string.sg_feedback_14) to "dominant").joinToString("\n") { (label,key) -> "$label: " + if(intent.hasExtra(key)) "%.2f".format(intent.getDoubleExtra(key, Double.NaN)) else getString(R.string.sg_feedback_15) }
                     intent.getFloatArrayExtra("waveform")?.let { waveform.update(it) }
                     val accel = intent.getFloatExtra("accel", Float.NaN)
                     val statSec = intent.getIntExtra("stationary", 0)
@@ -257,7 +257,7 @@ class MainActivity : AppCompatActivity() {
                 SeismoService.BROADCAST_QUAKE -> {
                     val peak = intent.getFloatExtra("peak", Float.NaN)
                     lastLocal = EarthquakeEvent(0, intent.getLongExtra("utc",0), intent.getDoubleExtra("lat",Double.NaN).takeIf{it.isFinite()}, intent.getDoubleExtra("lon",Double.NaN).takeIf{it.isFinite()}, null,peak,null)
-                    val location = intent.getStringExtra("location") ?: "indisponibilă"
+                    val location = intent.getStringExtra("location") ?: getString(R.string.sg_feedback_16)
                     tvLast.text = "Vibrație neconfirmată: %.2f m/s²; locația telefonului: %s".format(peak, location)
 
                 }
@@ -311,8 +311,8 @@ class MainActivity : AppCompatActivity() {
                 0 -> { showCombined(button); return@setItems }
                 1 -> { CatalogSync.enable(this); Toast.makeText(this,getString(R.string.sg_input_21),Toast.LENGTH_SHORT).show(); return@setItems }
                 2 -> { CatalogSync.disable(this); Toast.makeText(this,getString(R.string.sg_input_22),Toast.LENGTH_SHORT).show(); return@setItems }
-                3 -> { Thread { val report=runCatching { CatalogStore(applicationContext).use { it.statusReport()+"\nRapoarte locale (24 h): "+it.recent().size } }.getOrElse { "Cache indisponibil" }; runOnUiThread { if(!isDestroyed && !isFinishing) androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_advanced_11).setMessage(report.ifBlank { "Nicio sincronizare" }).setPositiveButton(R.string.sg_dialog_close,null).show() } }.start(); return@setItems }
-                4 -> { Thread { val report=runCatching { CatalogStore(applicationContext).use { store -> store.recent().take(50).joinToString("\n\n") { e -> "${e.source} | ${java.time.Instant.ofEpochMilli(e.utcMillis)} | ${e.magnitude ?: "indisponibilă"} | ${e.place}" } } }.getOrElse { "Cache indisponibil" }; runOnUiThread { if(!isDestroyed && !isFinishing) androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_advanced_12).setMessage(report.ifBlank { "Nicio înregistrare locală" }).setPositiveButton(R.string.sg_dialog_close,null).show() } }.start(); return@setItems }
+                3 -> { Thread { val report=runCatching { CatalogStore(applicationContext).use { it.statusReport()+"\nRapoarte locale (24 h): "+it.recent().size } }.getOrElse { getString(R.string.sg_feedback_17) }; runOnUiThread { if(!isDestroyed && !isFinishing) androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_advanced_11).setMessage(report.ifBlank { "Nicio sincronizare" }).setPositiveButton(R.string.sg_dialog_close,null).show() } }.start(); return@setItems }
+                4 -> { Thread { val report=runCatching { CatalogStore(applicationContext).use { store -> store.recent().take(50).joinToString("\n\n") { e -> "${e.source} | ${java.time.Instant.ofEpochMilli(e.utcMillis)} | ${e.magnitude ?: getString(R.string.sg_feedback_16)} | ${e.place}" } } }.getOrElse { getString(R.string.sg_feedback_17) }; runOnUiThread { if(!isDestroyed && !isFinishing) androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_advanced_12).setMessage(report.ifBlank { getString(R.string.sg_feedback_18) }).setPositiveButton(R.string.sg_dialog_close,null).show() } }.start(); return@setItems }
             }; val source=sources[index]; val local=lastLocal
             button.isEnabled = false
             Thread {
@@ -322,10 +322,10 @@ class MainActivity : AppCompatActivity() {
                     button.isEnabled = true
                     val message = result.fold({ events ->
                         if (events.isEmpty()) "Niciun eveniment în răspunsul ${source.name}" else events.take(30).joinToString("\n\n") { e ->
-                            "${java.time.Instant.ofEpochMilli(e.utcMillis)} | ${e.magnitudeType ?: "M (tip necunoscut)"} ${e.magnitude ?: "indisponibilă"} | ${e.place} | ${e.source}"
+                            "${java.time.Instant.ofEpochMilli(e.utcMillis)} | ${e.magnitudeType ?: getString(R.string.sg_feedback_19)} ${e.magnitude ?: getString(R.string.sg_feedback_16)} | ${e.place} | ${e.source}"
                         }
                     }, { "Catalog indisponibil: ${it.message ?: "eroare"}" })
-                    androidx.appcompat.app.AlertDialog.Builder(this).setTitle("${source.name} – ultimele 24 h").setMessage(message + result.getOrNull()?.let { events -> local?.let { l -> "\n\nCorelări orientative (nu confirmări):\n" + Correlation.candidates(l,events).take(10).joinToString("\n") { m -> "${m.event.id}: %.1f km, %.1f s".format(m.distanceKm,m.delaySeconds) }.ifEmpty{"Nicio potrivire sau locație indisponibilă"} } ?: "" } .orEmpty()).setPositiveButton(R.string.sg_dialog_close, null).show()
+                    androidx.appcompat.app.AlertDialog.Builder(this).setTitle("${source.name} – ultimele 24 h").setMessage(message + result.getOrNull()?.let { events -> local?.let { l -> "\n\nCorelări orientative (nu confirmări):\n" + Correlation.candidates(l,events).take(10).joinToString("\n") { m -> "${m.event.id}: %.1f km, %.1f s".format(m.distanceKm,m.delaySeconds) }.ifEmpty{getString(R.string.sg_feedback_20)} } ?: "" } .orEmpty()).setPositiveButton(R.string.sg_dialog_close, null).show()
                 }
             }.start()
             }.show()
@@ -342,7 +342,7 @@ class MainActivity : AppCompatActivity() {
                             3 -> stationTask {
                                 require(file.length() in 1L..20_000_000L)
                                 val bytes=file.readBytes()
-                                val metadata=RecordingCatalogEvidence.metadata(bytes.toString(Charsets.UTF_8)) ?: error("Metadate de timp sau poziție lipsă/incompatibile")
+                                val metadata=RecordingCatalogEvidence.metadata(bytes.toString(Charsets.UTF_8)) ?: error(getString(R.string.sg_feedback_21))
                                 val events=CatalogStore(applicationContext).use { it.around(metadata.utc) }
                                 val report=RecordingCatalogEvidence.report(TrainingRecord.digest(bytes),metadata,events,System.currentTimeMillis())
                                 val target=java.io.File(file.parentFile,file.name+".catalog.txt")
@@ -398,7 +398,7 @@ class MainActivity : AppCompatActivity() {
                         runCatching { CatalogSync.fetch(applicationContext,source) }.fold({ "${source.name}: ${it.size} rapoarte" }, { "${source.name}: indisponibil" })
                     }
                     val groups=CatalogAssociation.groups(store.recent())
-                    status.joinToString("\n")+"\n\nCache local (poate conține date vechi); grupări orientative, nu identități confirmate:\n"+groups.take(30).joinToString("\n\n") { g -> g.joinToString("\n") { e -> "${e.source}: ${java.time.Instant.ofEpochMilli(e.utcMillis)} | ${e.magnitude ?: "indisponibilă"} ${e.magnitudeType.orEmpty()} | ${e.place}" } }
+                    status.joinToString("\n")+"\n\nCache local (poate conține date vechi); grupări orientative, nu identități confirmate:\n"+groups.take(30).joinToString("\n\n") { g -> g.joinToString("\n") { e -> "${e.source}: ${java.time.Instant.ofEpochMilli(e.utcMillis)} | ${e.magnitude ?: getString(R.string.sg_feedback_16)} ${e.magnitudeType.orEmpty()} | ${e.place}" } }
                 }
             }
             runOnUiThread {

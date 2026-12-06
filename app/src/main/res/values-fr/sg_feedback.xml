@@ -1,0 +1,24 @@
+<resources>
+<string name="sg_feedback_0">Description invalide</string>
+<string name="sg_feedback_1">Étiquette enregistrée. Ceci ne confirme pas un séisme.</string>
+<string name="sg_feedback_2">Une seule arrivée P révisée est requise</string>
+<string name="sg_feedback_3">Partager la mesure signée</string>
+<string name="sg_feedback_4">Message signé prêt. Partagez uniquement avec les destinataires autorisés.</string>
+<string name="sg_feedback_5">Paramètres incomplets</string>
+<string name="sg_feedback_6">Fichier indisponible</string>
+<string name="sg_feedback_7">Les stations découvertes ne sont pas authentifiées. Vérifiez leur identité séparément.</string>
+<string name="sg_feedback_8">Station autorisée</string>
+<string name="sg_feedback_9">Révocation effectuée</string>
+<string name="sg_feedback_10">Aucune mesure acceptée</string>
+<string name="sg_feedback_11">Aucune solution acceptable</string>
+<string name="sg_feedback_12">Échec du calcul</string>
+<string name="sg_feedback_13">Échantillonnage (Hz)</string>
+<string name="sg_feedback_14">Fréquence dominante (Hz)</string>
+<string name="sg_feedback_15">indisponible</string>
+<string name="sg_feedback_16">indisponible</string>
+<string name="sg_feedback_17">Cache indisponible</string>
+<string name="sg_feedback_18">Aucun enregistrement local</string>
+<string name="sg_feedback_19">M (type inconnu)</string>
+<string name="sg_feedback_20">Aucune correspondance ou position indisponible</string>
+<string name="sg_feedback_21">Métadonnées temporelles ou de position manquantes ou incompatibles</string>
+</resources>

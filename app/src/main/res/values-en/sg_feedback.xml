@@ -1,0 +1,24 @@
+<resources>
+<string name="sg_feedback_0">Invalid description</string>
+<string name="sg_feedback_1">Label saved. This is not seismic confirmation.</string>
+<string name="sg_feedback_2">Exactly one reviewed P arrival is required</string>
+<string name="sg_feedback_3">Share signed measurement</string>
+<string name="sg_feedback_4">Signed message ready. Share only with authorized recipients.</string>
+<string name="sg_feedback_5">Incomplete parameters</string>
+<string name="sg_feedback_6">File unavailable</string>
+<string name="sg_feedback_7">Discovered stations are not authenticated. Verify identity separately.</string>
+<string name="sg_feedback_8">Station authorized</string>
+<string name="sg_feedback_9">Revocation completed</string>
+<string name="sg_feedback_10">No accepted measurements</string>
+<string name="sg_feedback_11">No acceptable solution</string>
+<string name="sg_feedback_12">Calculation failed</string>
+<string name="sg_feedback_13">Sampling (Hz)</string>
+<string name="sg_feedback_14">Dominant frequency (Hz)</string>
+<string name="sg_feedback_15">unavailable</string>
+<string name="sg_feedback_16">unavailable</string>
+<string name="sg_feedback_17">Cache unavailable</string>
+<string name="sg_feedback_18">No local records</string>
+<string name="sg_feedback_19">M (unknown type)</string>
+<string name="sg_feedback_20">No match or location unavailable</string>
+<string name="sg_feedback_21">Missing or incompatible time or position metadata</string>
+</resources>

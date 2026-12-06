@@ -1,0 +1,24 @@
+<resources>
+<string name="sg_feedback_0">Descrizione non valida</string>
+<string name="sg_feedback_1">Etichetta salvata. Non costituisce conferma sismica.</string>
+<string name="sg_feedback_2">È richiesto un solo arrivo P revisionato</string>
+<string name="sg_feedback_3">Condividi misurazione firmata</string>
+<string name="sg_feedback_4">Messaggio firmato pronto. Condividi solo con destinatari autorizzati.</string>
+<string name="sg_feedback_5">Parametri incompleti</string>
+<string name="sg_feedback_6">File non disponibile</string>
+<string name="sg_feedback_7">Le stazioni rilevate non sono autenticate. Verifica separatamente l’identità.</string>
+<string name="sg_feedback_8">Stazione autorizzata</string>
+<string name="sg_feedback_9">Revoca completata</string>
+<string name="sg_feedback_10">Nessuna misurazione accettata</string>
+<string name="sg_feedback_11">Nessuna soluzione accettabile</string>
+<string name="sg_feedback_12">Calcolo non riuscito</string>
+<string name="sg_feedback_13">Campionamento (Hz)</string>
+<string name="sg_feedback_14">Frequenza dominante (Hz)</string>
+<string name="sg_feedback_15">non disponibile</string>
+<string name="sg_feedback_16">non disponibile</string>
+<string name="sg_feedback_17">Cache non disponibile</string>
+<string name="sg_feedback_18">Nessun record locale</string>
+<string name="sg_feedback_19">M (tipo sconosciuto)</string>
+<string name="sg_feedback_20">Nessuna corrispondenza o posizione non disponibile</string>
+<string name="sg_feedback_21">Metadati temporali o di posizione mancanti o incompatibili</string>
+</resources>

@@ -1,0 +1,24 @@
+<resources>
+<string name="sg_feedback_0">無効な説明</string>
+<string name="sg_feedback_1">ラベルを保存しました。地震の確認ではありません。</string>
+<string name="sg_feedback_2">確認済みP波到達時刻が1件必要です</string>
+<string name="sg_feedback_3">署名付き測定を共有</string>
+<string name="sg_feedback_4">署名付きメッセージを準備しました。承認済みの相手とのみ共有してください。</string>
+<string name="sg_feedback_5">パラメータが不完全です</string>
+<string name="sg_feedback_6">ファイル利用不可</string>
+<string name="sg_feedback_7">検出した観測点は認証されていません。識別情報を別途確認してください。</string>
+<string name="sg_feedback_8">観測点を承認しました</string>
+<string name="sg_feedback_9">承認を取り消しました</string>
+<string name="sg_feedback_10">受理された測定がありません</string>
+<string name="sg_feedback_11">許容可能な解がありません</string>
+<string name="sg_feedback_12">計算失敗</string>
+<string name="sg_feedback_13">サンプリング（Hz）</string>
+<string name="sg_feedback_14">卓越周波数（Hz）</string>
+<string name="sg_feedback_15">利用不可</string>
+<string name="sg_feedback_16">利用不可</string>
+<string name="sg_feedback_17">キャッシュ利用不可</string>
+<string name="sg_feedback_18">ローカル記録なし</string>
+<string name="sg_feedback_19">M（種類不明）</string>
+<string name="sg_feedback_20">一致なし、または位置情報利用不可</string>
+<string name="sg_feedback_21">時刻または位置のメタデータが欠落または不適合</string>
+</resources>

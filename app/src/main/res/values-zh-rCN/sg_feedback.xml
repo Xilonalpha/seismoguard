@@ -1,0 +1,24 @@
+<resources>
+<string name="sg_feedback_0">描述无效</string>
+<string name="sg_feedback_1">标签已保存，不代表地震确认。</string>
+<string name="sg_feedback_2">需要且仅需要一个已审核的P波到时</string>
+<string name="sg_feedback_3">分享签名测量</string>
+<string name="sg_feedback_4">签名消息已准备好。仅与授权接收者分享。</string>
+<string name="sg_feedback_5">参数不完整</string>
+<string name="sg_feedback_6">文件不可用</string>
+<string name="sg_feedback_7">发现的台站尚未认证。请单独验证身份。</string>
+<string name="sg_feedback_8">台站已授权</string>
+<string name="sg_feedback_9">撤销完成</string>
+<string name="sg_feedback_10">没有已接受的测量</string>
+<string name="sg_feedback_11">没有可接受的解</string>
+<string name="sg_feedback_12">计算失败</string>
+<string name="sg_feedback_13">采样（Hz）</string>
+<string name="sg_feedback_14">主频（Hz）</string>
+<string name="sg_feedback_15">不可用</string>
+<string name="sg_feedback_16">不可用</string>
+<string name="sg_feedback_17">缓存不可用</string>
+<string name="sg_feedback_18">没有本地记录</string>
+<string name="sg_feedback_19">M（类型未知）</string>
+<string name="sg_feedback_20">没有匹配项或位置不可用</string>
+<string name="sg_feedback_21">时间或位置元数据缺失或不兼容</string>
+</resources>

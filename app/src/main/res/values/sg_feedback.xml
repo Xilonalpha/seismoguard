@@ -1,0 +1,24 @@
+<resources>
+<string name="sg_feedback_0">Descriere invalidă</string>
+<string name="sg_feedback_1">Etichetă salvată. Nu reprezintă confirmare seismică.</string>
+<string name="sg_feedback_2">Este necesară o singură sosire P revizuită</string>
+<string name="sg_feedback_3">Distribuie măsurătoarea semnată</string>
+<string name="sg_feedback_4">Mesaj semnat pregătit. Distribuie numai către destinatari autorizați.</string>
+<string name="sg_feedback_5">Parametri incompleți</string>
+<string name="sg_feedback_6">Fișier indisponibil</string>
+<string name="sg_feedback_7">Stațiile descoperite nu sunt autentificate. Verifică identitatea separat.</string>
+<string name="sg_feedback_8">Stație autorizată</string>
+<string name="sg_feedback_9">Revocare executată</string>
+<string name="sg_feedback_10">Nicio măsurătoare acceptată</string>
+<string name="sg_feedback_11">Nicio soluție acceptabilă</string>
+<string name="sg_feedback_12">Calcul eșuat</string>
+<string name="sg_feedback_13">Eșantionare (Hz)</string>
+<string name="sg_feedback_14">Frecvență dominantă (Hz)</string>
+<string name="sg_feedback_15">indisponibil</string>
+<string name="sg_feedback_16">indisponibilă</string>
+<string name="sg_feedback_17">Cache indisponibil</string>
+<string name="sg_feedback_18">Nicio înregistrare locală</string>
+<string name="sg_feedback_19">M (tip necunoscut)</string>
+<string name="sg_feedback_20">Nicio potrivire sau locație indisponibilă</string>
+<string name="sg_feedback_21">Metadate de timp sau poziție lipsă/incompatibile</string>
+</resources>
