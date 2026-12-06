@@ -269,6 +269,16 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         Thread { runCatching { StationOutbox.recover(applicationContext) } }.start()
         setContentView(R.layout.activity_main)
+        findViewById<MaterialButton>(R.id.btnLanguage).setOnClickListener {
+            val tags = arrayOf("", "ro", "en", "it", "fr", "es", "de", "ja", "zh-CN")
+            val labels = arrayOf(getString(R.string.sg_system_language), "Română", "English", "Italiano", "Français", "Español", "Deutsch", "日本語", "简体中文")
+            val current = androidx.appcompat.app.AppCompatDelegate.getApplicationLocales().toLanguageTags()
+            androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_language)
+                .setSingleChoiceItems(labels, tags.indexOf(current)) { dialog, index ->
+                    dialog.dismiss()
+                    androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(androidx.core.os.LocaleListCompat.forLanguageTags(tags[index]))
+                }.show()
+        }
 
         waveform = findViewById(R.id.waveform)
         findViewById<MaterialButton>(R.id.btnStations).setOnClickListener { stationMenu() }

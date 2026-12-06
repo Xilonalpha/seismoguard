@@ -17,4 +17,8 @@
 <string name="sg_calibration">センサー校正</string>
 <string name="sg_model">ローカルAIモデル</string>
 <string name="sg_disclaimer">局所振動の実験的監視です。地震を確認するものではなく、公式の警報に代わるものではありません。</string>
+<string name="app_name">SeismoGuard</string>
+<string name="notif_text">%s</string>
+<string name="sg_language">アプリの言語</string>
+<string name="sg_system_language">システムの言語</string>
 </resources>

@@ -17,4 +17,8 @@
 <string name="sg_calibration">传感器校准</string>
 <string name="sg_model">本地AI模型</string>
 <string name="sg_disclaimer">本地振动的实验性监测。不能确认地震，也不能替代官方预警。</string>
+<string name="app_name">SeismoGuard</string>
+<string name="notif_text">%s</string>
+<string name="sg_language">应用语言</string>
+<string name="sg_system_language">系统语言</string>
 </resources>

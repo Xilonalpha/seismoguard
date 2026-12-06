@@ -17,4 +17,8 @@
 <string name="sg_calibration">Sensorkalibrierung</string>
 <string name="sg_model">Lokales KI-Modell</string>
 <string name="sg_disclaimer">Experimentelle Überwachung lokaler Erschütterungen. Bestätigt keine Erdbeben und ersetzt keine offiziellen Warnungen.</string>
+<string name="app_name">SeismoGuard</string>
+<string name="notif_text">%s</string>
+<string name="sg_language">App-Sprache</string>
+<string name="sg_system_language">Systemsprache</string>
 </resources>

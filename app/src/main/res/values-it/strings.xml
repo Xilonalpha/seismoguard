@@ -17,4 +17,8 @@
 <string name="sg_calibration">Calibrazione sensori</string>
 <string name="sg_model">Modello IA locale</string>
 <string name="sg_disclaimer">Monitoraggio sperimentale delle vibrazioni locali. Non conferma terremoti né sostituisce le allerte ufficiali.</string>
+<string name="app_name">SeismoGuard</string>
+<string name="notif_text">%s</string>
+<string name="sg_language">Lingua dell’app</string>
+<string name="sg_system_language">Lingua di sistema</string>
 </resources>
