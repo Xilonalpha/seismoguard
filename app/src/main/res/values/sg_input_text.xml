@@ -1,0 +1,29 @@
+<resources>
+<string name="sg_input_0">Descrie observația și contextul</string>
+<string name="sg_input_1">Distanță maximă între stații (km)</string>
+<string name="sg_input_2">Interval maxim (s)</string>
+<string name="sg_input_3">Viteză P (km/s)</string>
+<string name="sg_input_4">Adâncime (km)</string>
+<string name="sg_input_5">Rază căutare (km)</string>
+<string name="sg_input_6">Pas grilă (km)</string>
+<string name="sg_input_7">RMS maxim (s)</string>
+<string name="sg_input_8">Semiaxă majoră maximă (km)</string>
+<string name="sg_input_9">Început UTC (milisecunde)</string>
+<string name="sg_input_10">Sfârșit UTC (milisecunde)</string>
+<string name="sg_input_11">Interval invalid sau sub patru stații</string>
+<string name="sg_input_12">IP local al acestui telefon</string>
+<string name="sg_input_13">IP local sau station:identificator</string>
+<string name="sg_input_14">Secret comun Base64</string>
+<string name="sg_input_15">Configurație LAN invalidă</string>
+<string name="sg_input_16">Cheie publică Base64</string>
+<string name="sg_input_17">Amprentă verificată separat</string>
+<string name="sg_input_18">Amprentă stație</string>
+<string name="sg_input_19">Analiză continuă dezactivată</string>
+<string name="sg_input_20">Parametri invalizi</string>
+<string name="sg_input_21">Sincronizare periodică solicitată</string>
+<string name="sg_input_22">Oprire sincronizare solicitată</string>
+<string name="sg_input_23">Nicio înregistrare disponibilă</string>
+<string name="sg_input_24">Dovezi indisponibile</string>
+<string name="sg_input_25">Etichetă indisponibilă</string>
+<string name="sg_input_26">Monitorizare experimentală pornită; așază telefonul pe o suprafață stabilă</string>
+</resources>

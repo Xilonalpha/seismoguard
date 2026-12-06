@@ -1,0 +1,29 @@
+<resources>
+<string name="sg_input_0">Décrire l’observation et le contexte</string>
+<string name="sg_input_1">Distance maximale entre stations (km)</string>
+<string name="sg_input_2">Intervalle maximal (s)</string>
+<string name="sg_input_3">Vitesse des ondes P (km/s)</string>
+<string name="sg_input_4">Profondeur (km)</string>
+<string name="sg_input_5">Rayon de recherche (km)</string>
+<string name="sg_input_6">Pas de grille (km)</string>
+<string name="sg_input_7">RMS maximal (s)</string>
+<string name="sg_input_8">Demi-grand axe maximal (km)</string>
+<string name="sg_input_9">Début UTC (millisecondes)</string>
+<string name="sg_input_10">Fin UTC (millisecondes)</string>
+<string name="sg_input_11">Intervalle invalide ou moins de quatre stations</string>
+<string name="sg_input_12">IP locale de ce téléphone</string>
+<string name="sg_input_13">IP locale ou station:identifiant</string>
+<string name="sg_input_14">Secret partagé Base64</string>
+<string name="sg_input_15">Configuration LAN invalide</string>
+<string name="sg_input_16">Clé publique Base64</string>
+<string name="sg_input_17">Empreinte vérifiée indépendamment</string>
+<string name="sg_input_18">Empreinte de station</string>
+<string name="sg_input_19">Analyse continue désactivée</string>
+<string name="sg_input_20">Paramètres invalides</string>
+<string name="sg_input_21">Synchronisation périodique demandée</string>
+<string name="sg_input_22">Arrêt de synchronisation demandé</string>
+<string name="sg_input_23">Aucun enregistrement disponible</string>
+<string name="sg_input_24">Preuves indisponibles</string>
+<string name="sg_input_25">Étiquette indisponible</string>
+<string name="sg_input_26">Surveillance expérimentale démarrée ; placez le téléphone sur une surface stable</string>
+</resources>

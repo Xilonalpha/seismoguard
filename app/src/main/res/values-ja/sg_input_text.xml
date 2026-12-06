@@ -1,0 +1,29 @@
+<resources>
+<string name="sg_input_0">観測と状況を記述</string>
+<string name="sg_input_1">観測点間の最大距離（km）</string>
+<string name="sg_input_2">最大間隔（秒）</string>
+<string name="sg_input_3">P波速度（km/s）</string>
+<string name="sg_input_4">深さ（km）</string>
+<string name="sg_input_5">探索半径（km）</string>
+<string name="sg_input_6">格子間隔（km）</string>
+<string name="sg_input_7">最大RMS（秒）</string>
+<string name="sg_input_8">最大長半径（km）</string>
+<string name="sg_input_9">開始UTC（ミリ秒）</string>
+<string name="sg_input_10">終了UTC（ミリ秒）</string>
+<string name="sg_input_11">無効な期間、または観測点が4未満</string>
+<string name="sg_input_12">この端末のローカルIP</string>
+<string name="sg_input_13">ローカルIPまたはstation:識別子</string>
+<string name="sg_input_14">共有Base64秘密情報</string>
+<string name="sg_input_15">LAN設定が無効です</string>
+<string name="sg_input_16">Base64公開鍵</string>
+<string name="sg_input_17">独立に検証したフィンガープリント</string>
+<string name="sg_input_18">観測点フィンガープリント</string>
+<string name="sg_input_19">連続解析を無効化しました</string>
+<string name="sg_input_20">無効なパラメータ</string>
+<string name="sg_input_21">定期同期を要求しました</string>
+<string name="sg_input_22">同期停止を要求しました</string>
+<string name="sg_input_23">記録がありません</string>
+<string name="sg_input_24">証拠が利用できません</string>
+<string name="sg_input_25">ラベルが利用できません</string>
+<string name="sg_input_26">実験的監視を開始しました。端末を安定した面に置いてください。</string>
+</resources>

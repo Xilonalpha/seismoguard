@@ -1,0 +1,29 @@
+<resources>
+<string name="sg_input_0">Describe observation and context</string>
+<string name="sg_input_1">Maximum station distance (km)</string>
+<string name="sg_input_2">Maximum interval (s)</string>
+<string name="sg_input_3">P-wave velocity (km/s)</string>
+<string name="sg_input_4">Depth (km)</string>
+<string name="sg_input_5">Search radius (km)</string>
+<string name="sg_input_6">Grid step (km)</string>
+<string name="sg_input_7">Maximum RMS (s)</string>
+<string name="sg_input_8">Maximum semi-major axis (km)</string>
+<string name="sg_input_9">UTC start (milliseconds)</string>
+<string name="sg_input_10">UTC end (milliseconds)</string>
+<string name="sg_input_11">Invalid interval or fewer than four stations</string>
+<string name="sg_input_12">Local IP of this phone</string>
+<string name="sg_input_13">Local IP or station:identifier</string>
+<string name="sg_input_14">Shared Base64 secret</string>
+<string name="sg_input_15">Invalid LAN configuration</string>
+<string name="sg_input_16">Base64 public key</string>
+<string name="sg_input_17">Independently verified fingerprint</string>
+<string name="sg_input_18">Station fingerprint</string>
+<string name="sg_input_19">Continuous analysis disabled</string>
+<string name="sg_input_20">Invalid parameters</string>
+<string name="sg_input_21">Periodic synchronization requested</string>
+<string name="sg_input_22">Synchronization stop requested</string>
+<string name="sg_input_23">No recording available</string>
+<string name="sg_input_24">Evidence unavailable</string>
+<string name="sg_input_25">Label unavailable</string>
+<string name="sg_input_26">Experimental monitoring started; place the phone on a stable surface</string>
+</resources>

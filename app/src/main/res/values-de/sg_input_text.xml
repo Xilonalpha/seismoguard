@@ -1,0 +1,29 @@
+<resources>
+<string name="sg_input_0">Beobachtung und Kontext beschreiben</string>
+<string name="sg_input_1">Maximaler Stationsabstand (km)</string>
+<string name="sg_input_2">Maximales Intervall (s)</string>
+<string name="sg_input_3">P-Wellengeschwindigkeit (km/s)</string>
+<string name="sg_input_4">Tiefe (km)</string>
+<string name="sg_input_5">Suchradius (km)</string>
+<string name="sg_input_6">Gitterschritt (km)</string>
+<string name="sg_input_7">Maximaler RMS (s)</string>
+<string name="sg_input_8">Maximale große Halbachse (km)</string>
+<string name="sg_input_9">UTC-Start (Millisekunden)</string>
+<string name="sg_input_10">UTC-Ende (Millisekunden)</string>
+<string name="sg_input_11">Ungültiges Intervall oder weniger als vier Stationen</string>
+<string name="sg_input_12">Lokale IP dieses Telefons</string>
+<string name="sg_input_13">Lokale IP oder station:Kennung</string>
+<string name="sg_input_14">Gemeinsames Base64-Geheimnis</string>
+<string name="sg_input_15">Ungültige LAN-Konfiguration</string>
+<string name="sg_input_16">Öffentlicher Base64-Schlüssel</string>
+<string name="sg_input_17">Unabhängig geprüfter Fingerabdruck</string>
+<string name="sg_input_18">Stationsfingerabdruck</string>
+<string name="sg_input_19">Kontinuierliche Analyse deaktiviert</string>
+<string name="sg_input_20">Ungültige Parameter</string>
+<string name="sg_input_21">Regelmäßige Synchronisierung angefordert</string>
+<string name="sg_input_22">Synchronisierungsstopp angefordert</string>
+<string name="sg_input_23">Keine Aufzeichnung verfügbar</string>
+<string name="sg_input_24">Nachweise nicht verfügbar</string>
+<string name="sg_input_25">Kennzeichnung nicht verfügbar</string>
+<string name="sg_input_26">Experimentelle Überwachung gestartet; Telefon auf eine stabile Fläche legen</string>
+</resources>

@@ -1,0 +1,29 @@
+<resources>
+<string name="sg_input_0">Descrivi osservazione e contesto</string>
+<string name="sg_input_1">Distanza massima tra stazioni (km)</string>
+<string name="sg_input_2">Intervallo massimo (s)</string>
+<string name="sg_input_3">Velocità onde P (km/s)</string>
+<string name="sg_input_4">Profondità (km)</string>
+<string name="sg_input_5">Raggio di ricerca (km)</string>
+<string name="sg_input_6">Passo griglia (km)</string>
+<string name="sg_input_7">RMS massimo (s)</string>
+<string name="sg_input_8">Semiasse maggiore massimo (km)</string>
+<string name="sg_input_9">Inizio UTC (millisecondi)</string>
+<string name="sg_input_10">Fine UTC (millisecondi)</string>
+<string name="sg_input_11">Intervallo non valido o meno di quattro stazioni</string>
+<string name="sg_input_12">IP locale di questo telefono</string>
+<string name="sg_input_13">IP locale o station:identificatore</string>
+<string name="sg_input_14">Segreto condiviso Base64</string>
+<string name="sg_input_15">Configurazione LAN non valida</string>
+<string name="sg_input_16">Chiave pubblica Base64</string>
+<string name="sg_input_17">Impronta verificata separatamente</string>
+<string name="sg_input_18">Impronta stazione</string>
+<string name="sg_input_19">Analisi continua disattivata</string>
+<string name="sg_input_20">Parametri non validi</string>
+<string name="sg_input_21">Sincronizzazione periodica richiesta</string>
+<string name="sg_input_22">Arresto sincronizzazione richiesto</string>
+<string name="sg_input_23">Nessuna registrazione disponibile</string>
+<string name="sg_input_24">Evidenze non disponibili</string>
+<string name="sg_input_25">Etichetta non disponibile</string>
+<string name="sg_input_26">Monitoraggio sperimentale avviato; posiziona il telefono su una superficie stabile</string>
+</resources>

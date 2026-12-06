@@ -1,0 +1,29 @@
+<resources>
+<string name="sg_input_0">描述观测及背景</string>
+<string name="sg_input_1">台站间最大距离（km）</string>
+<string name="sg_input_2">最大时间间隔（秒）</string>
+<string name="sg_input_3">P波速度（km/s）</string>
+<string name="sg_input_4">深度（km）</string>
+<string name="sg_input_5">搜索半径（km）</string>
+<string name="sg_input_6">网格步长（km）</string>
+<string name="sg_input_7">最大RMS（秒）</string>
+<string name="sg_input_8">最大长半轴（km）</string>
+<string name="sg_input_9">开始UTC（毫秒）</string>
+<string name="sg_input_10">结束UTC（毫秒）</string>
+<string name="sg_input_11">时间段无效或台站少于四个</string>
+<string name="sg_input_12">本机局域网IP</string>
+<string name="sg_input_13">局域网IP或station:标识符</string>
+<string name="sg_input_14">共享Base64密钥</string>
+<string name="sg_input_15">LAN配置无效</string>
+<string name="sg_input_16">Base64公钥</string>
+<string name="sg_input_17">独立验证的指纹</string>
+<string name="sg_input_18">台站指纹</string>
+<string name="sg_input_19">连续分析已禁用</string>
+<string name="sg_input_20">参数无效</string>
+<string name="sg_input_21">已请求定期同步</string>
+<string name="sg_input_22">已请求停止同步</string>
+<string name="sg_input_23">没有可用记录</string>
+<string name="sg_input_24">证据不可用</string>
+<string name="sg_input_25">标签不可用</string>
+<string name="sg_input_26">实验性监测已启动，请将手机放在稳定表面</string>
+</resources>

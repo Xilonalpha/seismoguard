@@ -32,7 +32,7 @@ class MainActivity : AppCompatActivity() {
         val labels = TrainingRecord.Label.values()
         androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_advanced_0)
             .setItems(arrayOf(getString(R.string.sg_menu_0), getString(R.string.sg_menu_1), getString(R.string.sg_menu_2), getString(R.string.sg_menu_3))) { _, index ->
-                val note = android.widget.EditText(this).apply { hint="Descrie observația și contextul"; setSingleLine(true) }
+                val note = android.widget.EditText(this).apply { hint=getString(R.string.sg_input_0); setSingleLine(true) }
                 androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_advanced_1).setView(note)
                     .setNegativeButton(R.string.sg_dialog_cancel,null).setPositiveButton(R.string.sg_dialog_save) { _, _ ->
                         val description = note.text.toString().trim()
@@ -66,7 +66,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
     private fun groupTrusted(automatic:Boolean=false) {
-        val fields=listOf("Distanță maximă între stații (km)","Interval maxim (s)","Viteză P (km/s)","Adâncime (km)","Rază căutare (km)","Pas grilă (km)","RMS maxim (s)","Semiaxă majoră maximă (km)").map { label -> android.widget.EditText(this).apply{hint=label;inputType=8194} }
+        val fields=listOf(getString(R.string.sg_input_1),getString(R.string.sg_input_2),getString(R.string.sg_input_3),getString(R.string.sg_input_4),getString(R.string.sg_input_5),getString(R.string.sg_input_6),getString(R.string.sg_input_7),getString(R.string.sg_input_8)).map { label -> android.widget.EditText(this).apply{hint=label;inputType=8194} }
         val layout=android.widget.LinearLayout(this).apply{orientation=android.widget.LinearLayout.VERTICAL;fields.forEach{addView(it)}}
         val scroll=android.widget.ScrollView(this).apply{addView(layout)}
         androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_advanced_2).setView(scroll).setNegativeButton(R.string.sg_dialog_cancel,null).setPositiveButton(R.string.sg_advanced_3){_,_->
@@ -88,13 +88,13 @@ class MainActivity : AppCompatActivity() {
         }.show()
     }
     private fun locateTrusted() {
-        val start=android.widget.EditText(this).apply{hint="Început UTC (milisecunde)";inputType=2}
-        val end=android.widget.EditText(this).apply{hint="Sfârșit UTC (milisecunde)";inputType=2}
+        val start=android.widget.EditText(this).apply{hint=getString(R.string.sg_input_9);inputType=2}
+        val end=android.widget.EditText(this).apply{hint=getString(R.string.sg_input_10);inputType=2}
         val layout=android.widget.LinearLayout(this).apply{orientation=android.widget.LinearLayout.VERTICAL;addView(start);addView(end)}
         androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_advanced_4).setView(layout).setNegativeButton(R.string.sg_dialog_cancel,null).setPositiveButton(R.string.sg_dialog_continue){_,_->
             val a=start.text.toString().toDoubleOrNull();val b=end.text.toString().toDoubleOrNull()
             Thread { val result=runCatching { require(a!=null && b!=null); TrustedStations(applicationContext).use{StationExport.window(it.history(System.currentTimeMillis()),a,b)}.also{require(it.size>=4)} }
-                runOnUiThread { if(!isFinishing && !isDestroyed) result.fold({showResearchModel(it)},{Toast.makeText(this,"Interval invalid sau sub patru stații",Toast.LENGTH_LONG).show()}) }
+                runOnUiThread { if(!isFinishing && !isDestroyed) result.fold({showResearchModel(it)},{Toast.makeText(this,getString(R.string.sg_input_11),Toast.LENGTH_LONG).show()}) }
             }.start()
         }.show()
     }
@@ -147,8 +147,8 @@ class MainActivity : AppCompatActivity() {
         }
     }
     private fun lanDialog(receive:Boolean, selectedHost:String="") {
-        val host=android.widget.EditText(this).apply{hint=if(receive) "IP local al acestui telefon" else "IP local sau station:identificator";setText(selectedHost)}
-        val secret=android.widget.EditText(this).apply{hint="Secret comun Base64";inputType=129}
+        val host=android.widget.EditText(this).apply{hint=if(receive) getString(R.string.sg_input_12) else getString(R.string.sg_input_13);setText(selectedHost)}
+        val secret=android.widget.EditText(this).apply{hint=getString(R.string.sg_input_14);inputType=129}
         val layout=android.widget.LinearLayout(this).apply{orientation=android.widget.LinearLayout.VERTICAL;if(!receive)addView(host);addView(secret)}
         androidx.appcompat.app.AlertDialog.Builder(this).setTitle(if(receive) "Recepție LAN: 60 secunde" else "Transmitere LAN criptată").setView(layout).setNegativeButton(R.string.sg_dialog_cancel,null).setPositiveButton(R.string.sg_dialog_continue){_,_->
             val h=host.text.toString().trim();val k=secret.text.toString().trim()
@@ -160,27 +160,27 @@ class MainActivity : AppCompatActivity() {
         }.show()
     }
     private fun persistentReceiver() {
-        val secret=android.widget.EditText(this).apply{hint="Secret comun Base64";inputType=129}
+        val secret=android.widget.EditText(this).apply{hint=getString(R.string.sg_input_14);inputType=129}
         val layout=android.widget.LinearLayout(this).apply{orientation=android.widget.LinearLayout.VERTICAL;addView(secret)}
         androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_advanced_8).setView(layout).setNegativeButton(R.string.sg_dialog_cancel,null).setPositiveButton(R.string.sg_dialog_start){_,_->
             val k=secret.text.toString().trim()
             if(runCatching{LanTransport.key(k)}.isSuccess) {
                 ContextCompat.startForegroundService(this, android.content.Intent(this,LanReceiverService::class.java).putExtra("secret",k))
-            } else Toast.makeText(this,"Configurație LAN invalidă",Toast.LENGTH_LONG).show()
+            } else Toast.makeText(this,getString(R.string.sg_input_15),Toast.LENGTH_LONG).show()
         }.show()
     }
     private fun stationMenu() {
         androidx.appcompat.app.AlertDialog.Builder(this).setTitle(getString(R.string.sg_menu_4)).setItems(arrayOf(getString(R.string.sg_menu_5), getString(R.string.sg_menu_6), getString(R.string.sg_menu_7), getString(R.string.sg_menu_8), getString(R.string.sg_menu_9), getString(R.string.sg_menu_10), getString(R.string.sg_menu_11), getString(R.string.sg_menu_12), getString(R.string.sg_menu_13), getString(R.string.sg_menu_14), getString(R.string.sg_menu_15), getString(R.string.sg_menu_16), getString(R.string.sg_menu_17), getString(R.string.sg_menu_18), getString(R.string.sg_menu_19), getString(R.string.sg_menu_20), getString(R.string.sg_menu_21), getString(R.string.sg_menu_22), getString(R.string.sg_menu_23))) { _, i ->
             when(i) {
                 0 -> stationTask { val k=StationIdentity.key(); "Amprentă: ${SignedStationBatch.fingerprint(k.public)}\nCheie publică: ${java.util.Base64.getEncoder().encodeToString(k.public.encoded)}" }
-                1 -> { val key=android.widget.EditText(this).apply{hint="Cheie publică Base64"}; val fp=android.widget.EditText(this).apply{hint="Amprentă verificată separat"}; val layout=android.widget.LinearLayout(this).apply{orientation=android.widget.LinearLayout.VERTICAL;addView(key);addView(fp)}; androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_advanced_9).setView(layout).setNegativeButton(R.string.sg_dialog_cancel,null).setPositiveButton(R.string.sg_dialog_authorize){_,_->val k=key.text.toString().trim();val f=fp.text.toString().trim();stationTask{TrustedStations(applicationContext).use{it.enroll(k,f)};"Stație autorizată"}}.show() }
+                1 -> { val key=android.widget.EditText(this).apply{hint=getString(R.string.sg_input_16)}; val fp=android.widget.EditText(this).apply{hint=getString(R.string.sg_input_17)}; val layout=android.widget.LinearLayout(this).apply{orientation=android.widget.LinearLayout.VERTICAL;addView(key);addView(fp)}; androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_advanced_9).setView(layout).setNegativeButton(R.string.sg_dialog_cancel,null).setPositiveButton(R.string.sg_dialog_authorize){_,_->val k=key.text.toString().trim();val f=fp.text.toString().trim();stationTask{TrustedStations(applicationContext).use{it.enroll(k,f)};"Stație autorizată"}}.show() }
                 2 -> signedPicker.launch(arrayOf("application/octet-stream","*/*"))
-                3 -> { val id=android.widget.EditText(this).apply{hint="Amprentă stație"}; androidx.appcompat.app.AlertDialog.Builder(this).setTitle(getString(R.string.sg_menu_8)).setView(id).setNegativeButton(R.string.sg_dialog_cancel,null).setPositiveButton(R.string.sg_dialog_revoke){_,_->val f=id.text.toString().trim();stationTask{TrustedStations(applicationContext).use{it.revoke(f)};"Revocare executată"}}.show() }
+                3 -> { val id=android.widget.EditText(this).apply{hint=getString(R.string.sg_input_18)}; androidx.appcompat.app.AlertDialog.Builder(this).setTitle(getString(R.string.sg_menu_8)).setView(id).setNegativeButton(R.string.sg_dialog_cancel,null).setPositiveButton(R.string.sg_dialog_revoke){_,_->val f=id.text.toString().trim();stationTask{TrustedStations(applicationContext).use{it.revoke(f)};"Revocare executată"}}.show() }
                 5 -> exportPicker.launch(arrayOf("text/*","*/*"))
                 6 -> locateTrusted()
                 16 -> groupTrusted()
                 17 -> groupTrusted(true)
-                18 -> { getSharedPreferences("collective",MODE_PRIVATE).edit().remove("config").apply(); Toast.makeText(this,"Analiză continuă dezactivată",Toast.LENGTH_SHORT).show() }
+                18 -> { getSharedPreferences("collective",MODE_PRIVATE).edit().remove("config").apply(); Toast.makeText(this,getString(R.string.sg_input_19),Toast.LENGTH_SHORT).show() }
                 7 -> stationTask { "Secret LAN (distribuie prin canal privat): ${LanTransport.newSecret()}" }
                 8 -> lanDialog(false)
                 9 -> lanDialog(true)
@@ -204,11 +204,11 @@ class MainActivity : AppCompatActivity() {
         }
     }
     private fun showResearchModel(picks: List<StationExchange.Pick>) {
-        val fields = listOf("Viteză P (km/s)", "Adâncime (km)", "Rază căutare (km)", "Pas grilă (km)").map { label -> android.widget.EditText(this).apply { hint=label; inputType=android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL } }
+        val fields = listOf(getString(R.string.sg_input_3), getString(R.string.sg_input_4), getString(R.string.sg_input_5), getString(R.string.sg_input_6)).map { label -> android.widget.EditText(this).apply { hint=label; inputType=android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL } }
         val layout=android.widget.LinearLayout(this).apply { orientation=android.widget.LinearLayout.VERTICAL; fields.forEach { addView(it) } }
         androidx.appcompat.app.AlertDialog.Builder(this).setTitle("Model experimental: ${picks.size} stații").setView(layout).setNegativeButton(R.string.sg_dialog_cancel,null).setPositiveButton(R.string.sg_dialog_calculate) { _,_ ->
             val model=runCatching { val v=fields.map { it.text.toString().toDouble() }; ResearchImport.Model(v[0],v[1],v[2],v[3]) }.getOrNull()
-            if(model==null) Toast.makeText(this,"Parametri invalizi",Toast.LENGTH_LONG).show()
+            if(model==null) Toast.makeText(this,getString(R.string.sg_input_20),Toast.LENGTH_LONG).show()
             else Thread {
                 val result=runCatching { ResearchImport.solve(picks,model) }
                 runOnUiThread { if(!isFinishing && !isDestroyed) {
@@ -309,8 +309,8 @@ class MainActivity : AppCompatActivity() {
                 8 -> { Toast.makeText(this,liveStatus,Toast.LENGTH_LONG).show(); return@setItems }
                 5 -> { researchPicker.launch(arrayOf("text/*", "application/octet-stream")); return@setItems }
                 0 -> { showCombined(button); return@setItems }
-                1 -> { CatalogSync.enable(this); Toast.makeText(this,"Sincronizare periodică solicitată",Toast.LENGTH_SHORT).show(); return@setItems }
-                2 -> { CatalogSync.disable(this); Toast.makeText(this,"Oprire sincronizare solicitată",Toast.LENGTH_SHORT).show(); return@setItems }
+                1 -> { CatalogSync.enable(this); Toast.makeText(this,getString(R.string.sg_input_21),Toast.LENGTH_SHORT).show(); return@setItems }
+                2 -> { CatalogSync.disable(this); Toast.makeText(this,getString(R.string.sg_input_22),Toast.LENGTH_SHORT).show(); return@setItems }
                 3 -> { Thread { val report=runCatching { CatalogStore(applicationContext).use { it.statusReport()+"\nRapoarte locale (24 h): "+it.recent().size } }.getOrElse { "Cache indisponibil" }; runOnUiThread { if(!isDestroyed && !isFinishing) androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_advanced_11).setMessage(report.ifBlank { "Nicio sincronizare" }).setPositiveButton(R.string.sg_dialog_close,null).show() } }.start(); return@setItems }
                 4 -> { Thread { val report=runCatching { CatalogStore(applicationContext).use { store -> store.recent().take(50).joinToString("\n\n") { e -> "${e.source} | ${java.time.Instant.ofEpochMilli(e.utcMillis)} | ${e.magnitude ?: "indisponibilă"} | ${e.place}" } } }.getOrElse { "Cache indisponibil" }; runOnUiThread { if(!isDestroyed && !isFinishing) androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_advanced_12).setMessage(report.ifBlank { "Nicio înregistrare locală" }).setPositiveButton(R.string.sg_dialog_close,null).show() } }.start(); return@setItems }
             }; val source=sources[index]; val local=lastLocal
@@ -332,7 +332,7 @@ class MainActivity : AppCompatActivity() {
         }
         findViewById<MaterialButton>(R.id.btnExport).setOnClickListener {
             val file = java.io.File(filesDir,"events").listFiles()?.filter { it.extension == "csv" }?.maxByOrNull { it.lastModified() }
-            if (file == null) Toast.makeText(this,"Nicio înregistrare disponibilă",Toast.LENGTH_SHORT).show()
+            if (file == null) Toast.makeText(this,getString(R.string.sg_input_23),Toast.LENGTH_SHORT).show()
             else {
                 androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_advanced_13)
                     .setItems(arrayOf(getString(R.string.sg_menu_36), getString(R.string.sg_menu_37), getString(R.string.sg_menu_38), getString(R.string.sg_menu_39), getString(R.string.sg_menu_40))) { _, choice ->
@@ -353,12 +353,12 @@ class MainActivity : AppCompatActivity() {
                             4 -> {
                                 val evidence=java.io.File(file.parentFile,file.name+".catalog.txt")
                                 if(evidence.isFile) shareResearchFiles(listOf(file,evidence))
-                                else Toast.makeText(this,"Dovezi indisponibile",Toast.LENGTH_SHORT).show()
+                                else Toast.makeText(this,getString(R.string.sg_input_24),Toast.LENGTH_SHORT).show()
                             }
                             2 -> {
                                 val annotation = java.io.File(file.parentFile, file.name + ".label.txt")
                                 if (annotation.isFile) shareResearchFiles(listOf(file, annotation))
-                                else Toast.makeText(this,"Etichetă indisponibilă",Toast.LENGTH_SHORT).show()
+                                else Toast.makeText(this,getString(R.string.sg_input_25),Toast.LENGTH_SHORT).show()
                             }
                         }
                     }.show()
@@ -423,7 +423,7 @@ class MainActivity : AppCompatActivity() {
         }
         tvStatus.text = getString(R.string.status_active)
         tvStatus.setBackgroundColor(resources.getColor(android.R.color.holo_green_light))
-        Toast.makeText(this, "Monitorizare experimentală pornită; așază telefonul pe o suprafață stabilă", Toast.LENGTH_LONG).show()
+        Toast.makeText(this, getString(R.string.sg_input_26), Toast.LENGTH_LONG).show()
     }
 
     private fun stopSeismo() {
