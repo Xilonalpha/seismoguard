@@ -1,0 +1,17 @@
+<resources>
+<string name="sg_advanced_0">申告ラベル（未検証）</string>
+<string name="sg_advanced_1">観測の来歴</string>
+<string name="sg_advanced_2">実験的共同解析</string>
+<string name="sg_advanced_3">すべて解析</string>
+<string name="sg_advanced_4">イベント期間を選択</string>
+<string name="sg_advanced_5">研究観測点</string>
+<string name="sg_advanced_6">Wi-Fi検索</string>
+<string name="sg_advanced_7">LAN観測点を選択（識別情報未確認）</string>
+<string name="sg_advanced_8">バックグラウンドLAN受信</string>
+<string name="sg_advanced_9">独立した経路で識別情報を確認</string>
+<string name="sg_advanced_10">公開SEDリポジトリのモデルです。初回のみインターネットが必要です。スマートフォンでの精度は未検証です。</string>
+<string name="sg_advanced_11">データソースの状態</string>
+<string name="sg_advanced_12">ローカルキャッシュ — 過去24時間</string>
+<string name="sg_advanced_13">ローカル記録</string>
+<string name="sg_advanced_14">統合カタログ</string>
+</resources>

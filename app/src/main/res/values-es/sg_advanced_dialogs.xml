@@ -1,0 +1,17 @@
+<resources>
+<string name="sg_advanced_0">Etiqueta declarada, no validada</string>
+<string name="sg_advanced_1">Procedencia de la observación</string>
+<string name="sg_advanced_2">Análisis colectivo experimental</string>
+<string name="sg_advanced_3">Analizar todo</string>
+<string name="sg_advanced_4">Seleccionar intervalo del evento</string>
+<string name="sg_advanced_5">Estaciones de investigación</string>
+<string name="sg_advanced_6">Descubrimiento Wi-Fi</string>
+<string name="sg_advanced_7">Elegir estación LAN (identidad no verificada)</string>
+<string name="sg_advanced_8">Recepción LAN en segundo plano</string>
+<string name="sg_advanced_9">Verificar identidad por un canal independiente</string>
+<string name="sg_advanced_10">Modelo del repositorio público SED. Requiere internet una vez. Precisión en teléfonos no validada.</string>
+<string name="sg_advanced_11">Estado de las fuentes</string>
+<string name="sg_advanced_12">Caché local – últimas 24 h</string>
+<string name="sg_advanced_13">Registro local</string>
+<string name="sg_advanced_14">Catálogos combinados</string>
+</resources>

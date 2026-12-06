@@ -1,0 +1,17 @@
+<resources>
+<string name="sg_advanced_0">Deklarierte, nicht validierte Kennzeichnung</string>
+<string name="sg_advanced_1">Herkunft der Beobachtung</string>
+<string name="sg_advanced_2">Experimentelle kollektive Analyse</string>
+<string name="sg_advanced_3">Alles analysieren</string>
+<string name="sg_advanced_4">Ereigniszeitraum auswählen</string>
+<string name="sg_advanced_5">Forschungsstationen</string>
+<string name="sg_advanced_6">WLAN-Suche</string>
+<string name="sg_advanced_7">LAN-Station wählen (Identität ungeprüft)</string>
+<string name="sg_advanced_8">LAN-Empfang im Hintergrund</string>
+<string name="sg_advanced_9">Identität über unabhängigen Kanal prüfen</string>
+<string name="sg_advanced_10">Modell aus dem öffentlichen SED-Repository. Internet einmalig erforderlich. Genauigkeit auf Smartphones nicht validiert.</string>
+<string name="sg_advanced_11">Quellenstatus</string>
+<string name="sg_advanced_12">Lokaler Cache – letzte 24 h</string>
+<string name="sg_advanced_13">Lokale Aufzeichnung</string>
+<string name="sg_advanced_14">Kombinierte Kataloge</string>
+</resources>

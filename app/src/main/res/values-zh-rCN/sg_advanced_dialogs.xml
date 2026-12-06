@@ -1,0 +1,17 @@
+<resources>
+<string name="sg_advanced_0">声明标签（未验证）</string>
+<string name="sg_advanced_1">观测来源</string>
+<string name="sg_advanced_2">实验性集体分析</string>
+<string name="sg_advanced_3">分析全部</string>
+<string name="sg_advanced_4">选择事件时间段</string>
+<string name="sg_advanced_5">研究台站</string>
+<string name="sg_advanced_6">Wi-Fi发现</string>
+<string name="sg_advanced_7">选择LAN台站（身份未验证）</string>
+<string name="sg_advanced_8">后台LAN接收</string>
+<string name="sg_advanced_9">通过独立渠道验证身份</string>
+<string name="sg_advanced_10">来自公开SED仓库的模型。首次需要互联网。手机上的精度尚未验证。</string>
+<string name="sg_advanced_11">数据源状态</string>
+<string name="sg_advanced_12">本地缓存 — 最近24小时</string>
+<string name="sg_advanced_13">本地记录</string>
+<string name="sg_advanced_14">合并目录</string>
+</resources>

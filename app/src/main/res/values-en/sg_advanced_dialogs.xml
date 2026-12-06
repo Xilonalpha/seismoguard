@@ -1,0 +1,17 @@
+<resources>
+<string name="sg_advanced_0">Declared label, unvalidated</string>
+<string name="sg_advanced_1">Observation provenance</string>
+<string name="sg_advanced_2">Experimental collective analysis</string>
+<string name="sg_advanced_3">Analyze all</string>
+<string name="sg_advanced_4">Select event interval</string>
+<string name="sg_advanced_5">Research stations</string>
+<string name="sg_advanced_6">Wi-Fi discovery</string>
+<string name="sg_advanced_7">Choose LAN station (unverified identity)</string>
+<string name="sg_advanced_8">Background LAN reception</string>
+<string name="sg_advanced_9">Verify identity through an independent channel</string>
+<string name="sg_advanced_10">Model from the public SED repository. Internet required once. Accuracy on phones is not validated.</string>
+<string name="sg_advanced_11">Source status</string>
+<string name="sg_advanced_12">Local cache – last 24 h</string>
+<string name="sg_advanced_13">Local recording</string>
+<string name="sg_advanced_14">Combined catalogs</string>
+</resources>

@@ -1,0 +1,17 @@
+<resources>
+<string name="sg_advanced_0">Etichetă declarată, nevalidată</string>
+<string name="sg_advanced_1">Proveniența observației</string>
+<string name="sg_advanced_2">Analiză colectivă experimentală</string>
+<string name="sg_advanced_3">Analizează toate</string>
+<string name="sg_advanced_4">Selectează intervalul evenimentului</string>
+<string name="sg_advanced_5">Stații de cercetare</string>
+<string name="sg_advanced_6">Descoperire Wi-Fi</string>
+<string name="sg_advanced_7">Alege stația LAN (identitate neverificată)</string>
+<string name="sg_advanced_8">Recepție LAN în fundal</string>
+<string name="sg_advanced_9">Verifică identitatea prin canal independent</string>
+<string name="sg_advanced_10">Model din depozitul public SED. Necesită internet o singură dată. Precizia pe telefoane nu este validată.</string>
+<string name="sg_advanced_11">Starea surselor</string>
+<string name="sg_advanced_12">Cache local – ultimele 24 h</string>
+<string name="sg_advanced_13">Înregistrare locală</string>
+<string name="sg_advanced_14">Cataloage reunite</string>
+</resources>
