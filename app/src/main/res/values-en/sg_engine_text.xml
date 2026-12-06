@@ -1,0 +1,14 @@
+<resources>
+<string name="sg_engine_0">ONNX model installed; structural compatibility verified, accuracy not validated. SHA-256: %1$s</string>
+<string name="sg_engine_1">Model download: HTTP %1$d</string>
+<string name="sg_engine_2">%1$s: experimental score %2$s, elapsed_ns=%3$s</string>
+<string name="sg_engine_3">Station advertised: %1$s</string>
+<string name="sg_engine_4">Advertising failed: %1$d</string>
+<string name="sg_engine_5">Stop advertising: %1$d</string>
+<string name="sg_engine_6">Searching LAN stations (identity unverified)</string>
+<string name="sg_engine_7">Discovery failed: %1$d</string>
+<string name="sg_engine_8">Stop discovery: %1$d</string>
+<string name="sg_engine_9">%1$s: %2$s (unverified)</string>
+<string name="sg_engine_10">%1$s: last success %2$s; %3$s</string>
+<string name="sg_engine_11">none</string>
+</resources>

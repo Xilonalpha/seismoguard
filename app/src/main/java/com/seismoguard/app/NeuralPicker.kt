@@ -30,7 +30,7 @@ object NeuralPicker {
             val hash = input.use { src -> tmp.outputStream().use { dst -> ModelTransfer.copy(src,dst,expected) } }
             OrtSession.SessionOptions().use { opts -> env.createSession(tmp.absolutePath,opts).use { contract(it) } }
             check(tmp.renameTo(file(c)))
-            return "Model ONNX instalat; compatibilitate structurală verificată, precizie nevalidată. SHA-256: $hash"
+            return c.getString(R.string.sg_engine_0, hash)
         } finally { tmp.delete() }
     }
     fun download(c: Context): String {
@@ -39,13 +39,13 @@ object NeuralPicker {
             .callTimeout(120, java.util.concurrent.TimeUnit.SECONDS).build()
         val request = okhttp3.Request.Builder().url(ModelTransfer.URL).build()
         return client.newCall(request).execute().use { response ->
-            check(response.isSuccessful) { "Descărcare model: HTTP ${response.code}" }
+            check(response.isSuccessful) { c.getString(R.string.sg_engine_1, response.code) }
             val body = requireNotNull(response.body)
             install(c, body.byteStream(), body.contentLength().takeIf { it >= 0 })
         }
     }
     @Synchronized fun analyze(c:Context,w:PhaseNetInput.Window):String {
-        if(!file(c).isFile) return "Model ONNX neinstalat"
+        if(!file(c).isFile) return c.getString(R.string.sg_live_11)
         OrtSession.SessionOptions().use { opts ->
             opts.setIntraOpNumThreads(2)
             env.createSession(file(c).absolutePath,opts).use { s ->
@@ -57,7 +57,7 @@ object NeuralPicker {
                         require(output.remaining()==9003)
                         val values=FloatArray(9003); output.get(values)
                         require(values.all{it.isFinite() && it in 0f..1f})
-                        return listOf("P","S").joinToString("\n") { phase -> val row=phases.indexOf(phase)*3001; val i=(0..3000).maxByOrNull{values[row+it]}!!; "$phase: scor experimental ${values[row+i]}, elapsed_ns=${w.startNs+i*PhaseNetInput.STEP_NS}" }
+                        return listOf("P","S").joinToString("\n") { phase -> val row=phases.indexOf(phase)*3001; val i=(0..3000).maxByOrNull{values[row+it]}!!; c.getString(R.string.sg_engine_2, phase, values[row+i].toString(), (w.startNs+i*PhaseNetInput.STEP_NS).toString()) }
                     }
                 }
             }

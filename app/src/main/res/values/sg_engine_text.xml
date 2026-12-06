@@ -1,0 +1,14 @@
+<resources>
+<string name="sg_engine_0">Model ONNX instalat; compatibilitate structurală verificată, precizie nevalidată. SHA-256: %1$s</string>
+<string name="sg_engine_1">Descărcare model: HTTP %1$d</string>
+<string name="sg_engine_2">%1$s: scor experimental %2$s, elapsed_ns=%3$s</string>
+<string name="sg_engine_3">Stație publicată: %1$s</string>
+<string name="sg_engine_4">Publicare eșuată: %1$d</string>
+<string name="sg_engine_5">Oprire publicare: %1$d</string>
+<string name="sg_engine_6">Căutare stații LAN (identitate neverificată)</string>
+<string name="sg_engine_7">Căutare eșuată: %1$d</string>
+<string name="sg_engine_8">Oprire căutare: %1$d</string>
+<string name="sg_engine_9">%1$s: %2$s (neverificat)</string>
+<string name="sg_engine_10">%1$s: ultima reușită %2$s; %3$s</string>
+<string name="sg_engine_11">niciuna</string>
+</resources>

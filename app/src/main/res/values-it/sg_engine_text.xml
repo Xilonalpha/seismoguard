@@ -1,0 +1,14 @@
+<resources>
+<string name="sg_engine_0">Modello ONNX installato; compatibilità strutturale verificata, accuratezza non validata. SHA-256: %1$s</string>
+<string name="sg_engine_1">Download modello: HTTP %1$d</string>
+<string name="sg_engine_2">%1$s: punteggio sperimentale %2$s, elapsed_ns=%3$s</string>
+<string name="sg_engine_3">Stazione pubblicata: %1$s</string>
+<string name="sg_engine_4">Pubblicazione fallita: %1$d</string>
+<string name="sg_engine_5">Arresto pubblicazione: %1$d</string>
+<string name="sg_engine_6">Ricerca stazioni LAN (identità non verificata)</string>
+<string name="sg_engine_7">Ricerca fallita: %1$d</string>
+<string name="sg_engine_8">Arresto ricerca: %1$d</string>
+<string name="sg_engine_9">%1$s: %2$s (non verificato)</string>
+<string name="sg_engine_10">%1$s: ultimo successo %2$s; %3$s</string>
+<string name="sg_engine_11">nessuno</string>
+</resources>

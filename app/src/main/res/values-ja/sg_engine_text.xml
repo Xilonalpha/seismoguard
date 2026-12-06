@@ -1,0 +1,14 @@
+<resources>
+<string name="sg_engine_0">ONNXモデルをインストールしました。構造互換性は確認済み、精度は未検証。SHA-256：%1$s</string>
+<string name="sg_engine_1">モデル取得：HTTP %1$d</string>
+<string name="sg_engine_2">%1$s：実験スコア %2$s、elapsed_ns=%3$s</string>
+<string name="sg_engine_3">観測点を公開：%1$s</string>
+<string name="sg_engine_4">公開失敗：%1$d</string>
+<string name="sg_engine_5">公開停止：%1$d</string>
+<string name="sg_engine_6">LAN観測点を検索中（識別情報未確認）</string>
+<string name="sg_engine_7">検索失敗：%1$d</string>
+<string name="sg_engine_8">検索停止：%1$d</string>
+<string name="sg_engine_9">%1$s：%2$s（未確認）</string>
+<string name="sg_engine_10">%1$s：最終成功 %2$s；%3$s</string>
+<string name="sg_engine_11">なし</string>
+</resources>

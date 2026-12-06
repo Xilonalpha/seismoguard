@@ -3,7 +3,7 @@ import android.content.Context
 import android.content.ContentValues
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
-class CatalogStore(context: Context): SQLiteOpenHelper(context.applicationContext,"catalog.db",null,2) {
+class CatalogStore(private val context: Context): SQLiteOpenHelper(context.applicationContext,"catalog.db",null,2) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE events(source TEXT NOT NULL,id TEXT NOT NULL,utc INTEGER NOT NULL,place TEXT NOT NULL,mag REAL,lat REAL,lon REAL,depth REAL,magtype TEXT,author TEXT,eventtype TEXT,received INTEGER NOT NULL,PRIMARY KEY(source,id))")
         db.execSQL("CREATE INDEX event_time ON events(utc)")
@@ -21,7 +21,7 @@ class CatalogStore(context: Context): SQLiteOpenHelper(context.applicationContex
         } finally { db.endTransaction() }
     }
     @Synchronized fun statusReport():String = readableDatabase.rawQuery("SELECT source,attempted,successful,count,error FROM sync_status ORDER BY source",null).use { c ->
-        buildList { while(c.moveToNext()) add(c.getString(0)+": ultima reușită "+(if(c.isNull(2)) "niciuna" else java.time.Instant.ofEpochMilli(c.getLong(2)).toString())+"; "+(if(c.isNull(4)) "OK" else c.getString(4))) }.joinToString("\n")
+        buildList { while(c.moveToNext()) add(context.getString(R.string.sg_engine_10, c.getString(0), if(c.isNull(2)) context.getString(R.string.sg_engine_11) else java.time.Instant.ofEpochMilli(c.getLong(2)).toString(), if(c.isNull(4)) "OK" else c.getString(4))) }.joinToString("\n")
     }
     @Synchronized fun save(events:List<CatalogEvent>) {
         val db=writableDatabase; val now=System.currentTimeMillis()

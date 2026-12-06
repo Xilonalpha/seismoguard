@@ -6,6 +6,7 @@ import android.net.nsd.NsdServiceInfo
 
 /** Discovery is only a hint: the existing encrypted transport and station trust remain mandatory. */
 class LanDiscovery(context: Context, private val found: (String,String?)->Unit = {_,_->}, private val report: (String)->Unit) {
+ private val strings=context
  private val manager=context.getSystemService(Context.NSD_SERVICE) as NsdManager
  private val type="_seismoguard._tcp."
  private var registration:NsdManager.RegistrationListener?=null
@@ -19,10 +20,10 @@ class LanDiscovery(context: Context, private val found: (String,String?)->Unit =
  @Synchronized fun advertise(){
   check(registration==null)
   val listener=object:NsdManager.RegistrationListener{
-   override fun onServiceRegistered(info:NsdServiceInfo){report("Stație publicată: ${info.serviceName}")}
-   override fun onRegistrationFailed(info:NsdServiceInfo,code:Int){report("Publicare eșuată: $code")}
+   override fun onServiceRegistered(info:NsdServiceInfo){report(strings.getString(R.string.sg_engine_3, info.serviceName))}
+   override fun onRegistrationFailed(info:NsdServiceInfo,code:Int){report(strings.getString(R.string.sg_engine_4, code))}
    override fun onServiceUnregistered(info:NsdServiceInfo){}
-   override fun onUnregistrationFailed(info:NsdServiceInfo,code:Int){report("Oprire publicare: $code")}
+   override fun onUnregistrationFailed(info:NsdServiceInfo,code:Int){report(strings.getString(R.string.sg_engine_5, code))}
   }
   registration=listener
   try{manager.registerService(NsdServiceInfo().apply{serviceName="SeismoGuard";serviceType=type;port=LanTransport.PORT;setAttribute("station",StationIdentity.id())},NsdManager.PROTOCOL_DNS_SD,listener)}catch(e:Exception){registration=null;throw e}
@@ -30,10 +31,10 @@ class LanDiscovery(context: Context, private val found: (String,String?)->Unit =
  @Synchronized fun scan(){
   check(discovery==null);val token=++generation
   val listener=object:NsdManager.DiscoveryListener{
-   override fun onDiscoveryStarted(t:String){report("Căutare stații LAN (identitate neverificată)")}
+   override fun onDiscoveryStarted(t:String){report(strings.getString(R.string.sg_engine_6))}
    override fun onDiscoveryStopped(t:String){}
-   override fun onStartDiscoveryFailed(t:String,code:Int){report("Căutare eșuată: $code")}
-   override fun onStopDiscoveryFailed(t:String,code:Int){report("Oprire căutare: $code")}
+   override fun onStartDiscoveryFailed(t:String,code:Int){report(strings.getString(R.string.sg_engine_7, code))}
+   override fun onStopDiscoveryFailed(t:String,code:Int){report(strings.getString(R.string.sg_engine_8, code))}
    override fun onServiceLost(info:NsdServiceInfo){synchronized(this@LanDiscovery){if(token!=generation)return;seen.remove(info.serviceName);identities.remove(info.serviceName);found(info.serviceName,null);pending.removeAll{it.serviceName==info.serviceName}}}
    override fun onServiceFound(info:NsdServiceInfo){synchronized(this@LanDiscovery){if(token==generation && seen.size<64 && seen.add(info.serviceName)){pending.add(info);next(token)}}}
   }
@@ -46,7 +47,7 @@ class LanDiscovery(context: Context, private val found: (String,String?)->Unit =
   fun done(){synchronized(this){resolving=false;next(generation)}}
   try{manager.resolveService(info,object:NsdManager.ResolveListener{
    override fun onResolveFailed(info:NsdServiceInfo,code:Int){done()}
-   override fun onServiceResolved(info:NsdServiceInfo){try{synchronized(this@LanDiscovery){if(token==generation && info.serviceName in seen && info.port==LanTransport.PORT){val ip=info.host?.hostAddress;if(ip!=null && runCatching{LanTransport.localAddress(ip)}.isSuccess){report("${info.serviceName}: $ip (neverificat)");info.attributes["station"]?.toString(Charsets.US_ASCII)?.takeIf{DynamicDestination.validId(it)}?.let{identities[info.serviceName]=it};found(info.serviceName,ip)}}}}finally{done()}}
+   override fun onServiceResolved(info:NsdServiceInfo){try{synchronized(this@LanDiscovery){if(token==generation && info.serviceName in seen && info.port==LanTransport.PORT){val ip=info.host?.hostAddress;if(ip!=null && runCatching{LanTransport.localAddress(ip)}.isSuccess){report(strings.getString(R.string.sg_engine_9, info.serviceName, ip));info.attributes["station"]?.toString(Charsets.US_ASCII)?.takeIf{DynamicDestination.validId(it)}?.let{identities[info.serviceName]=it};found(info.serviceName,ip)}}}}finally{done()}}
   })}catch(e:Exception){done()}
  }
  @Synchronized fun stop(){generation++;pending.clear();seen.clear();identities.clear();discovery?.let{runCatching{manager.stopServiceDiscovery(it)}};discovery=null;registration?.let{runCatching{manager.unregisterService(it)}};registration=null}

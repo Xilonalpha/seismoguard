@@ -1,0 +1,14 @@
+<resources>
+<string name="sg_engine_0">ONNX模型已安装；结构兼容性已验证，准确性尚未验证。SHA-256：%1$s</string>
+<string name="sg_engine_1">模型下载：HTTP %1$d</string>
+<string name="sg_engine_2">%1$s：实验评分 %2$s，elapsed_ns=%3$s</string>
+<string name="sg_engine_3">台站已发布：%1$s</string>
+<string name="sg_engine_4">发布失败：%1$d</string>
+<string name="sg_engine_5">停止发布：%1$d</string>
+<string name="sg_engine_6">正在搜索LAN台站（身份未经验证）</string>
+<string name="sg_engine_7">搜索失败：%1$d</string>
+<string name="sg_engine_8">停止搜索：%1$d</string>
+<string name="sg_engine_9">%1$s：%2$s（未经验证）</string>
+<string name="sg_engine_10">%1$s：最近成功 %2$s；%3$s</string>
+<string name="sg_engine_11">无</string>
+</resources>
