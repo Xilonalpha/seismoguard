@@ -1,0 +1,21 @@
+<resources>
+<string name="sg_cal_0">基準重力加速度（m/s²）</string>
+<string name="sg_cal_1">実験的校正</string>
+<string name="sg_cal_2">監視を停止し、安定した面を使用してください。推測値ではなく既知の基準値を入力してください。</string>
+<string name="sg_cal_3">基準値が無効、または加速度センサーが利用できません</string>
+<string name="sg_cal_4">校正を拒否しました：姿勢または安定性が不適切です</string>
+<string name="sg_cal_5">実験プロファイルを保存しました。RMS：%1$s m/s²。実験的な感度を適用するには監視を再起動してください。</string>
+<string name="sg_cal_6">保存に失敗しました</string>
+<string name="sg_cal_7">右（X）</string>
+<string name="sg_cal_8">端末上部方向（Y）</string>
+<string name="sg_cal_9">画面の外向き（Z）</string>
+<string name="sg_cal_10">姿勢 %1$d/6：%2$s</string>
+<string name="sg_cal_11">軸 %1$s を%2$sに向けます。端末を静止させてから測定を開始してください。</string>
+<string name="sg_cal_12">上</string>
+<string name="sg_cal_13">下</string>
+<string name="sg_cal_14">測定</string>
+<string name="sg_cal_15">センサー利用不可</string>
+<string name="sg_cal_16">測定中 %1$s</string>
+<string name="sg_cal_17">3秒間端末を動かさないでください。</string>
+<string name="sg_cal_18">校正</string>
+</resources>

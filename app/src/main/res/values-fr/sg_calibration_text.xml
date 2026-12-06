@@ -1,0 +1,21 @@
+<resources>
+<string name="sg_cal_0">Gravité de référence (m/s²)</string>
+<string name="sg_cal_1">Étalonnage expérimental</string>
+<string name="sg_cal_2">Arrêtez la surveillance et utilisez une surface stable. Saisissez une valeur de référence connue, pas une mesure supposée.</string>
+<string name="sg_cal_3">Référence invalide ou accéléromètre indisponible</string>
+<string name="sg_cal_4">Étalonnage rejeté : positions ou stabilité incompatibles</string>
+<string name="sg_cal_5">Profil expérimental enregistré. RMS : %1$s m/s². Redémarrez la surveillance pour appliquer la sensibilité expérimentale.</string>
+<string name="sg_cal_6">Échec de l’enregistrement</string>
+<string name="sg_cal_7">droite (X)</string>
+<string name="sg_cal_8">vers le haut du téléphone (Y)</string>
+<string name="sg_cal_9">vers l’extérieur de l’écran (Z)</string>
+<string name="sg_cal_10">Position %1$d/6 : %2$s</string>
+<string name="sg_cal_11">Orientez l’axe %1$s %2$s. Immobilisez le téléphone, puis lancez l’acquisition.</string>
+<string name="sg_cal_12">vers le haut</string>
+<string name="sg_cal_13">vers le bas</string>
+<string name="sg_cal_14">Mesurer</string>
+<string name="sg_cal_15">Capteur indisponible</string>
+<string name="sg_cal_16">Mesure %1$s</string>
+<string name="sg_cal_17">Ne bougez pas le téléphone pendant 3 secondes.</string>
+<string name="sg_cal_18">Étalonnage</string>
+</resources>

@@ -1,0 +1,21 @@
+<resources>
+<string name="sg_cal_0">Reference gravity (m/s²)</string>
+<string name="sg_cal_1">Experimental calibration</string>
+<string name="sg_cal_2">Stop monitoring and use a stable surface. Enter a known reference value, not an assumed measurement.</string>
+<string name="sg_cal_3">Invalid reference or accelerometer unavailable</string>
+<string name="sg_cal_4">Calibration rejected: incompatible positions or stability</string>
+<string name="sg_cal_5">Experimental profile saved. RMS: %1$s m/s². Restart monitoring to apply experimental sensitivity.</string>
+<string name="sg_cal_6">Save failed</string>
+<string name="sg_cal_7">right (X)</string>
+<string name="sg_cal_8">toward the top (Y)</string>
+<string name="sg_cal_9">out of the screen (Z)</string>
+<string name="sg_cal_10">Position %1$d/6: %2$s</string>
+<string name="sg_cal_11">Orient the axis %1$s %2$s. Keep the phone still, then start capture.</string>
+<string name="sg_cal_12">upward</string>
+<string name="sg_cal_13">downward</string>
+<string name="sg_cal_14">Measure</string>
+<string name="sg_cal_15">Sensor unavailable</string>
+<string name="sg_cal_16">Measuring %1$s</string>
+<string name="sg_cal_17">Do not move the phone for 3 seconds.</string>
+<string name="sg_cal_18">Calibration</string>
+</resources>

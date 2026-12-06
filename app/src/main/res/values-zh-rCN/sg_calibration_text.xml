@@ -1,0 +1,21 @@
+<resources>
+<string name="sg_cal_0">参考重力加速度（m/s²）</string>
+<string name="sg_cal_1">实验性校准</string>
+<string name="sg_cal_2">停止监测并使用稳定表面。输入已知参考值，而非假定测量值。</string>
+<string name="sg_cal_3">参考值无效或加速度计不可用</string>
+<string name="sg_cal_4">校准被拒绝：姿态或稳定性不符合要求</string>
+<string name="sg_cal_5">实验配置已保存。RMS：%1$s m/s²。重新启动监测以应用实验性灵敏度。</string>
+<string name="sg_cal_6">保存失败</string>
+<string name="sg_cal_7">右侧（X）</string>
+<string name="sg_cal_8">朝向顶部（Y）</string>
+<string name="sg_cal_9">垂直向屏幕外（Z）</string>
+<string name="sg_cal_10">姿态 %1$d/6：%2$s</string>
+<string name="sg_cal_11">将轴 %1$s 朝%2$s。保持手机静止，然后开始采集。</string>
+<string name="sg_cal_12">上</string>
+<string name="sg_cal_13">下</string>
+<string name="sg_cal_14">测量</string>
+<string name="sg_cal_15">传感器不可用</string>
+<string name="sg_cal_16">正在测量 %1$s</string>
+<string name="sg_cal_17">请保持手机静止3秒。</string>
+<string name="sg_cal_18">校准</string>
+</resources>

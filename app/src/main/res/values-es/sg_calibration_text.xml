@@ -1,0 +1,21 @@
+<resources>
+<string name="sg_cal_0">Gravedad de referencia (m/s²)</string>
+<string name="sg_cal_1">Calibración experimental</string>
+<string name="sg_cal_2">Detén la monitorización y usa una superficie estable. Introduce un valor de referencia conocido, no una medición supuesta.</string>
+<string name="sg_cal_3">Referencia no válida o acelerómetro no disponible</string>
+<string name="sg_cal_4">Calibración rechazada: posiciones o estabilidad incompatibles</string>
+<string name="sg_cal_5">Perfil experimental guardado. RMS: %1$s m/s². Reinicia la monitorización para aplicar la sensibilidad experimental.</string>
+<string name="sg_cal_6">Error al guardar</string>
+<string name="sg_cal_7">derecha (X)</string>
+<string name="sg_cal_8">hacia la parte superior (Y)</string>
+<string name="sg_cal_9">hacia fuera de la pantalla (Z)</string>
+<string name="sg_cal_10">Posición %1$d/6: %2$s</string>
+<string name="sg_cal_11">Orienta el eje %1$s %2$s. Mantén el teléfono inmóvil y comienza la captura.</string>
+<string name="sg_cal_12">hacia arriba</string>
+<string name="sg_cal_13">hacia abajo</string>
+<string name="sg_cal_14">Medir</string>
+<string name="sg_cal_15">Sensor no disponible</string>
+<string name="sg_cal_16">Medición %1$s</string>
+<string name="sg_cal_17">No muevas el teléfono durante 3 segundos.</string>
+<string name="sg_cal_18">Calibración</string>
+</resources>

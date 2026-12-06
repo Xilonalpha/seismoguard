@@ -1,0 +1,21 @@
+<resources>
+<string name="sg_cal_0">Gravitație de referință (m/s²)</string>
+<string name="sg_cal_1">Calibrare experimentală</string>
+<string name="sg_cal_2">Oprește monitorizarea și folosește o suprafață stabilă. Introdu o valoare de referință cunoscută, nu o măsurătoare presupusă.</string>
+<string name="sg_cal_3">Referință invalidă sau accelerometru indisponibil</string>
+<string name="sg_cal_4">Calibrare respinsă: poziții sau stabilitate incompatibile</string>
+<string name="sg_cal_5">Profil experimental salvat. RMS: %1$s m/s². Repornește monitorizarea pentru aplicarea experimentală a sensibilității.</string>
+<string name="sg_cal_6">Salvare eșuată</string>
+<string name="sg_cal_7">dreapta (X)</string>
+<string name="sg_cal_8">spre partea superioară (Y)</string>
+<string name="sg_cal_9">spre exteriorul ecranului (Z)</string>
+<string name="sg_cal_10">Poziția %1$d/6: %2$s</string>
+<string name="sg_cal_11">Orientează axa %1$s %2$s. Menține telefonul nemișcat, apoi pornește captura.</string>
+<string name="sg_cal_12">în sus</string>
+<string name="sg_cal_13">în jos</string>
+<string name="sg_cal_14">Măsoară</string>
+<string name="sg_cal_15">Senzor indisponibil</string>
+<string name="sg_cal_16">Măsurare %1$s</string>
+<string name="sg_cal_17">Nu mișca telefonul timp de 3 secunde.</string>
+<string name="sg_cal_18">Calibrare</string>
+</resources>

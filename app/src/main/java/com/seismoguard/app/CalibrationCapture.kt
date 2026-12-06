@@ -17,30 +17,30 @@ class CalibrationCapture(private val activity: MainActivity) : SensorEventListen
     private var gravity=0.0
     fun start() {
         cancel()
-        val input=android.widget.EditText(activity).apply { hint="Gravitație de referință (m/s²)"; inputType=8194 }
-        dialog=AlertDialog.Builder(activity).setTitle("Calibrare experimentală").setMessage("Oprește monitorizarea și folosește o suprafață stabilă. Introdu o valoare de referință cunoscută, nu o măsurătoare presupusă.").setView(input).setNegativeButton("Anulează",null).setPositiveButton("Continuă"){_,_->
+        val input=android.widget.EditText(activity).apply { hint=activity.getString(R.string.sg_cal_0); inputType=8194 }
+        dialog=AlertDialog.Builder(activity).setTitle(activity.getString(R.string.sg_cal_1)).setMessage(activity.getString(R.string.sg_cal_2)).setView(input).setNegativeButton(activity.getString(R.string.sg_dialog_cancel),null).setPositiveButton(activity.getString(R.string.sg_dialog_continue)){_,_->
             val g=input.text.toString().toDoubleOrNull()
-            if(g==null || !g.isFinite() || g !in 9.7..9.9 || sensor==null) message("Referință invalidă sau accelerometru indisponibil") else { gravity=g; next() }
+            if(g==null || !g.isFinite() || g !in 9.7..9.9 || sensor==null) message(activity.getString(R.string.sg_cal_3)) else { gravity=g; next() }
         }.show()
     }
     private fun next() {
         val face=SixFaceCalibration.Face.values().firstOrNull{it !in faces}
         if(face==null) {
             val result=SixFaceCalibration.fit(faces,gravity,0.08,0.2,2_000_000_000L)
-            if(result==null) { message("Calibrare respinsă: poziții sau stabilitate incompatibile"); return }
+            if(result==null) { message(activity.getString(R.string.sg_cal_4)); return }
             val c=result.calibration
             val saved=activity.getSharedPreferences("instrument_calibration",Context.MODE_PRIVATE).edit().putString("bias",c.bias.joinToString(",")).putString("gain",c.gain.joinToString(",")).putString("gravity",gravity.toString()).putString("residual",result.residualRms.toString()).putInt("samples",result.samples).putLong("utc",System.currentTimeMillis()).commit()
-            message(if(saved) "Profil experimental salvat. RMS: ${result.residualRms} m/s². Repornește monitorizarea pentru aplicarea experimentală a sensibilității." else "Salvare eșuată")
+            message(if(saved) activity.getString(R.string.sg_cal_5, result.residualRms.toString()) else activity.getString(R.string.sg_cal_6))
             return
         }
-        val axis=listOf("dreapta (X)","spre partea superioară (Y)","spre exteriorul ecranului (Z)")[face.axis]
-        dialog=AlertDialog.Builder(activity).setTitle("Poziția ${faces.size+1}/6: ${face.name}").setMessage("Orientează axa $axis ${if(face.sign>0) "în sus" else "în jos"}. Menține telefonul nemișcat, apoi pornește captura.").setNegativeButton("Anulează"){_,_->cancel()}.setPositiveButton("Măsoară"){_,_->capture(face)}.show()
+        val axis=listOf(activity.getString(R.string.sg_cal_7),activity.getString(R.string.sg_cal_8),activity.getString(R.string.sg_cal_9))[face.axis]
+        dialog=AlertDialog.Builder(activity).setTitle(activity.getString(R.string.sg_cal_10, faces.size+1, face.name)).setMessage(activity.getString(R.string.sg_cal_11, axis, activity.getString(if(face.sign>0) R.string.sg_cal_12 else R.string.sg_cal_13))).setNegativeButton(activity.getString(R.string.sg_dialog_cancel)){_,_->cancel()}.setPositiveButton(activity.getString(R.string.sg_cal_14)){_,_->capture(face)}.show()
     }
     private fun capture(face:SixFaceCalibration.Face) {
         samples.clear()
         active=manager.registerListener(this,requireNotNull(sensor),10_000)
-        if(!active){message("Senzor indisponibil");return}
-        dialog=AlertDialog.Builder(activity).setTitle("Măsurare ${face.name}").setMessage("Nu mișca telefonul timp de 3 secunde.").setNegativeButton("Anulează"){_,_->cancel()}.setCancelable(false).show()
+        if(!active){message(activity.getString(R.string.sg_cal_15));return}
+        dialog=AlertDialog.Builder(activity).setTitle(activity.getString(R.string.sg_cal_16, face.name)).setMessage(activity.getString(R.string.sg_cal_17)).setNegativeButton(activity.getString(R.string.sg_dialog_cancel)){_,_->cancel()}.setCancelable(false).show()
         handler.postDelayed({
             manager.unregisterListener(this);active=false;dialog?.dismiss()
             faces[face]=samples.toList();next()
@@ -50,6 +50,6 @@ class CalibrationCapture(private val activity: MainActivity) : SensorEventListen
         if(active && event.values.size>=3) samples.add(MotionSample(event.timestamp,event.values[0],event.values[1],event.values[2]))
     }
     override fun onAccuracyChanged(sensor:Sensor?,accuracy:Int) {}
-    private fun message(text:String){dialog=AlertDialog.Builder(activity).setTitle("Calibrare").setMessage(text).setPositiveButton("Închide",null).show()}
+    private fun message(text:String){dialog=AlertDialog.Builder(activity).setTitle(activity.getString(R.string.sg_cal_18)).setMessage(text).setPositiveButton(activity.getString(R.string.sg_dialog_close),null).show()}
     fun cancel(){active=false;handler.removeCallbacksAndMessages(null);manager.unregisterListener(this);dialog?.dismiss();dialog=null;faces.clear();samples.clear()}
 }

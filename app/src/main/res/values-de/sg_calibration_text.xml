@@ -1,0 +1,21 @@
+<resources>
+<string name="sg_cal_0">Referenzgravitation (m/s²)</string>
+<string name="sg_cal_1">Experimentelle Kalibrierung</string>
+<string name="sg_cal_2">Überwachung stoppen und eine stabile Fläche verwenden. Einen bekannten Referenzwert eingeben, keinen angenommenen Messwert.</string>
+<string name="sg_cal_3">Ungültige Referenz oder Beschleunigungssensor nicht verfügbar</string>
+<string name="sg_cal_4">Kalibrierung abgelehnt: Positionen oder Stabilität ungeeignet</string>
+<string name="sg_cal_5">Experimentelles Profil gespeichert. RMS: %1$s m/s². Überwachung neu starten, um die experimentelle Empfindlichkeit anzuwenden.</string>
+<string name="sg_cal_6">Speichern fehlgeschlagen</string>
+<string name="sg_cal_7">rechts (X)</string>
+<string name="sg_cal_8">zur Oberseite (Y)</string>
+<string name="sg_cal_9">aus dem Bildschirm heraus (Z)</string>
+<string name="sg_cal_10">Position %1$d/6: %2$s</string>
+<string name="sg_cal_11">Achse %1$s %2$s ausrichten. Telefon ruhig halten und dann die Erfassung starten.</string>
+<string name="sg_cal_12">nach oben</string>
+<string name="sg_cal_13">nach unten</string>
+<string name="sg_cal_14">Messen</string>
+<string name="sg_cal_15">Sensor nicht verfügbar</string>
+<string name="sg_cal_16">Messung %1$s</string>
+<string name="sg_cal_17">Telefon 3 Sekunden lang nicht bewegen.</string>
+<string name="sg_cal_18">Kalibrierung</string>
+</resources>
