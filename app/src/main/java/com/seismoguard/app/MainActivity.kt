@@ -269,6 +269,15 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         Thread { runCatching { StationOutbox.recover(applicationContext) } }.start()
         setContentView(R.layout.activity_main)
+        val nav = findViewById<com.google.android.material.bottomnavigation.BottomNavigationView>(R.id.bottomNav)
+        val pages = mapOf(R.id.navMonitor to R.id.pageMonitor, R.id.navCatalog to R.id.pageCatalog, R.id.navStations to R.id.pageStations, R.id.navSettings to R.id.pageSettings)
+        nav.setOnItemSelectedListener { item ->
+            val selected = pages[item.itemId] ?: return@setOnItemSelectedListener false
+            pages.values.forEach { id -> findViewById<android.view.View>(id).visibility = if(id == selected) android.view.View.VISIBLE else android.view.View.GONE }
+            findViewById<android.widget.ScrollView>(R.id.dashboardScroll).scrollTo(0,0)
+            true
+        }
+        nav.selectedItemId = R.id.navMonitor
         findViewById<MaterialButton>(R.id.btnLanguage).setOnClickListener {
             val tags = arrayOf("", "ro", "en", "it", "fr", "es", "de", "ja", "zh-CN")
             val labels = arrayOf(getString(R.string.sg_system_language), "Română", "English", "Italiano", "Français", "Español", "Deutsch", "日本語", "简体中文")
