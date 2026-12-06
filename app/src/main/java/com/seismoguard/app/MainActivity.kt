@@ -271,6 +271,22 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
 
         waveform = findViewById(R.id.waveform)
+        findViewById<MaterialButton>(R.id.btnStations).setOnClickListener { stationMenu() }
+        findViewById<MaterialButton>(R.id.btnCalibration).setOnClickListener {
+            calibrationCapture?.cancel()
+            calibrationCapture=CalibrationCapture(this).also { it.start() }
+        }
+        findViewById<MaterialButton>(R.id.btnModel).setOnClickListener {
+            androidx.appcompat.app.AlertDialog.Builder(this).setTitle("Model AI experimental")
+                .setItems(arrayOf("Importă model ONNX", "Descarcă PhaseNet ETHZ")) { _, choice ->
+                    if (choice == 0) modelPicker.launch(arrayOf("*/*"))
+                    else androidx.appcompat.app.AlertDialog.Builder(this).setTitle("Descarcă model experimental")
+                        .setMessage("Necesită internet. Precizia pe telefoane nu este validată.")
+                        .setNegativeButton("Anulează", null).setPositiveButton("Descarcă") { _, _ ->
+                            stationTask { NeuralPicker.download(applicationContext) }
+                        }.show()
+                }.show()
+        }
         findViewById<MaterialButton>(R.id.btnCatalog).setOnClickListener { button ->
             val sources=CatalogClient.Source.values()
             androidx.appcompat.app.AlertDialog.Builder(this).setTitle("Alege catalogul seismic").setItems((sources.map{it.name}+listOf("Toate sursele / cache local","Activează sincronizarea automată","Dezactivează sincronizarea automată","Starea surselor / cache offline","Evenimente salvate offline","Import stații CSV / localizare experimentală","Pornește flux EMSC live","Oprește flux EMSC live","Stare flux EMSC live","Stații autentificate","Instalează model PhaseNet ONNX","Descarcă PhaseNet ETHZ","Calibrare accelerometru")).toTypedArray()) { _, index ->

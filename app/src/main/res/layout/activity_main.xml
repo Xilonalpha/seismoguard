@@ -95,13 +95,16 @@
 
     <com.google.android.material.button.MaterialButton android:id="@+id/btnExport" app:icon="@drawable/sg_export" app:cornerRadius="14dp" android:minHeight="48dp" android:layout_width="0dp" android:layout_height="wrap_content" android:text="Exportă ultima înregistrare CSV" app:layout_constraintTop_toBottomOf="@id/btnStop" app:layout_constraintStart_toStartOf="parent" app:layout_constraintEnd_toEndOf="parent" />
     <com.google.android.material.button.MaterialButton android:id="@+id/btnCatalog" app:icon="@drawable/sg_catalog" app:cornerRadius="14dp" android:minHeight="48dp" android:layout_width="0dp" android:layout_height="wrap_content" android:text="Cataloage seismice (internet)" app:layout_constraintTop_toBottomOf="@id/btnExport" app:layout_constraintStart_toStartOf="parent" app:layout_constraintEnd_toEndOf="parent" />
+    <com.google.android.material.button.MaterialButton android:id="@+id/btnStations" android:layout_width="0dp" android:layout_height="wrap_content" android:text="@string/sg_stations" android:minHeight="48dp" style="@style/Widget.MaterialComponents.Button.OutlinedButton" app:cornerRadius="14dp" app:layout_constraintTop_toBottomOf="@id/btnCatalog" app:layout_constraintStart_toStartOf="parent" app:layout_constraintEnd_toEndOf="parent" />
+    <com.google.android.material.button.MaterialButton android:id="@+id/btnCalibration" android:layout_width="0dp" android:layout_height="wrap_content" android:text="@string/sg_calibration" android:minHeight="48dp" style="@style/Widget.MaterialComponents.Button.OutlinedButton" app:cornerRadius="14dp" app:layout_constraintTop_toBottomOf="@id/btnStations" app:layout_constraintStart_toStartOf="parent" app:layout_constraintEnd_toEndOf="parent" />
+    <com.google.android.material.button.MaterialButton android:id="@+id/btnModel" android:layout_width="0dp" android:layout_height="wrap_content" android:text="@string/sg_model" android:minHeight="48dp" style="@style/Widget.MaterialComponents.Button.OutlinedButton" app:cornerRadius="14dp" app:layout_constraintTop_toBottomOf="@id/btnCalibration" app:layout_constraintStart_toStartOf="parent" app:layout_constraintEnd_toEndOf="parent" />
     <TextView
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginTop="24dp"
         android:text="Monitorizare experimentală a vibrațiilor locale. Nu confirmă cutremure și nu înlocuiește avertizările oficiale."
         android:textSize="12sp"
-        app:layout_constraintTop_toBottomOf="@id/btnCatalog"
+        app:layout_constraintTop_toBottomOf="@id/btnModel"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
 
