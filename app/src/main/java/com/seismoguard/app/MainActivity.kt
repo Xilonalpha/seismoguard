@@ -278,6 +278,32 @@ class MainActivity : AppCompatActivity() {
             true
         }
         nav.selectedItemId = R.id.navMonitor
+        val map = findViewById<SeismicMapView>(R.id.seismicMap)
+        val mapStatus = findViewById<TextView>(R.id.mapStatus)
+        val refresh = findViewById<MaterialButton>(R.id.btnMapRefresh)
+        map.onEvent = { event ->
+            val missing = getString(R.string.sg_feedback_16)
+            androidx.appcompat.app.AlertDialog.Builder(this).setTitle(event.place)
+                .setMessage(getString(R.string.sg_map_detail, event.source, event.id, java.time.Instant.ofEpochMilli(event.utcMillis).toString(), event.magnitude?.toString() ?: missing, event.magnitudeType.orEmpty(), event.latitude.toString(), event.longitude.toString(), event.depthKm?.toString() ?: missing))
+                .setPositiveButton(R.string.sg_dialog_close, null).show()
+        }
+        refresh.setOnClickListener {
+            refresh.isEnabled = false
+            Thread {
+                val result = runCatching { CatalogStore(applicationContext).use { it.recent() } }
+                runOnUiThread {
+                    if (!isDestroyed && !isFinishing) {
+                        refresh.isEnabled = true
+                        result.onSuccess { events ->
+                            val count = map.setEvents(events)
+                            mapStatus.text = if(count == 0) getString(R.string.sg_map_empty) else getString(R.string.sg_map_count, count)
+                        }.onFailure { mapStatus.setText(R.string.sg_feedback_17) }
+                    }
+                }
+            }.start()
+        }
+        refresh.performClick()
+
         findViewById<MaterialButton>(R.id.btnLanguage).setOnClickListener {
             val tags = arrayOf("", "ro", "en", "it", "fr", "es", "de", "ja", "zh-CN")
             val labels = arrayOf(getString(R.string.sg_system_language), "Română", "English", "Italiano", "Français", "Español", "Deutsch", "日本語", "简体中文")

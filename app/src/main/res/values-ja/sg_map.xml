@@ -1,0 +1,1 @@
+<resources><string name="sg_map_title">地震座標マップ</string><string name="sg_map_empty">過去24時間のキャッシュに座標付き報告がありません。</string><string name="sg_map_refresh">キャッシュ再読込</string><string name="sg_map_count">座標付き報告 %1$d 件（情報源間の重複の可能性あり）。</string><string name="sg_map_detail">情報源：%1$s\nID：%2$s\nUTC：%3$s\n規模：%4$s %5$s\n緯度：%6$s\n経度：%7$s\n深さ：%8$s km</string></resources>
