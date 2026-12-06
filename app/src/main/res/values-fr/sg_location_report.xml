@@ -1,0 +1,5 @@
+<resources>
+<string name="sg_location_0">%1$d. %2$d stations ; lat %3$s ; lon %4$s ; RMS %5$s s ; demi-axe à 95%% %6$s km ; origine UTC s %7$s</string>
+<string name="sg_location_1">Latitude : %1$s\nLongitude : %2$s\nRésidu RMS : %3$s s\nModèle homogène à profondeur fixe. Ellipse conditionnelle à 95%% : %4$s. Exclut les erreurs du modèle et de la grille. Phases importées non vérifiées indépendamment.</string>
+<string name="sg_location_2">demi-axes %1$s / %2$s km</string>
+</resources>

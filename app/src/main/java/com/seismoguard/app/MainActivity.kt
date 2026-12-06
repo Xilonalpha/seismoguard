@@ -81,7 +81,7 @@ class MainActivity : AppCompatActivity() {
                 val report=TrustedStations(applicationContext).use{config.run(it.history(System.currentTimeMillis()))}
                 buildString {
                     append("Rezultate experimentale – nu alerte. Grupuri: ${report.groups}; acceptate de model: ${report.candidates.size}; respinse: ${report.rejected}.")
-                    report.candidates.forEachIndexed { i,c -> append("\n\n${i+1}. ${c.picks.size} stații; lat ${c.location.latitude}; lon ${c.location.longitude}; RMS ${c.location.solution.rmsSeconds} s; semiaxă 95% ${c.location.uncertainty?.major95Km} km; origine UTC s ${c.location.solution.originSeconds}") }
+                    report.candidates.forEachIndexed { i,c -> append("\n\n" + getString(R.string.sg_location_0, i+1, c.picks.size, c.location.latitude.toString(), c.location.longitude.toString(), c.location.solution.rmsSeconds.toString(), c.location.uncertainty?.major95Km?.toString() ?: getString(R.string.sg_feedback_16), c.location.solution.originSeconds.toString())) }
                     append("\n" + getString(R.string.sg_dynamic_1))
                 }
             }
@@ -212,7 +212,7 @@ class MainActivity : AppCompatActivity() {
             else Thread {
                 val result=runCatching { ResearchImport.solve(picks,model) }
                 runOnUiThread { if(!isFinishing && !isDestroyed) {
-                    val message=result.fold({ r -> if(r==null) getString(R.string.sg_feedback_11) else "Latitudine: ${r.latitude}\nLongitudine: ${r.longitude}\nReziduu RMS: ${r.solution.rmsSeconds} s\nModel omogen cu adâncime fixă. Elipsă 95% condiționată: ${r.uncertainty?.let { "semiaxe ${it.major95Km} / ${it.minor95Km} km" } ?: getString(R.string.sg_feedback_16)}. Nu include erorile modelului sau ale grilei. Fazele importate nu sunt verificate independent." }, { getString(R.string.sg_feedback_12) })
+                    val message=result.fold({ r -> if(r==null) getString(R.string.sg_feedback_11) else getString(R.string.sg_location_1, r.latitude.toString(), r.longitude.toString(), r.solution.rmsSeconds.toString(), r.uncertainty?.let { getString(R.string.sg_location_2, it.major95Km.toString(), it.minor95Km.toString()) } ?: getString(R.string.sg_feedback_16)) }, { getString(R.string.sg_feedback_12) })
                     androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_dialog_experimental_result).setMessage(message).setPositiveButton(R.string.sg_dialog_close,null).show()
                 } }
             }.start()

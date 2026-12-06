@@ -1,0 +1,5 @@
+<resources>
+<string name="sg_location_0">%1$d. %2$d 个台站；纬度 %3$s；经度 %4$s；RMS %5$s 秒；95%%半轴 %6$s km；发震时刻 UTC秒 %7$s</string>
+<string name="sg_location_1">纬度：%1$s\n经度：%2$s\nRMS残差：%3$s 秒\n固定深度均匀模型。条件性95%%椭圆：%4$s。不包含模型及网格误差。导入震相未经独立验证。</string>
+<string name="sg_location_2">半轴 %1$s / %2$s km</string>
+</resources>

@@ -1,0 +1,5 @@
+<resources>
+<string name="sg_location_0">%1$d. %2$d Stationen; Breite %3$s; Länge %4$s; RMS %5$s s; 95%%-Halbachse %6$s km; Ursprung UTC s %7$s</string>
+<string name="sg_location_1">Breitengrad: %1$s\nLängengrad: %2$s\nRMS-Residuum: %3$s s\nHomogenes Modell mit fester Tiefe. Bedingte 95%%-Ellipse: %4$s. Modell- und Gitterfehler nicht enthalten. Importierte Phasen nicht unabhängig geprüft.</string>
+<string name="sg_location_2">Halbachsen %1$s / %2$s km</string>
+</resources>

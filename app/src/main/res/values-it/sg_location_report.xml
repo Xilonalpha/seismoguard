@@ -1,0 +1,5 @@
+<resources>
+<string name="sg_location_0">%1$d. %2$d stazioni; lat %3$s; lon %4$s; RMS %5$s s; semiasse 95%% %6$s km; origine UTC s %7$s</string>
+<string name="sg_location_1">Latitudine: %1$s\nLongitudine: %2$s\nResiduo RMS: %3$s s\nModello omogeneo a profondità fissa. Ellisse condizionata al 95%%: %4$s. Esclude errori del modello e della griglia. Fasi importate non verificate indipendentemente.</string>
+<string name="sg_location_2">semiassi %1$s / %2$s km</string>
+</resources>

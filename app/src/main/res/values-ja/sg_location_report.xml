@@ -1,0 +1,5 @@
+<resources>
+<string name="sg_location_0">%1$d. %2$d 観測点、緯度 %3$s、経度 %4$s、RMS %5$s 秒、95%%半径 %6$s km、発震時刻 UTC秒 %7$s</string>
+<string name="sg_location_1">緯度：%1$s\n経度：%2$s\nRMS残差：%3$s 秒\n固定深度の均質モデル。条件付き95%%楕円：%4$s。モデルと格子の誤差は含みません。インポートされた位相は独立に検証されていません。</string>
+<string name="sg_location_2">半径 %1$s / %2$s km</string>
+</resources>
