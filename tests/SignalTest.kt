@@ -4,6 +4,9 @@ fun main(){
  val a=SignalAnalysis()
  repeat(600){k->a.add(k*20_000_000L,sin(2*PI*5*k/50),0.0,0.0)}
  val m=a.metrics()!!;check(abs(m.hz-50)<.001);check(abs(m.dominantHz!!-5)<.4);check(abs(m.rms-.707)<.03);check(abs(m.ratio!!-1)<.05)
+ val w=m.welch!!
+ check(m.welchSegments==8)
+ check(abs(w.density.sum()*w.binHz-0.5)<0.03)
  val psd=m.spectrum!!
  check(psd.density.size==65)
  check(abs(psd.binHz-50.0/128)<1e-9)

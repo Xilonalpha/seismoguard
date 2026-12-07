@@ -6,7 +6,7 @@ import java.util.ArrayDeque
 /** Timestamp-aware, experimental signal metrics; no seismic phase inference. */
 class SignalAnalysis {
     data class Sample(val t: Long, val x: Double, val y: Double, val z: Double)
-    data class Metrics(val hz: Double, val ratio: Double?, val dominantHz: Double?, val rms: Double, val spectrum: Spectrum? = null)
+    data class Metrics(val hz: Double, val ratio: Double?, val dominantHz: Double?, val rms: Double, val spectrum: Spectrum? = null, val welch: Spectrum? = null, val welchSegments: Int = 0)
     /** One-sided summed XYZ acceleration periodogram, (m/s²)²/Hz. */
     data class Spectrum(val binHz: Double, val density: List<Double>)
     private val samples = ArrayDeque<Sample>()
@@ -38,7 +38,9 @@ class SignalAnalysis {
         val start=(end-origin)-(n-1)*step
         var dominant: Double?=null
         var spectrum: Spectrum?=null
-        if(start>=0 && spectralHz>=10 && a.zipWithNext().filter { (_,v)->v.t-origin>=start }.all { (u,v)->(v.t-u.t).toDouble() in (0.5*step)..(1.5*step) }) {
+        fun periodogram(start:Double): DoubleArray? {
+        val finish=start+(n-1)*step
+        if(start>=0 && spectralHz>=10 && a.zipWithNext().filter { (u,v)->v.t-origin>=start && u.t-origin<=finish }.all { (u,v)->(v.t-u.t).toDouble() in (0.5*step)..(1.5*step) }) {
             val power=DoubleArray(n/2+1); var j=0
             val axes=Array(3){DoubleArray(n)}
             for(i in 0 until n){
@@ -53,13 +55,27 @@ class SignalAnalysis {
                 val mean=axis.average(); val re=DoubleArray(n){i->(axis[i]-mean)*window[i]}; val im=DoubleArray(n)
                 fft(re,im); for(k in 0..n/2) power[k]+=(re[k]*re[k]+im[k]*im[k])*(if(k==0 || k==n/2) 1.0 else 2.0)/normalization
             }
-            val k=(1 until n/2).maxByOrNull { power[it] }!!
-            if(power.all { it.isFinite() }) {
-                spectrum=Spectrum(spectralHz/n,power.toList())
-                if(power[k]*normalization/2>1e-10) dominant=k*spectralHz/n
-            }
+            if(power.all { it.isFinite() }) return power
         }
-        return Metrics(hz,ratio,dominant,sqrt(sta),spectrum)
+        return null
+        }
+        val latest=periodogram(start)
+        if(latest!=null){
+            spectrum=Spectrum(spectralHz/n,latest.toList())
+            val k=(1 until n/2).maxByOrNull { latest[it] }!!
+            if(latest[k]>1e-12) dominant=k*spectralHz/n
+        }
+        val sum=DoubleArray(n/2+1)
+        var count=0
+        for(i in 0 until 8){
+            val offset=start-i*(n/2)*step
+            if(offset<0)break
+            val power=periodogram(offset) ?: continue
+            for(k in sum.indices)sum[k]+=power[k]
+            count++
+        }
+        val welch=if(count>=2 && sum.all { it.isFinite() }) Spectrum(spectralHz/n,sum.map { it/count }) else null
+        return Metrics(hz,ratio,dominant,sqrt(sta),spectrum,welch,count)
     }
     private fun fft(r:DoubleArray,i:DoubleArray){
         val n=r.size; var j=0
