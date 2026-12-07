@@ -7,7 +7,7 @@ import java.time.Instant
 /** Partial StationXML reader: channel metadata and overall sensitivity only. */
 object StationXml {
     private const val NS="http://www.fdsn.org/xml/station/1"
-    data class Channel(val network:String,val station:String,val location:String,val code:String,val start:Instant?,val end:Instant?,val latitude:Double,val longitude:Double,val elevation:Double,val depth:Double,val sampleRate:Double?,val sensitivity:Double?,val sensitivityHz:Double?,val inputUnits:String?,val outputUnits:String?,val analogStages:List<AnalogMetadata> = emptyList(),val unsupportedStages:Int = 0)
+    data class Channel(val network:String,val station:String,val location:String,val code:String,val start:Instant?,val end:Instant?,val latitude:Double,val longitude:Double,val elevation:Double,val depth:Double,val sampleRate:Double?,val sensitivity:Double?,val sensitivityHz:Double?,val inputUnits:String?,val outputUnits:String?,val analogStages:List<AnalogMetadata> = emptyList(),val unsupportedStages:Int = 0,val digitalStages:List<DigitalMetadata> = emptyList())
     private fun Element.children(name:String):List<Element> = (0 until childNodes.length).mapNotNull{childNodes.item(it) as? Element}.filter{it.namespaceURI==NS && it.localName==name}
     private fun Element.one(name:String)=children(name).singleOrNull()
     private fun Element.number(name:String):Double? = one(name)?.textContent?.trim()?.toDouble()?.also{require(it.isFinite())}
@@ -28,6 +28,31 @@ object StationXml {
         val n=stage.code("number").toInt();require(n>0)
         val nf=requireNotNull(p.number("NormalizationFrequency"));val gf=requireNotNull(gain.number("Frequency"));require(nf>=0 && gf>=0)
         return AnalogMetadata(n,units("InputUnits"),units("OutputUnits"),nf,gf,InstrumentResponse.AnalogStage(convention,requireNotNull(p.number("NormalizationFactor")),requireNotNull(gain.number("Value")),points("Zero"),points("Pole")))
+    }
+    data class DigitalMetadata(val number:Int,val inputUnits:String,val outputUnits:String,val factor:Int,val offset:Int,val delay:Double,val correction:Double,val gainHz:Double,val transfer:DigitalResponse.Stage)
+    private fun digital(stage:Element):DigitalMetadata? {
+        val fir=stage.one("FIR");val coefficients=stage.one("Coefficients")
+        if((fir==null)==(coefficients==null) || listOf("PolesZeros","ResponseList","Polynomial").any{stage.children(it).isNotEmpty()})return null
+        val p=fir ?: requireNotNull(coefficients)
+        if(coefficients!=null && p.one("CfTransferFunctionType")?.textContent?.trim()!="DIGITAL")return null
+        val dec=stage.one("Decimation") ?: return null
+        val gain=stage.one("StageGain") ?: return null
+        fun units(name:String)=requireNotNull(p.one(name)?.one("Name")?.textContent?.trim()).also{require(it.isNotBlank())}
+        fun values(name:String,index:String):List<Double>{
+            val nodes=p.children(name)
+            val indexed=nodes.mapIndexed{i,e->(e.getAttribute(index).takeIf{it.isNotBlank()}?.toInt() ?: i) to e.textContent.trim().toDouble()}
+            val sorted=indexed.sortedBy{it.first}
+            require(sorted.map{it.first}==sorted.indices.toList())
+            return sorted.map{it.second}
+        }
+        val numerator=if(fir!=null)DigitalResponse.expandFir(values("NumeratorCoefficient","i"),DigitalResponse.Symmetry.valueOf(requireNotNull(p.one("Symmetry")).textContent.trim())) else values("Numerator","number")
+        val denominator=if(fir!=null)listOf(1.0) else values("Denominator","number").ifEmpty{listOf(1.0)}
+        val n=stage.code("number").toInt()
+        val factor=requireNotNull(dec.one("Factor")).textContent.trim().toInt()
+        val offset=requireNotNull(dec.one("Offset")).textContent.trim().toInt()
+        val gf=requireNotNull(gain.number("Frequency"))
+        require(n>0 && factor>0 && offset in 0 until factor && gf>=0)
+        return DigitalMetadata(n,units("InputUnits"),units("OutputUnits"),factor,offset,requireNotNull(dec.number("Delay")),requireNotNull(dec.number("Correction")),gf,DigitalResponse.Stage(requireNotNull(dec.number("InputSampleRate")),requireNotNull(gain.number("Value")),numerator,denominator))
     }
     fun parse(bytes:ByteArray):List<Channel>{
         require(bytes.size in 1..8_000_000)
@@ -50,8 +75,10 @@ object StationXml {
             val sens=response?.one("InstrumentSensitivity")
             val stages=response?.children("Stage").orEmpty()
             val analog=stages.mapNotNull{analog(it)}.sortedBy{it.number}
-            require(analog.map{it.number}.distinct().size==analog.size)
-            out.add(Channel(n.code("code"),s.code("code"),c.getAttribute("locationCode"),c.code("code"),start,end,lat,lon,requireNotNull(c.number("Elevation")),requireNotNull(c.number("Depth")),rate,sens?.number("Value"),sens?.number("Frequency"),sens?.one("InputUnits")?.one("Name")?.textContent?.trim(),sens?.one("OutputUnits")?.one("Name")?.textContent?.trim(),analog,stages.size-analog.size))
+            val digital=stages.mapNotNull{digital(it)}.sortedBy{it.number}
+            val numbers=analog.map{it.number}+digital.map{it.number}
+            require(numbers.distinct().size==numbers.size)
+            out.add(Channel(n.code("code"),s.code("code"),c.getAttribute("locationCode"),c.code("code"),start,end,lat,lon,requireNotNull(c.number("Elevation")),requireNotNull(c.number("Depth")),rate,sens?.number("Value"),sens?.number("Frequency"),sens?.one("InputUnits")?.one("Name")?.textContent?.trim(),sens?.one("OutputUnits")?.one("Name")?.textContent?.trim(),analog,stages.size-analog.size-digital.size,digital))
         }
         return out.distinct()
     }
