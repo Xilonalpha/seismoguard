@@ -223,6 +223,7 @@ class MainActivity : AppCompatActivity() {
     private var liveStatus: String? = null
     private var lastLocal: EarthquakeEvent? = null
     private lateinit var waveform: WaveformView
+    private lateinit var spectrum: SpectrumView
     private lateinit var tvMetrics: TextView
     private lateinit var tvStatus: TextView
     private lateinit var tvAccel: TextView
@@ -246,6 +247,7 @@ class MainActivity : AppCompatActivity() {
                     intent.getStringExtra("error")?.let { tvStatus.text=it; return }
                     tvMetrics.text = listOf(getString(R.string.sg_feedback_13) to "hz", "RMS (m/s²)" to "rms", "STA/LTA" to "ratio", getString(R.string.sg_feedback_14) to "dominant").joinToString("\n") { (label,key) -> "$label: " + if(intent.hasExtra(key)) "%.2f".format(intent.getDoubleExtra(key, Double.NaN)) else getString(R.string.sg_feedback_15) }
                     intent.getFloatArrayExtra("waveform")?.let { waveform.update(it,intent.getLongArrayExtra("waveformNanos") ?: LongArray(0)) }
+                    spectrum.update(intent.getDoubleArrayExtra("psd"),intent.getDoubleExtra("psdBinHz",Double.NaN))
                     val accel = intent.getFloatExtra("accel", Float.NaN)
                     val statSec = intent.getIntExtra("stationary", 0)
                     val isStat = intent.getBooleanExtra("isStationary", false)
@@ -396,6 +398,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         waveform = findViewById(R.id.waveform)
+        spectrum = findViewById(R.id.spectrum)
         findViewById<MaterialButton>(R.id.btnStations).setOnClickListener { stationMenu() }
         findViewById<MaterialButton>(R.id.btnCalibration).setOnClickListener {
             calibrationCapture?.cancel()
