@@ -1,0 +1,1 @@
+<resources><string name="sg_band_unavailable">帯域パワー取得不可</string><string name="sg_band_result">帯域 %1$.2f–%2$.2f Hz: %3$.4g (m/s²)²、分解能 %4$.3f Hz、%5$d ビン</string></resources>

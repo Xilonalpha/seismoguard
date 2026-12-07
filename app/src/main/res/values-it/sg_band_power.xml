@@ -1,0 +1,1 @@
+<resources><string name="sg_band_unavailable">Potenza spettrale non disponibile</string><string name="sg_band_result">Banda %1$.2f–%2$.2f Hz: %3$.4g (m/s²)²; risoluzione %4$.3f Hz; %5$d bin</string></resources>

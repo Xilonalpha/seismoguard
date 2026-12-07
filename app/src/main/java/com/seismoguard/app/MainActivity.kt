@@ -263,6 +263,11 @@ class MainActivity : AppCompatActivity() {
 
                     spectrum.update(intent.getDoubleArrayExtra("psd"),intent.getDoubleExtra("psdBinHz",Double.NaN))
                     welchSpectrum.update(intent.getDoubleArrayExtra("welchPsd"),intent.getDoubleExtra("welchBinHz",Double.NaN),intent.getIntExtra("welchSegments",0))
+                    val density=intent.getDoubleArrayExtra("welchPsd")
+                    val df=intent.getDoubleExtra("welchBinHz",Double.NaN)
+                    val band=density?.let { BandPower.integrate(SignalAnalysis.Spectrum(df,it.toList()),filterLow,filterHigh) }
+                    findViewById<android.widget.TextView>(R.id.bandPower).text=if(band==null) getString(R.string.sg_band_unavailable) else getString(R.string.sg_band_result,filterLow,filterHigh,band.meanSquare,band.resolutionHz,band.bins)
+
                     val baseline=intent.getDoubleExtra("baselineRms",Double.NaN)
                     val contrast=intent.getDoubleExtra("energyContrastDb",Double.NaN)
                     findViewById<android.widget.TextView>(R.id.energyMetrics).text=getString(R.string.sg_energy_baseline,if(baseline.isFinite()) "%.4f".format(baseline) else "—")+"\n"+getString(R.string.sg_energy_contrast,if(contrast.isFinite()) "%.2f".format(contrast) else "—")
@@ -549,7 +554,7 @@ class MainActivity : AppCompatActivity() {
                 startSeismo()
             }
         }
-        btnStop.setOnClickListener { stopSeismo(); spectralHistory.clear(); spectrum.update(null,Double.NaN); welchSpectrum.update(null,Double.NaN) }
+        btnStop.setOnClickListener { stopSeismo(); findViewById<android.widget.TextView>(R.id.bandPower).setText(R.string.sg_band_unavailable); findViewById<android.widget.TextView>(R.id.energyMetrics).text=""; spectralHistory.clear(); spectrum.update(null,Double.NaN); welchSpectrum.update(null,Double.NaN) }
 
         val filter = IntentFilter().apply {
             addAction(SeismoService.BROADCAST_ACCEL)

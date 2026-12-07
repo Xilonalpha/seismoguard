@@ -1,0 +1,1 @@
+<resources><string name="sg_band_unavailable">Putere spectrală indisponibilă</string><string name="sg_band_result">Bandă %1$.2f–%2$.2f Hz: %3$.4g (m/s²)²; rezoluție %4$.3f Hz; %5$d binuri</string></resources>

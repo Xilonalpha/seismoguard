@@ -43,6 +43,7 @@
 <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/sg_filtered_title" android:layout_marginTop="12dp" />
 <com.seismoguard.app.WaveformView android:id="@+id/filteredWaveform" android:layout_width="match_parent" android:layout_height="200dp" />
 <TextView android:id="@+id/energyMetrics" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" />
+<TextView android:id="@+id/bandPower" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/sg_band_unavailable" />
 <com.seismoguard.app.SpectrumView android:id="@+id/spectrum" android:layout_width="match_parent" android:layout_height="220dp" android:layout_marginTop="12dp" />
 <com.seismoguard.app.SpectrumView android:id="@+id/welchSpectrum" android:layout_width="match_parent" android:layout_height="220dp" android:layout_marginTop="12dp" />
 <com.seismoguard.app.SpectralHistoryView android:id="@+id/spectralHistory" android:layout_width="match_parent" android:layout_height="220dp" android:layout_marginTop="12dp" />

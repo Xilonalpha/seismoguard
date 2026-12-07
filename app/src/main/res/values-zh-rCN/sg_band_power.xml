@@ -1,0 +1,1 @@
+<resources><string name="sg_band_unavailable">频带功率不可用</string><string name="sg_band_result">频带 %1$.2f–%2$.2f Hz：%3$.4g (m/s²)²；分辨率 %4$.3f Hz；%5$d 个频点</string></resources>
