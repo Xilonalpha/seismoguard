@@ -12,6 +12,26 @@ object ProfessionalDialog {
         fun field(h:String)=EditText(a).apply{hint=h;setSingleLine(true);panel.addView(this)}
         val net=field("NET");val sta=field("STA");val loc=field("LOC");val cha=field("CHA")
         val start=field("UTC start (ISO 8601)");val end=field("UTC end (ISO 8601)")
+        val discover=Button(a).apply{text=a.getString(R.string.sg_prof_discover);panel.addView(this)}
+        discover.setOnClickListener{
+            val lm=a.getSystemService(android.content.Context.LOCATION_SERVICE) as android.location.LocationManager
+            val fix=runCatching{lm.getProviders(true).mapNotNull{lm.getLastKnownLocation(it)}.filter{it.hasAccuracy() && it.accuracy<=10000 && android.os.SystemClock.elapsedRealtimeNanos()-it.elapsedRealtimeNanos in 0L..300_000_000_000L}.minByOrNull{it.accuracy}}.getOrNull()
+            if(fix==null){Toast.makeText(a,R.string.sg_prof_location,Toast.LENGTH_LONG).show();return@setOnClickListener}
+            val times=runCatching{Instant.parse(start.text.toString().trim()) to Instant.parse(end.text.toString().trim())}.getOrNull()
+            if(times==null){Toast.makeText(a,R.string.sg_prof_error,Toast.LENGTH_LONG).show();return@setOnClickListener}
+            discover.isEnabled=false
+            Thread{
+                val result=runCatching{FdsnStationClient.nearby(FdsnStationClient.Source.INGV,fix.latitude,fix.longitude,2.0,times.first,times.second).take(30)}
+                a.runOnUiThread{
+                    if(a.isFinishing || a.isDestroyed || !panel.isAttachedToWindow)return@runOnUiThread
+                    discover.isEnabled=true
+                    result.onSuccess{rows->
+                        if(rows.isEmpty())Toast.makeText(a,R.string.sg_prof_empty,Toast.LENGTH_LONG).show()
+                        else AlertDialog.Builder(a).setTitle(R.string.sg_prof_discover).setItems(rows.map{"${it.network}.${it.station} – ${it.site}"}.toTypedArray()){_,i->net.setText(rows[i].network);sta.setText(rows[i].station)}.show()
+                    }.onFailure{Toast.makeText(a,R.string.sg_prof_error,Toast.LENGTH_LONG).show()}
+                }
+            }.start()
+        }
         val dialog=AlertDialog.Builder(a).setTitle(R.string.sg_prof_title).setView(ScrollView(a).apply{addView(panel)}).setNegativeButton(R.string.sg_dialog_cancel,null).setPositiveButton(R.string.sg_prof_fetch,null).create()
         dialog.setOnShowListener{
             val button=dialog.getButton(AlertDialog.BUTTON_POSITIVE)
