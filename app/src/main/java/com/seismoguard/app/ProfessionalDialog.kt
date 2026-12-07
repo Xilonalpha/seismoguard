@@ -12,6 +12,28 @@ object ProfessionalDialog {
         fun field(h:String)=EditText(a).apply{hint=h;setSingleLine(true);panel.addView(this)}
         val net=field("NET");val sta=field("STA");val loc=field("LOC");val cha=field("CHA")
         val start=field("UTC start (ISO 8601)");val end=field("UTC end (ISO 8601)")
+        val now=Instant.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS)
+        start.setText(now.minusSeconds(600).toString());end.setText(now.minusSeconds(300).toString())
+        val channels=Button(a).apply{text=a.getString(R.string.sg_prof_channels);panel.addView(this)}
+        channels.setOnClickListener{
+            val n=net.text.toString().trim();val s=sta.text.toString().trim()
+            val times=runCatching{Instant.parse(start.text.toString().trim()) to Instant.parse(end.text.toString().trim())}.getOrNull()
+            if(times==null || !n.matches(Regex("[A-Za-z0-9]{1,8}")) || !s.matches(Regex("[A-Za-z0-9]{1,8}"))){Toast.makeText(a,R.string.sg_prof_error,Toast.LENGTH_LONG).show();return@setOnClickListener}
+            channels.isEnabled=false
+            Thread{
+                val result=runCatching{FdsnStationClient.fetchChannels(FdsnStationClient.Source.INGV,n,s,times.first,times.second).channels.filter{it.channel.length==3 && (it.location.isEmpty() || it.location.length==2)}.distinctBy{it.location to it.channel}.sortedWith(compareBy({!it.channel.endsWith("Z")},{it.channel},{it.location}))}
+                a.runOnUiThread{
+                    if(a.isFinishing || a.isDestroyed || !panel.isAttachedToWindow)return@runOnUiThread
+                    channels.isEnabled=true
+                    result.onSuccess{rows->
+                        if(rows.isEmpty())Toast.makeText(a,R.string.sg_prof_empty,Toast.LENGTH_LONG).show()
+                        else AlertDialog.Builder(a).setTitle(R.string.sg_prof_channels).setItems(rows.map{"${it.location.ifEmpty{"--"}}.${it.channel}"}.toTypedArray()){_,i->
+                            net.setText(n);sta.setText(s);loc.setText(rows[i].location);cha.setText(rows[i].channel);source.setSelection(sources.indexOf(FdsnDataSelect.Source.INGV))
+                        }.show()
+                    }.onFailure{Toast.makeText(a,R.string.sg_prof_error,Toast.LENGTH_LONG).show()}
+                }
+            }.start()
+        }
         val discover=Button(a).apply{text=a.getString(R.string.sg_prof_discover);panel.addView(this)}
         discover.setOnClickListener{
             val lm=a.getSystemService(android.content.Context.LOCATION_SERVICE) as android.location.LocationManager
@@ -27,7 +49,7 @@ object ProfessionalDialog {
                     discover.isEnabled=true
                     result.onSuccess{rows->
                         if(rows.isEmpty())Toast.makeText(a,R.string.sg_prof_empty,Toast.LENGTH_LONG).show()
-                        else AlertDialog.Builder(a).setTitle(R.string.sg_prof_discover).setItems(rows.map{"${it.network}.${it.station} – ${it.site}"}.toTypedArray()){_,i->net.setText(rows[i].network);sta.setText(rows[i].station)}.show()
+                        else AlertDialog.Builder(a).setTitle(R.string.sg_prof_discover).setItems(rows.map{"${it.network}.${it.station} – ${it.site}"}.toTypedArray()){_,i->net.setText(rows[i].network);sta.setText(rows[i].station);loc.setText("");cha.setText("");source.setSelection(sources.indexOf(FdsnDataSelect.Source.INGV))}.show()
                     }.onFailure{Toast.makeText(a,R.string.sg_prof_error,Toast.LENGTH_LONG).show()}
                 }
             }.start()

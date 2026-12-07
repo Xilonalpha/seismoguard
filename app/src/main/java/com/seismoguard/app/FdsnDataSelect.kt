@@ -8,6 +8,7 @@ import javax.net.ssl.HttpsURLConnection
 /** Explicit historical waveform request, never a polling service. */
 object FdsnDataSelect {
     enum class Source(val endpoint:String){
+        INGV("https://webservices.ingv.it/fdsnws/dataselect/1/query"),
         EARTHSCOPE("https://service.earthscope.org/fdsnws/dataselect/1/query"),
         NCEDC("https://service.ncedc.org/fdsnws/dataselect/1/query")
     }
