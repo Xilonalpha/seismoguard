@@ -36,6 +36,10 @@ object ProfessionalDialog {
         }
         val discover=Button(a).apply{text=a.getString(R.string.sg_prof_discover);panel.addView(this)}
         discover.setOnClickListener{
+            if(androidx.core.content.ContextCompat.checkSelfPermission(a,android.Manifest.permission.ACCESS_FINE_LOCATION)!=android.content.pm.PackageManager.PERMISSION_GRANTED &&
+                androidx.core.content.ContextCompat.checkSelfPermission(a,android.Manifest.permission.ACCESS_COARSE_LOCATION)!=android.content.pm.PackageManager.PERMISSION_GRANTED){
+                Toast.makeText(a,R.string.sg_prof_location,Toast.LENGTH_LONG).show();return@setOnClickListener
+            }
             val lm=a.getSystemService(android.content.Context.LOCATION_SERVICE) as android.location.LocationManager
             val fix=runCatching{lm.getProviders(true).mapNotNull{lm.getLastKnownLocation(it)}.filter{it.hasAccuracy() && it.accuracy<=10000 && android.os.SystemClock.elapsedRealtimeNanos()-it.elapsedRealtimeNanos in 0L..300_000_000_000L}.minByOrNull{it.accuracy}}.getOrNull()
             if(fix==null){Toast.makeText(a,R.string.sg_prof_location,Toast.LENGTH_LONG).show();return@setOnClickListener}
