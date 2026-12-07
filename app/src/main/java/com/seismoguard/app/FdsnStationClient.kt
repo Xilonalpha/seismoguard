@@ -35,6 +35,17 @@ object FdsnStationClient {
     /** Raw XML response; not yet parsed or schema validated. */
     fun fetchStationXml(source:Source,network:String,station:String,start:Instant,end:Instant,location:String="*",channel:String="*"):ByteArray? =
         download(queryUrl(source,network,station,start,end,"response","xml",location,channel))
+    fun nearbyUrl(source:Source,lat:Double,lon:Double,radius:Double,start:Instant,end:Instant):URL {
+        require(lat in -90.0..90.0 && lon in -180.0..180.0 && radius>0 && radius<=5 && start<end)
+        val params=mapOf("latitude" to lat.toString(),"longitude" to lon.toString(),"maxradius" to radius.toString(),"starttime" to start.toString(),"endtime" to end.toString(),"level" to "station","format" to "text","includerestricted" to "false","nodata" to "204")
+        return URL(source.endpoint+"?"+params.entries.joinToString("&"){(k,v)->k+"="+URLEncoder.encode(v,"UTF-8")})
+    }
+    fun nearby(source:Source,lat:Double,lon:Double,radius:Double,start:Instant,end:Instant):List<FdsnStationText.Station>{
+        val bytes=download(nearbyUrl(source,lat,lon,radius,start,end)) ?: return emptyList()
+        val result=FdsnStationText.parse(String(bytes,Charsets.UTF_8))
+        check(result.rejected==0)
+        return StationDistance.rank(result.stations,lat,lon,radius)
+    }
     private fun download(url:URL):ByteArray? {
         val c=url.openConnection() as HttpsURLConnection
         c.connectTimeout=10000;c.readTimeout=15000;c.instanceFollowRedirects=false
