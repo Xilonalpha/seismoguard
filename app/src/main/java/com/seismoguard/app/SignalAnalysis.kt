@@ -27,9 +27,14 @@ class SignalAnalysis {
         val lta=baseline.map(::energy).average()
         val ratio=if(duration>=11 && lta.isFinite() && lta>1e-12) sta/lta else null
         // Resample onto a uniform grid before windowed FFT. No interpolation across large gaps.
-        val n=128; val step=1e9/hz; val start=end-(n-1)*step
+        val n=128
+        val intervals=a.zipWithNext().map { (u,v)->v.t-u.t }.sorted()
+        val median=intervals[intervals.size/2].toDouble()
+        val spectralHz=1e9/median
+        val step=median
+        val start=end-(n-1)*step
         var dominant: Double?=null
-        if(start>=a.first().t && hz>=10 && a.zipWithNext().all { (u,v)->v.t-u.t<=2.5*step }) {
+        if(start>=a.first().t && spectralHz>=10 && a.zipWithNext().filter { (_,v)->v.t>=start }.all { (u,v)->v.t-u.t in (0.5*step)..(1.5*step) }) {
             val power=DoubleArray(n/2); var j=0
             val axes=Array(3){DoubleArray(n)}
             for(i in 0 until n){
@@ -43,7 +48,7 @@ class SignalAnalysis {
                 fft(re,im); for(k in 1 until n/2) power[k]+=re[k]*re[k]+im[k]*im[k]
             }
             val k=(1 until n/2).maxByOrNull { power[it] }!!
-            if(power[k]>1e-10) dominant=k*hz/n
+            if(power[k]>1e-10) dominant=k*spectralHz/n
         }
         return Metrics(hz,ratio,dominant,sqrt(sta))
     }

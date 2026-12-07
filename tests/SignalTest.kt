@@ -5,5 +5,9 @@ fun main(){
  repeat(600){k->a.add(k*20_000_000L,sin(2*PI*5*k/50),0.0,0.0)}
  val m=a.metrics()!!;check(abs(m.hz-50)<.001);check(abs(m.dominantHz!!-5)<.4);check(abs(m.rms-.707)<.03);check(abs(m.ratio!!-1)<.05)
  a.add(20_000_000_000L,0.0,0.0,0.0);check(a.metrics()==null)
+ val irregular=SignalAnalysis()
+ var t=0L
+ repeat(600){k-> t+=if(k%2==0) 10_000_000L else 30_000_000L; irregular.add(t,sin(2*PI*5*t/1e9),0.0,0.0)}
+ check(irregular.metrics()!!.dominantHz==null)
  println("PASS: sampling rate, FFT 5 Hz, RMS, STA/LTA, gap reset")
 }
