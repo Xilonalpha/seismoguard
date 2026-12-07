@@ -1,0 +1,2 @@
+# Professional calibration integration
+INGV raw waveform and response metadata requests use identical selectors and interval. Each record must match exactly one channel epoch and sample rate. Raw samples are preserved; records are processed separately, so short records or unsupported instrument stages fail rather than producing invented values. No UI integration, live endpoint test, continuous record assembly or independent calibration validation yet.
