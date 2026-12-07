@@ -37,7 +37,7 @@ class SignalAnalysis {
         val start=end-(n-1)*step
         var dominant: Double?=null
         var spectrum: Spectrum?=null
-        if(start>=a.first().t && spectralHz>=10 && a.zipWithNext().filter { (_,v)->v.t>=start }.all { (u,v)->v.t-u.t in (0.5*step)..(1.5*step) }) {
+        if(start>=a.first().t && spectralHz>=10 && a.zipWithNext().filter { (_,v)->v.t>=start }.all { (u,v)->(v.t-u.t).toDouble() in (0.5*step)..(1.5*step) }) {
             val power=DoubleArray(n/2+1); var j=0
             val axes=Array(3){DoubleArray(n)}
             for(i in 0 until n){
