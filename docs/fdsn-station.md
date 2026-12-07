@@ -1,0 +1,2 @@
+# FDSN station metadata
+Station-level text parser follows the eight-column format in FDSN station service 1.1, pages 5–6: https://www.fdsn.org/webservices/fdsnws-station-1.1.pdf . Distinct epochs are preserved; blank end time remains unknown/open. Test fixtures are synthetic and never shipped as station observations. This parser does not download data, parse StationXML, or establish waveform availability.
