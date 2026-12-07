@@ -1,0 +1,2 @@
+# Instrument response foundations
+FDSN reference: https://docs.fdsn.org/projects/stationxml/en/latest/response.html . Analog complex pole-zero evaluation with explicit Hz/rad/s conventions and stage gain. Exact channel identity, epoch and sample-rate matching. No full response cascade, digital stages, deconvolution or physical-unit conversion yet. Never treat overall sensitivity as a broadband response. Synthetic tests only.
