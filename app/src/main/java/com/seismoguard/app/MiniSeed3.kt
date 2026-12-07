@@ -36,12 +36,16 @@ object MiniSeed3 {
             require(id>0 && total<=bytes.size-pos && count in 1..1_000_000)
             require(crc(bytes,pos,total.toInt())==u32(28)){"CRC mismatch"}
             val enc=u8(15)
-            val width=when(enc){1->2;3,4->4;5->8;else->throw IllegalArgumentException("Unsupported encoding: $enc")}
-            require(payload==count*width)
             val source=String(bytes,pos+40,id,Charsets.US_ASCII)
             require(source.all{it.code in 33..126})
             b.position(40+id+extra)
-            val values=DoubleArray(count.toInt()){when(enc){1->b.short.toDouble();3->b.int.toDouble();4->b.float.toDouble();else->b.double}}
+            val values=if(enc==10 || enc==11){
+                Steim.decode(bytes,pos+40+id+extra,payload.toInt(),count.toInt(),enc)
+            }else{
+                val width=when(enc){1->2;3,4->4;5->8;else->throw IllegalArgumentException("Unsupported encoding: $enc")}
+                require(payload==count*width)
+                DoubleArray(count.toInt()){when(enc){1->b.short.toDouble();3->b.int.toDouble();4->b.float.toDouble();else->b.double}}
+            }
             require(values.all{it.isFinite()})
             out.add(Record(source,time,hz,u8(3),enc,u8(32),values))
             pos+=total.toInt()
