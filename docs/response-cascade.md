@@ -1,0 +1,2 @@
+# Restricted response cascade
+Amplitude-only product of supported stages, strict stage sequence, exact case-insensitive unit matching, digital rate continuity and final sample rate checks. Overall sensitivity cross-check at its reference frequency (default relative tolerance 5%, engineering gate, not a standard). No phase certification, gain-frequency renormalization, delay compensation, deconvolution or physical waveform output. Unsupported stages fail closed. Analytical test fixtures only.
