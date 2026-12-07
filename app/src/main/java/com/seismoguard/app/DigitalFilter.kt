@@ -33,4 +33,10 @@ object DigitalFilter {
         require(low<high)
         return apply(apply(input,hz,low,Kind.HIGH_PASS),hz,high,Kind.LOW_PASS)
     }
+    /** Offline forward/backward cascade; endpoint transients remain. */
+    fun zeroPhaseBandPass(input:DoubleArray,hz:Double,low:Double,high:Double):DoubleArray {
+        require(input.size>=64)
+        val first=bandPass(input,hz,low,high)
+        return bandPass(first.reversedArray(),hz,low,high).reversedArray()
+    }
 }

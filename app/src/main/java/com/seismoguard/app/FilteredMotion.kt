@@ -3,7 +3,7 @@ package com.seismoguard.app
 /** Offline analysis only: resample a contiguous raw XYZ window before filtering. */
 object FilteredMotion {
     data class Result(val hz:Double,val samples:List<MotionSample>)
-    fun bandPass(samples:List<MotionSample>,low:Double,high:Double):Result? {
+    fun bandPass(samples:List<MotionSample>,low:Double,high:Double,zeroPhase:Boolean=false):Result? {
         if(samples.size !in 64..15000 || samples.any { it.nanos<0 || !it.x.isFinite() || !it.y.isFinite() || !it.z.isFinite() })return null
         val dt=samples.zipWithNext().map{(a,b)->b.nanos-a.nanos}
         if(dt.any{it<=0})return null
@@ -26,7 +26,11 @@ object FilteredMotion {
             axes[1][i]=a.y.toDouble()+f*(b.y.toDouble()-a.y)
             axes[2][i]=a.z.toDouble()+f*(b.z.toDouble()-a.z)
         }
-        val filtered=try{axes.map{DigitalFilter.bandPass(it,hz,low,high)}}catch(e:IllegalArgumentException){return null}
+        val filtered=try{axes.map{ axis ->
+            val mean=axis.average()
+            val centered=DoubleArray(axis.size){axis[it]-mean}
+            if(zeroPhase) DigitalFilter.zeroPhaseBandPass(centered,hz,low,high) else DigitalFilter.bandPass(centered,hz,low,high)
+        }}catch(e:IllegalArgumentException){return null}
         val out=List(count){i->MotionSample(origin+(i*step).toLong(),filtered[0][i].toFloat(),filtered[1][i].toFloat(),filtered[2][i].toFloat())}
         if(out.any{!it.x.isFinite() || !it.y.isFinite() || !it.z.isFinite()})return null
         return Result(hz,out)
