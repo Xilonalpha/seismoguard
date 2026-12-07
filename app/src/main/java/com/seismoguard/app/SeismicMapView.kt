@@ -12,6 +12,13 @@ import kotlin.math.hypot
 /** Equirectangular coordinate plot of catalog reports; no synthetic locations or inferred magnitudes. */
 class SeismicMapView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null): View(context, attrs) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private var land: android.graphics.Path? = null
+    init {
+        Thread {
+            val result = runCatching { LandGeometry.load(context.applicationContext) }
+            post { land=result.getOrNull(); invalidate() }
+        }.start()
+    }
     private var allEvents = emptyList<CatalogEvent>()
     private var events = emptyList<CatalogEvent>()
     private var source: String? = null
@@ -68,6 +75,14 @@ class SeismicMapView @JvmOverloads constructor(context: Context, attrs: Attribut
         if(width <= 2*inset || height <= 2*inset) return
         canvas.save()
         canvas.clipRect(inset,inset,width-inset,height-inset)
+        land?.let { shape ->
+            canvas.save()
+            canvas.translate(x(0.0),y(0.0))
+            canvas.scale((width-2*inset)*zoom/360f,(height-2*inset)*zoom/180f)
+            paint.color=Color.rgb(31,67,77)
+            canvas.drawPath(shape,paint)
+            canvas.restore()
+        }
         paint.color = Color.rgb(53,78,94)
         paint.strokeWidth = resources.displayMetrics.density
         paint.textSize = 10f * resources.displayMetrics.scaledDensity

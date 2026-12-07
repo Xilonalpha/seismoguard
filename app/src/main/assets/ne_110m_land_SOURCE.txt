@@ -1,0 +1,4 @@
+Natural Earth land polygons, repository release v5.1.2, scale 1:110m. Public domain.
+https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_110m_land.geojson
+https://www.naturalearthdata.com/about/terms-of-use/
+Generalized global basemap; not suitable for navigation or precise coastal measurements.
