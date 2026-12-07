@@ -31,19 +31,20 @@ class SignalAnalysis {
         // Resample onto a uniform grid before windowed FFT. No interpolation across large gaps.
         val n=128
         val intervals=a.zipWithNext().map { (u,v)->v.t-u.t }.sorted()
-        val median=intervals[intervals.size/2].toDouble()
+        val median=intervals[(intervals.size-1)/2]/2.0+intervals[intervals.size/2]/2.0
         val spectralHz=1e9/median
         val step=median
-        val start=end-(n-1)*step
+        val origin=a.first().t
+        val start=(end-origin)-(n-1)*step
         var dominant: Double?=null
         var spectrum: Spectrum?=null
-        if(start>=a.first().t && spectralHz>=10 && a.zipWithNext().filter { (_,v)->v.t>=start }.all { (u,v)->(v.t-u.t).toDouble() in (0.5*step)..(1.5*step) }) {
+        if(start>=0 && spectralHz>=10 && a.zipWithNext().filter { (_,v)->v.t-origin>=start }.all { (u,v)->(v.t-u.t).toDouble() in (0.5*step)..(1.5*step) }) {
             val power=DoubleArray(n/2+1); var j=0
             val axes=Array(3){DoubleArray(n)}
             for(i in 0 until n){
                 val t=start+i*step
-                while(j<a.size-2 && a[j+1].t<t) j++
-                val u=a[j]; val v=a[j+1]; val f=((t-u.t)/(v.t-u.t)).coerceIn(0.0,1.0)
+                while(j<a.size-2 && a[j+1].t-origin<t) j++
+                val u=a[j]; val v=a[j+1]; val f=((t-(u.t-origin))/(v.t-u.t)).coerceIn(0.0,1.0)
                 axes[0][i]=u.x+f*(v.x-u.x); axes[1][i]=u.y+f*(v.y-u.y); axes[2][i]=u.z+f*(v.z-u.z)
             }
             val window=DoubleArray(n){i->.5-.5*cos(2*PI*i/(n-1))}
