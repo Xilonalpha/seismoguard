@@ -17,6 +17,7 @@ import com.google.android.material.button.MaterialButton
 import android.widget.TextView
 
 class MainActivity : AppCompatActivity() {
+    private fun Int.dp(): Int = (this * resources.displayMetrics.density + 0.5f).toInt()
     private fun shareResearchFiles(files: List<java.io.File>) {
         androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_dialog_research_export)
             .setMessage(R.string.sg_dialog_research_privacy)
@@ -365,7 +366,21 @@ class MainActivity : AppCompatActivity() {
                 appendLine(getString(R.string.sg_stats_hours))
                 stats.hours.forEach { (hour,count) -> appendLine("$hour: $count") }
             }
-            androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_stats_title).setMessage(body).setPositiveButton(R.string.sg_dialog_close,null).show()
+            val content=android.widget.LinearLayout(this).apply { orientation=android.widget.LinearLayout.VERTICAL; setPadding(16.dp(),12.dp(),16.dp(),12.dp()) }
+            fun chart(title: String, values: Map<String,Int>) {
+                content.addView(TextView(this).apply { text=title; textSize=16f; setPadding(0,12.dp(),0,8.dp()) })
+                if(values.isEmpty()) {
+                    content.addView(TextView(this).apply { setText(R.string.sg_history_empty) })
+                } else {
+                    content.addView(CatalogBarView(this,values),android.widget.LinearLayout.LayoutParams(-1,(values.size*34+12).dp()))
+                }
+            }
+            chart(getString(R.string.sg_chart_sources),stats.sources)
+            chart(getString(R.string.sg_chart_types),stats.magnitudeTypes.mapValues { it.value.count })
+            chart(getString(R.string.sg_stats_hours),stats.hours.mapKeys { it.key.removeSuffix(":00Z").replace("T"," ") })
+            content.addView(TextView(this).apply { text=body; setTextIsSelectable(true) })
+            val scroll=android.widget.ScrollView(this).apply { addView(content) }
+            androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_stats_title).setView(scroll).setPositiveButton(R.string.sg_dialog_close,null).show()
         }
         refresh.performClick()
 
