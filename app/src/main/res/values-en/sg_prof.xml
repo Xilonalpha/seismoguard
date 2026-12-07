@@ -1,0 +1,7 @@
+<resources>
+<string name="sg_prof_title">Professional waveforms</string>
+<string name="sg_prof_fetch">Download</string>
+<string name="sg_prof_empty">No data</string>
+<string name="sg_prof_error">Invalid request or data</string>
+<string name="sg_prof_raw">Raw signal – units unverified</string>
+</resources>

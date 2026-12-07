@@ -1,0 +1,7 @@
+<resources>
+<string name="sg_prof_title">专业地震波形</string>
+<string name="sg_prof_fetch">下载</string>
+<string name="sg_prof_empty">无数据</string>
+<string name="sg_prof_error">请求或数据无效</string>
+<string name="sg_prof_raw">原始信号 – 单位未验证</string>
+</resources>

@@ -457,6 +457,7 @@ class MainActivity : AppCompatActivity() {
         welchSpectrum = findViewById(R.id.welchSpectrum)
         spectralHistory = findViewById(R.id.spectralHistory)
         findViewById<MaterialButton>(R.id.btnStations).setOnClickListener { stationMenu() }
+        findViewById<MaterialButton>(R.id.btnProfessional).setOnClickListener { ProfessionalDialog.show(this) }
         findViewById<MaterialButton>(R.id.btnCalibration).setOnClickListener {
             calibrationCapture?.cancel()
             calibrationCapture=CalibrationCapture(this).also { it.start() }

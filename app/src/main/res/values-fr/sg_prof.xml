@@ -1,0 +1,7 @@
+<resources>
+<string name="sg_prof_title">Sismogrammes professionnels</string>
+<string name="sg_prof_fetch">Télécharger</string>
+<string name="sg_prof_empty">Aucune donnée</string>
+<string name="sg_prof_error">Requête ou données invalides</string>
+<string name="sg_prof_raw">Signal brut – unités non vérifiées</string>
+</resources>

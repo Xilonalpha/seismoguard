@@ -1,0 +1,7 @@
+<resources>
+<string name="sg_prof_title">Professionelle Seismogramme</string>
+<string name="sg_prof_fetch">Herunterladen</string>
+<string name="sg_prof_empty">Keine Daten</string>
+<string name="sg_prof_error">Ungültige Anfrage oder Daten</string>
+<string name="sg_prof_raw">Rohsignal – Einheiten ungeprüft</string>
+</resources>

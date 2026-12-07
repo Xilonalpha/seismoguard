@@ -1,0 +1,7 @@
+<resources>
+<string name="sg_prof_title">専門観測波形</string>
+<string name="sg_prof_fetch">ダウンロード</string>
+<string name="sg_prof_empty">データなし</string>
+<string name="sg_prof_error">無効な要求またはデータ</string>
+<string name="sg_prof_raw">生信号 – 単位未確認</string>
+</resources>

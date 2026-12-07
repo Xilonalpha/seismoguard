@@ -1,0 +1,7 @@
+<resources>
+<string name="sg_prof_title">Seismograme profesionale</string>
+<string name="sg_prof_fetch">Descarcă</string>
+<string name="sg_prof_empty">Fără date</string>
+<string name="sg_prof_error">Cerere sau date invalide</string>
+<string name="sg_prof_raw">Semnal brut – unități neconfirmate</string>
+</resources>
