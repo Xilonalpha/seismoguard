@@ -1,1 +1,6 @@
-<resources><string name="sg_filtered_title">Semnal filtrat 1–10 Hz (cauzal, experimental)</string></resources>
+<resources><string name="sg_filtered_title">Semnal filtrat (cauzal, experimental)</string>
+<string name="sg_filter_band">Bandă %1$.2f–%2$.2f Hz</string>
+<string name="sg_filter_config">Configurare filtru</string>
+<string name="sg_filter_low">Frecvență minimă (Hz)</string>
+<string name="sg_filter_high">Frecvență maximă (Hz)</string>
+<string name="sg_filter_invalid">Interval invalid</string></resources>

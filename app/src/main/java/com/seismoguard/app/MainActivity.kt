@@ -223,6 +223,8 @@ class MainActivity : AppCompatActivity() {
     private var liveStatus: String? = null
     private var lastLocal: EarthquakeEvent? = null
     private lateinit var waveform: WaveformView
+    private var filterLow=1.0
+    private var filterHigh=10.0
     private lateinit var spectrum: SpectrumView
     private lateinit var welchSpectrum: SpectrumView
     private lateinit var spectralHistory: SpectralHistoryView
@@ -254,7 +256,7 @@ class MainActivity : AppCompatActivity() {
                     val filtered=findViewById<WaveformView>(R.id.filteredWaveform)
                     if(raw!=null && times!=null && raw.size==times.size*3){
                         val rows=List(times.size){i->MotionSample(times[i],raw[3*i],raw[3*i+1],raw[3*i+2])}
-                        val result=FilteredMotion.bandPass(rows,1.0,10.0)
+                        val result=FilteredMotion.bandPass(rows,filterLow,filterHigh)
                         if(result!=null) filtered.update(result.samples.flatMap{listOf(it.x,it.y,it.z)}.toFloatArray(),result.samples.map{it.nanos}.toLongArray())
                         else filtered.update(FloatArray(0),LongArray(0))
                     } else filtered.update(FloatArray(0),LongArray(0))
@@ -412,6 +414,36 @@ class MainActivity : AppCompatActivity() {
         }
 
         waveform = findViewById(R.id.waveform)
+        val prefs=getSharedPreferences("spectral_filter",MODE_PRIVATE)
+        val savedLow=prefs.getString("low","1.0")?.toDoubleOrNull()
+        val savedHigh=prefs.getString("high","10.0")?.toDoubleOrNull()
+        if(savedLow!=null && savedHigh!=null && savedLow.isFinite() && savedHigh.isFinite() && savedLow>0 && savedHigh>savedLow){filterLow=savedLow;filterHigh=savedHigh}
+        val filterButton=findViewById<android.widget.Button>(R.id.filterBand)
+        fun refreshFilterLabel(){filterButton.text=getString(R.string.sg_filter_band,filterLow,filterHigh)}
+        refreshFilterLabel()
+        filterButton.setOnClickListener {
+            val panel=android.widget.LinearLayout(this).apply { orientation=android.widget.LinearLayout.VERTICAL }
+            val low=android.widget.EditText(this).apply { hint=getString(R.string.sg_filter_low);inputType=8194;setText(filterLow.toString()) }
+            val high=android.widget.EditText(this).apply { hint=getString(R.string.sg_filter_high);inputType=8194;setText(filterHigh.toString()) }
+            panel.addView(low);panel.addView(high)
+            val dialog=androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_filter_config).setView(panel).setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok,null).create()
+            dialog.setOnShowListener {
+                dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                    val lo=low.text.toString().replace(',','.').toDoubleOrNull()
+                    val hi=high.text.toString().replace(',','.').toDoubleOrNull()
+                    if(lo==null || hi==null || !lo.isFinite() || !hi.isFinite() || lo<=0 || hi<=lo){
+                        high.error=getString(R.string.sg_filter_invalid)
+                    }else{
+                        filterLow=lo;filterHigh=hi
+                        prefs.edit().putString("low",lo.toString()).putString("high",hi.toString()).apply()
+                        findViewById<WaveformView>(R.id.filteredWaveform).update(FloatArray(0),LongArray(0))
+                        refreshFilterLabel();dialog.dismiss()
+                    }
+                }
+            }
+            dialog.show()
+        }
+
         spectrum = findViewById(R.id.spectrum)
         welchSpectrum = findViewById(R.id.welchSpectrum)
         spectralHistory = findViewById(R.id.spectralHistory)

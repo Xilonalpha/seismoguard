@@ -1,1 +1,6 @@
-<resources><string name="sg_filtered_title">Signal filtré 1–10 Hz (causal, expérimental)</string></resources>
+<resources><string name="sg_filtered_title">Signal filtré (causal, expérimental)</string>
+<string name="sg_filter_band">Bande %1$.2f–%2$.2f Hz</string>
+<string name="sg_filter_config">Réglage du filtre</string>
+<string name="sg_filter_low">Fréquence minimale (Hz)</string>
+<string name="sg_filter_high">Fréquence maximale (Hz)</string>
+<string name="sg_filter_invalid">Intervalle invalide</string></resources>

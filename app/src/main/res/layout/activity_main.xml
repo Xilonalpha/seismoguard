@@ -39,6 +39,7 @@
         android:layout_width="match_parent" android:layout_height="wrap_content"
         android:text="@string/sg_spectral" android:textSize="12sp" />
 <com.seismoguard.app.WaveformView android:id="@+id/waveform" android:layout_width="match_parent" android:layout_height="200dp" android:layout_marginTop="12dp" />
+<Button android:id="@+id/filterBand" android:layout_width="match_parent" android:layout_height="wrap_content" />
 <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/sg_filtered_title" android:layout_marginTop="12dp" />
 <com.seismoguard.app.WaveformView android:id="@+id/filteredWaveform" android:layout_width="match_parent" android:layout_height="200dp" />
 <com.seismoguard.app.SpectrumView android:id="@+id/spectrum" android:layout_width="match_parent" android:layout_height="220dp" android:layout_marginTop="12dp" />

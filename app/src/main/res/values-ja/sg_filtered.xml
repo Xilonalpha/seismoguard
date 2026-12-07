@@ -1,1 +1,6 @@
-<resources><string name="sg_filtered_title">フィルタ信号 1–10 Hz（因果的、実験的）</string></resources>
+<resources><string name="sg_filtered_title">フィルタ信号（因果的、実験的）</string>
+<string name="sg_filter_band">帯域 %1$.2f–%2$.2f Hz</string>
+<string name="sg_filter_config">フィルタ設定</string>
+<string name="sg_filter_low">最低周波数 (Hz)</string>
+<string name="sg_filter_high">最高周波数 (Hz)</string>
+<string name="sg_filter_invalid">無効な範囲</string></resources>
