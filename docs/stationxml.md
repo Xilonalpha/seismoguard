@@ -1,0 +1,2 @@
+# Partial StationXML reader
+Reads channel identity, coordinates, epoch, sample rate and overall instrument sensitivity. Does not validate the full XSD or decode response stages. Rejects DTD and external entities; unsupported parser security features fail closed. Android parser compatibility needs device testing. Reference: https://docs.fdsn.org/projects/stationxml/en/latest/ (not retrieved during this change). Test fixtures are synthetic only.
