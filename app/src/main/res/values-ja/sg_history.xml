@@ -1,0 +1,1 @@
+<resources><string name="sg_history_depth">最大深度</string><string name="sg_history_title">報告履歴（24時間）</string><string name="sg_history_empty">フィルターに一致する報告はありません。</string><string name="sg_history_unknown">利用不可</string><string name="sg_history_row">%1$s · M %2$s %3$s\n%4$s\n%5$s</string></resources>

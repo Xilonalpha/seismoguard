@@ -1,0 +1,1 @@
+<resources><string name="sg_history_depth">Profundidad máxima</string><string name="sg_history_title">Historial de informes (24 h)</string><string name="sg_history_empty">Ningún informe coincide con los filtros.</string><string name="sg_history_unknown">No disponible</string><string name="sg_history_row">%1$s · M %2$s %3$s\n%4$s\n%5$s</string></resources>

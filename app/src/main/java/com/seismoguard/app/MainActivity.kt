@@ -282,7 +282,7 @@ class MainActivity : AppCompatActivity() {
         val mapStatus = findViewById<TextView>(R.id.mapStatus)
         val refresh = findViewById<MaterialButton>(R.id.btnMapRefresh)
         map.onEvent = { event ->
-            val missing = getString(R.string.sg_feedback_16)
+            val missing = getString(R.string.sg_history_unknown)
             androidx.appcompat.app.AlertDialog.Builder(this).setTitle(event.place)
                 .setMessage(getString(R.string.sg_map_detail, event.source, event.id, java.time.Instant.ofEpochMilli(event.utcMillis).toString(), event.magnitude?.toString() ?: missing, event.magnitudeType.orEmpty(), event.latitude.toString(), event.longitude.toString(), event.depthKm?.toString() ?: missing))
                 .setPositiveButton(R.string.sg_dialog_close, null).show()
@@ -319,6 +319,32 @@ class MainActivity : AppCompatActivity() {
                             second.dismiss()
                         }.setNegativeButton(R.string.sg_dialog_cancel,null).show()
                 }.setNegativeButton(R.string.sg_dialog_cancel,null).show()
+        }
+        var selectedDepth = 0
+        findViewById<MaterialButton>(R.id.btnMapDepth).setOnClickListener {
+            val depths = arrayOf(null, 10.0, 30.0, 70.0, 300.0)
+            androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_history_depth)
+                .setSingleChoiceItems(depths.map { it?.let { d -> "≤ $d km" } ?: getString(R.string.sg_map_all) }.toTypedArray(),selectedDepth) { dialog,index ->
+                    selectedDepth=index
+                    val count=map.filter(arrayOf(null,"USGS","INGV","EMSC","GFZ")[selectedSource],arrayOf(null,2.0,3.0,4.0,5.0,6.0)[selectedMagnitude],depths[index])
+                    mapStatus.text=getString(R.string.sg_map_count,count)
+                    dialog.dismiss()
+                }.setNegativeButton(R.string.sg_dialog_cancel,null).show()
+        }
+        findViewById<MaterialButton>(R.id.btnMapHistory).setOnClickListener {
+            val reports=map.visibleReports().sortedByDescending { it.utcMillis }
+            if(reports.isEmpty()) {
+                Toast.makeText(this,R.string.sg_history_empty,Toast.LENGTH_SHORT).show()
+            } else {
+                val list=android.widget.ListView(this)
+                val missing=getString(R.string.sg_history_unknown)
+                list.adapter=android.widget.ArrayAdapter(this,android.R.layout.simple_list_item_1,reports.map { e ->
+                    getString(R.string.sg_history_row, e.source, e.magnitude?.toString() ?: missing, e.magnitudeType.orEmpty(), e.place, java.time.Instant.ofEpochMilli(e.utcMillis).toString())
+                })
+                val dialog=androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_history_title).setView(list).setPositiveButton(R.string.sg_dialog_close,null).create()
+                list.setOnItemClickListener { _,_,position,_ -> dialog.dismiss(); map.onEvent?.invoke(reports[position]) }
+                dialog.show()
+            }
         }
         refresh.performClick()
 

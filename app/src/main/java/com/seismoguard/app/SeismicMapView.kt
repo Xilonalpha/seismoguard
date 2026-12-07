@@ -16,6 +16,8 @@ class SeismicMapView @JvmOverloads constructor(context: Context, attrs: Attribut
     private var events = emptyList<CatalogEvent>()
     private var source: String? = null
     private var minMagnitude: Double? = null
+    private var maxDepth: Double? = null
+    fun visibleReports(): List<CatalogEvent> = events.toList()
     private var zoom = 1f
     private var offsetX = 0f
     private var offsetY = 0f
@@ -25,9 +27,9 @@ class SeismicMapView @JvmOverloads constructor(context: Context, attrs: Attribut
         offsetY = offsetY.coerceIn(-((height-2*inset).coerceAtLeast(0f))*(zoom-1)/2, ((height-2*inset).coerceAtLeast(0f))*(zoom-1)/2)
     }
     fun resetViewport() { zoom=1f; offsetX=0f; offsetY=0f; invalidate() }
-    fun filter(sourceName: String?, minimum: Double?): Int {
-        source=sourceName; minMagnitude=minimum
-        events=allEvents.filter { (source == null || it.source == source) && (minMagnitude == null || it.magnitude?.let { m -> m >= minMagnitude!! } == true) }
+    fun filter(sourceName: String?, minimum: Double?, depth: Double? = maxDepth): Int {
+        source=sourceName; minMagnitude=minimum; maxDepth=depth
+        events=allEvents.filter { (source == null || it.source == source) && (minMagnitude == null || it.magnitude?.let { m -> m >= minMagnitude!! } == true) && (maxDepth == null || it.depthKm?.let { d -> d.isFinite() && d <= maxDepth!! } == true) }
         selected=null; invalidate(); return events.size
     }
     private val scaleDetector = android.view.ScaleGestureDetector(context, object: android.view.ScaleGestureDetector.SimpleOnScaleGestureListener() {
