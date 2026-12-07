@@ -249,6 +249,16 @@ class MainActivity : AppCompatActivity() {
                     intent.getStringExtra("error")?.let { tvStatus.text=it; return }
                     tvMetrics.text = listOf(getString(R.string.sg_feedback_13) to "hz", "RMS (m/s²)" to "rms", "STA/LTA" to "ratio", getString(R.string.sg_feedback_14) to "dominant").joinToString("\n") { (label,key) -> "$label: " + if(intent.hasExtra(key)) "%.2f".format(intent.getDoubleExtra(key, Double.NaN)) else getString(R.string.sg_feedback_15) }
                     intent.getFloatArrayExtra("waveform")?.let { waveform.update(it,intent.getLongArrayExtra("waveformNanos") ?: LongArray(0)) }
+                    val raw=intent.getFloatArrayExtra("waveform")
+                    val times=intent.getLongArrayExtra("waveformNanos")
+                    val filtered=findViewById<WaveformView>(R.id.filteredWaveform)
+                    if(raw!=null && times!=null && raw.size==times.size*3){
+                        val rows=List(times.size){i->MotionSample(times[i],raw[3*i],raw[3*i+1],raw[3*i+2])}
+                        val result=FilteredMotion.bandPass(rows,1.0,10.0)
+                        if(result!=null) filtered.update(result.samples.flatMap{listOf(it.x,it.y,it.z)}.toFloatArray(),result.samples.map{it.nanos}.toLongArray())
+                        else filtered.update(FloatArray(0),LongArray(0))
+                    } else filtered.update(FloatArray(0),LongArray(0))
+
                     spectrum.update(intent.getDoubleArrayExtra("psd"),intent.getDoubleExtra("psdBinHz",Double.NaN))
                     welchSpectrum.update(intent.getDoubleArrayExtra("welchPsd"),intent.getDoubleExtra("welchBinHz",Double.NaN),intent.getIntExtra("welchSegments",0))
                     spectralHistory.update(intent.getLongExtra("psdTime",-1L),intent.getDoubleArrayExtra("psd"),intent.getDoubleExtra("psdBinHz",Double.NaN))
