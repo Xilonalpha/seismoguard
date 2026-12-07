@@ -346,6 +346,27 @@ class MainActivity : AppCompatActivity() {
                 dialog.show()
             }
         }
+        findViewById<MaterialButton>(R.id.btnMapStats).setOnClickListener {
+            val reports=map.visibleReports()
+            val stats=CatalogStatistics.compute(reports)
+            val missing=getString(R.string.sg_history_unknown)
+            val body=buildString {
+                appendLine(getString(R.string.sg_stats_total,stats.total))
+                appendLine(getString(R.string.sg_stats_warning))
+                appendLine()
+                stats.sources.forEach { (source,count) -> appendLine("$source: $count") }
+                appendLine()
+                appendLine(getString(R.string.sg_stats_mag,stats.magnitudeCount,stats.total))
+                stats.magnitudeTypes.forEach { (type,range) ->
+                    appendLine(getString(R.string.sg_stats_range,type,range.count,range.min.toString(),range.max.toString()))
+                }
+                appendLine(getString(R.string.sg_stats_depth,stats.depthCount,stats.total,stats.minDepth?.toString() ?: missing,stats.maxDepth?.toString() ?: missing))
+                appendLine()
+                appendLine(getString(R.string.sg_stats_hours))
+                stats.hours.forEach { (hour,count) -> appendLine("$hour: $count") }
+            }
+            androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_stats_title).setMessage(body).setPositiveButton(R.string.sg_dialog_close,null).show()
+        }
         refresh.performClick()
 
         findViewById<MaterialButton>(R.id.btnLanguage).setOnClickListener {
