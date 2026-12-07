@@ -224,6 +224,7 @@ class MainActivity : AppCompatActivity() {
     private var lastLocal: EarthquakeEvent? = null
     private lateinit var waveform: WaveformView
     private lateinit var spectrum: SpectrumView
+    private lateinit var welchSpectrum: SpectrumView
     private lateinit var spectralHistory: SpectralHistoryView
     private lateinit var tvMetrics: TextView
     private lateinit var tvStatus: TextView
@@ -249,6 +250,7 @@ class MainActivity : AppCompatActivity() {
                     tvMetrics.text = listOf(getString(R.string.sg_feedback_13) to "hz", "RMS (m/s²)" to "rms", "STA/LTA" to "ratio", getString(R.string.sg_feedback_14) to "dominant").joinToString("\n") { (label,key) -> "$label: " + if(intent.hasExtra(key)) "%.2f".format(intent.getDoubleExtra(key, Double.NaN)) else getString(R.string.sg_feedback_15) }
                     intent.getFloatArrayExtra("waveform")?.let { waveform.update(it,intent.getLongArrayExtra("waveformNanos") ?: LongArray(0)) }
                     spectrum.update(intent.getDoubleArrayExtra("psd"),intent.getDoubleExtra("psdBinHz",Double.NaN))
+                    welchSpectrum.update(intent.getDoubleArrayExtra("welchPsd"),intent.getDoubleExtra("welchBinHz",Double.NaN),intent.getIntExtra("welchSegments",0))
                     spectralHistory.update(intent.getLongExtra("psdTime",-1L),intent.getDoubleArrayExtra("psd"),intent.getDoubleExtra("psdBinHz",Double.NaN))
                     val accel = intent.getFloatExtra("accel", Float.NaN)
                     val statSec = intent.getIntExtra("stationary", 0)
@@ -401,6 +403,7 @@ class MainActivity : AppCompatActivity() {
 
         waveform = findViewById(R.id.waveform)
         spectrum = findViewById(R.id.spectrum)
+        welchSpectrum = findViewById(R.id.welchSpectrum)
         spectralHistory = findViewById(R.id.spectralHistory)
         findViewById<MaterialButton>(R.id.btnStations).setOnClickListener { stationMenu() }
         findViewById<MaterialButton>(R.id.btnCalibration).setOnClickListener {
@@ -500,7 +503,7 @@ class MainActivity : AppCompatActivity() {
                 startSeismo()
             }
         }
-        btnStop.setOnClickListener { stopSeismo(); spectralHistory.clear() }
+        btnStop.setOnClickListener { stopSeismo(); spectralHistory.clear(); spectrum.update(null,Double.NaN); welchSpectrum.update(null,Double.NaN) }
 
         val filter = IntentFilter().apply {
             addAction(SeismoService.BROADCAST_ACCEL)

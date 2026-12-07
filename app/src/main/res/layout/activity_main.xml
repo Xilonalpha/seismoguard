@@ -40,6 +40,7 @@
         android:text="@string/sg_spectral" android:textSize="12sp" />
 <com.seismoguard.app.WaveformView android:id="@+id/waveform" android:layout_width="match_parent" android:layout_height="200dp" android:layout_marginTop="12dp" />
 <com.seismoguard.app.SpectrumView android:id="@+id/spectrum" android:layout_width="match_parent" android:layout_height="220dp" android:layout_marginTop="12dp" />
+<com.seismoguard.app.SpectrumView android:id="@+id/welchSpectrum" android:layout_width="match_parent" android:layout_height="220dp" android:layout_marginTop="12dp" />
 <com.seismoguard.app.SpectralHistoryView android:id="@+id/spectralHistory" android:layout_width="match_parent" android:layout_height="220dp" android:layout_marginTop="12dp" />
 <TextView
         android:id="@+id/tvLastEvent"

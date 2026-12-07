@@ -129,6 +129,7 @@ class SeismoService : Service(), SensorEventListener {
                     intent.putExtra("hz", m.hz)
                     intent.putExtra("rms", m.rms)
                     m.spectrum?.let { s -> intent.putExtra("psd",s.density.toDoubleArray()); intent.putExtra("psdBinHz",s.binHz) }
+                    m.welch?.let { s -> intent.putExtra("welchPsd",s.density.toDoubleArray()); intent.putExtra("welchBinHz",s.binHz); intent.putExtra("welchSegments",m.welchSegments) }
                     m.ratio?.let { intent.putExtra("ratio", it) }
                     m.dominantHz?.let { intent.putExtra("dominant", it) }
                 }

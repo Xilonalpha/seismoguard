@@ -10,10 +10,14 @@ class SpectrumView(context: Context, attrs: AttributeSet? = null): View(context,
     private val d=resources.displayMetrics.density
     private var power=DoubleArray(0)
     private var bin=0.0
-    fun update(values:DoubleArray?, binHz:Double) {
+    private var segments=0
+    private val isWelch get()=id==R.id.welchSpectrum
+    private fun title()=if(isWelch) context.getString(R.string.sg_welch_title,segments) else context.getString(R.string.sg_psd_title)
+    fun update(values:DoubleArray?, binHz:Double, segmentCount:Int=0) {
+        segments=segmentCount.coerceIn(0,8)
         power=if(values!=null && values.size in 2..4097 && binHz.isFinite() && binHz>0 && (binHz*(values.size-1)).isFinite() && values.all { it.isFinite() && it>=0 }) values.copyOf() else DoubleArray(0)
         bin=binHz
-        contentDescription=if(power.isEmpty()) context.getString(R.string.sg_psd_empty) else context.getString(R.string.sg_psd_range,bin*(power.size-1))
+        contentDescription=title()+". "+if(power.isEmpty()) context.getString(R.string.sg_psd_empty) else context.getString(R.string.sg_psd_range,bin*(power.size-1))
         invalidate()
     }
     override fun onDraw(canvas:Canvas) {
@@ -21,7 +25,7 @@ class SpectrumView(context: Context, attrs: AttributeSet? = null): View(context,
         canvas.drawColor(0xFF102638.toInt())
         paint.textSize=12*d
         paint.color=0xFFA7C0D0.toInt()
-        canvas.drawText(context.getString(R.string.sg_psd_title),8*d,18*d,paint)
+        canvas.drawText(title(),8*d,18*d,paint)
         if(power.isEmpty()) {
             canvas.drawText(context.getString(R.string.sg_psd_empty),8*d,height/2f,paint)
             return
