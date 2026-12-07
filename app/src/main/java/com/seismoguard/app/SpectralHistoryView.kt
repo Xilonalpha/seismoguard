@@ -31,8 +31,9 @@ class SpectralHistoryView(context:Context,attrs:AttributeSet?=null):View(context
         val valid=frames.filter { it.p!=null }
         if(valid.isEmpty()){canvas.drawText(context.getString(R.string.sg_psd_empty),8*d,height/2f,paint);return}
         val maxHz=valid.maxOf { it.df*(it.p!!.size-1) }
-        val peak=valid.maxOf { it.p!!.maxOrNull() ?: 0.0 }
-        val l=12*d;val r=width-12*d;val top=40*d;val bottom=height-25*d
+        // Fixed reference: 1 (m/s²)²/Hz, independent of the visible history.
+        val reference=1.0
+        val l=12*d;val r=width-12*d;val top=56*d;val bottom=height-25*d
         if(r<=l || bottom<=top)return
         val end=frames.last.t
         fun x(t:Long)=r-(r-l)*((end-t)/60e9).toFloat()
@@ -41,7 +42,7 @@ class SpectralHistoryView(context:Context,attrs:AttributeSet?=null):View(context
             val p=f.p ?: continue
             val left=x(f.t-1_000_000_000L);val right=x(f.t)
             for(k in p.indices){
-                val level=if(peak>0 && p[k]>0) ((10*log10(p[k]/peak)+60)/60).coerceIn(0.0,1.0) else 0.0
+                val level=if(p[k]>0) ((10*log10(p[k]/reference)+100)/120).coerceIn(0.0,1.0) else 0.0
                 paint.color=Color.rgb((255*level).toInt(),(190*level).toInt(),(50+150*level).toInt())
                 val y1=bottom-(bottom-top)*((k-.5)*f.df/maxHz).toFloat()
                 val y2=bottom-(bottom-top)*((k+.5)*f.df/maxHz).toFloat()
@@ -50,7 +51,8 @@ class SpectralHistoryView(context:Context,attrs:AttributeSet?=null):View(context
         }
         canvas.restore()
         paint.color=0xFFA7C0D0.toInt()
-        canvas.drawText("%.1f Hz | −60…0 dB rel.".format(maxHz),l,34*d,paint)
+        canvas.drawText("%.1f Hz | −100…20 dB".format(maxHz),l,34*d,paint)
+        canvas.drawText("1 (m/s²)²/Hz = 0 dB",l,48*d,paint)
         canvas.drawText("−60 s",l,bottom+16*d,paint)
         paint.textAlign=Paint.Align.RIGHT;canvas.drawText("0 s",r,bottom+16*d,paint);paint.textAlign=Paint.Align.LEFT
     }
