@@ -56,7 +56,7 @@ class SeismicMapView @JvmOverloads constructor(context: Context, attrs: Attribut
             return true
         }
         override fun onSingleTapUp(e: MotionEvent): Boolean {
-            if(multiTouch) return false
+            if(multiTouch || e.x !in inset..(width-inset) || e.y !in inset..(height-inset)) return false
             selected=events.minByOrNull { hypot((x(it.longitude!!)-e.x).toDouble(),(y(it.latitude!!)-e.y).toDouble()) }?.takeIf { hypot((x(it.longitude!!)-e.x).toDouble(),(y(it.latitude!!)-e.y).toDouble()) <= 24*resources.displayMetrics.density }
             invalidate(); performClick(); return true
         }
@@ -86,19 +86,27 @@ class SeismicMapView @JvmOverloads constructor(context: Context, attrs: Attribut
         paint.color = Color.rgb(53,78,94)
         paint.strokeWidth = resources.displayMetrics.density
         paint.textSize = 10f * resources.displayMetrics.scaledDensity
-        for(lon in -180..180 step 60) {
+        val lonStep = when { zoom >= 12f -> 5; zoom >= 6f -> 10; zoom >= 3f -> 30; else -> 60 }
+        val latStep = when { zoom >= 12f -> 5; zoom >= 6f -> 10; zoom >= 3f -> 15; else -> 30 }
+        for(lon in -180..180 step lonStep) {
             val px=x(lon.toDouble())
             canvas.drawLine(px,inset,px,height-inset,paint)
             if(lon != 180) canvas.drawText(lon.toString()+"°",px+2,height-inset-2,paint)
         }
-        for(lat in -90..90 step 30) {
+        for(lat in -90..90 step latStep) {
             val py=y(lat.toDouble())
             canvas.drawLine(inset,py,width-inset,py,paint)
             canvas.drawText(lat.toString()+"°",inset+2f,py-2,paint)
         }
         for(e in events.asReversed()) {
+            val px=x(e.longitude!!); val py=y(e.latitude!!)
+            if(px !in inset..(width-inset) || py !in inset..(height-inset)) continue
+            val mag=e.magnitude?.takeIf { it.isFinite() }
+            val radius=(if(mag==null) 3f else (3.0+mag.coerceIn(0.0,9.0)*0.65).toFloat())*resources.displayMetrics.density
             paint.color = if(e == selected) Color.WHITE else Color.rgb(0,217,237)
-            canvas.drawCircle(x(e.longitude!!),y(e.latitude!!),3f*resources.displayMetrics.density,paint)
+            paint.style=if(mag==null) Paint.Style.STROKE else Paint.Style.FILL
+            canvas.drawCircle(px,py,radius,paint)
+            paint.style=Paint.Style.FILL
         }
         canvas.restore()
     }
