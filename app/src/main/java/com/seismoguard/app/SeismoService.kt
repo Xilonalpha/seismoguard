@@ -124,6 +124,7 @@ class SeismoService : Service(), SensorEventListener {
                 val uiSamples=waveform.snapshot().takeLast(250)
                 intent.putExtra("waveform",uiSamples.flatMap { listOf(it.x,it.y,it.z) }.toFloatArray())
                 intent.putExtra("waveformNanos",uiSamples.map { it.nanos }.toLongArray())
+                intent.putExtra("psdTime",event.timestamp)
                 detector.analysis.metrics()?.let { m ->
                     intent.putExtra("hz", m.hz)
                     intent.putExtra("rms", m.rms)
