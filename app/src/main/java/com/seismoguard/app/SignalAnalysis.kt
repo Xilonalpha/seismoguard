@@ -6,7 +6,7 @@ import java.util.ArrayDeque
 /** Timestamp-aware, experimental signal metrics; no seismic phase inference. */
 class SignalAnalysis {
     data class Sample(val t: Long, val x: Double, val y: Double, val z: Double)
-    data class Metrics(val hz: Double, val ratio: Double?, val dominantHz: Double?, val rms: Double, val spectrum: Spectrum? = null, val welch: Spectrum? = null, val welchSegments: Int = 0)
+    data class Metrics(val hz: Double, val ratio: Double?, val dominantHz: Double?, val rms: Double, val spectrum: Spectrum? = null, val welch: Spectrum? = null, val welchSegments: Int = 0, val noiseRms: Double? = null, val energyContrastDb: Double? = null)
     /** One-sided summed XYZ acceleration periodogram, (m/s²)²/Hz. */
     data class Spectrum(val binHz: Double, val density: List<Double>)
     private val samples = ArrayDeque<Sample>()
@@ -75,7 +75,10 @@ class SignalAnalysis {
             count++
         }
         val welch=if(count>=2 && sum.all { it.isFinite() }) Spectrum(spectralHz/n,sum.map { it/count }) else null
-        return Metrics(hz,ratio,dominant,sqrt(sta),spectrum,welch,count)
+        val noiseRms=if(duration>=11 && lta.isFinite() && lta>=0) sqrt(lta) else null
+        // Recent-to-baseline energy contrast, not an independently measured SNR.
+        val contrast=if(noiseRms!=null && lta>0 && sta>0 && sta.isFinite()) 10*(log10(sta)-log10(lta)) else null
+        return Metrics(hz,ratio,dominant,sqrt(sta),spectrum,welch,count,noiseRms,contrast)
     }
     private fun fft(r:DoubleArray,i:DoubleArray){
         val n=r.size; var j=0
