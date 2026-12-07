@@ -6,7 +6,9 @@ import java.util.ArrayDeque
 /** Timestamp-aware, experimental signal metrics; no seismic phase inference. */
 class SignalAnalysis {
     data class Sample(val t: Long, val x: Double, val y: Double, val z: Double)
-    data class Metrics(val hz: Double, val ratio: Double?, val dominantHz: Double?, val rms: Double)
+    data class Metrics(val hz: Double, val ratio: Double?, val dominantHz: Double?, val rms: Double, val spectrum: Spectrum? = null)
+    /** One-sided summed XYZ acceleration periodogram, (m/s²)²/Hz. */
+    data class Spectrum(val binHz: Double, val density: List<Double>)
     private val samples = ArrayDeque<Sample>()
     fun reset() = samples.clear()
     fun add(t: Long, x: Double, y: Double, z: Double) {
@@ -34,8 +36,9 @@ class SignalAnalysis {
         val step=median
         val start=end-(n-1)*step
         var dominant: Double?=null
+        var spectrum: Spectrum?=null
         if(start>=a.first().t && spectralHz>=10 && a.zipWithNext().filter { (_,v)->v.t>=start }.all { (u,v)->v.t-u.t in (0.5*step)..(1.5*step) }) {
-            val power=DoubleArray(n/2); var j=0
+            val power=DoubleArray(n/2+1); var j=0
             val axes=Array(3){DoubleArray(n)}
             for(i in 0 until n){
                 val t=start+i*step
@@ -43,14 +46,19 @@ class SignalAnalysis {
                 val u=a[j]; val v=a[j+1]; val f=((t-u.t)/(v.t-u.t)).coerceIn(0.0,1.0)
                 axes[0][i]=u.x+f*(v.x-u.x); axes[1][i]=u.y+f*(v.y-u.y); axes[2][i]=u.z+f*(v.z-u.z)
             }
+            val window=DoubleArray(n){i->.5-.5*cos(2*PI*i/(n-1))}
+            val normalization=spectralHz*window.sumOf { it*it }
             for(axis in axes){
-                val mean=axis.average(); val re=DoubleArray(n){i->(axis[i]-mean)*(.5-.5*cos(2*PI*i/(n-1)))}; val im=DoubleArray(n)
-                fft(re,im); for(k in 1 until n/2) power[k]+=re[k]*re[k]+im[k]*im[k]
+                val mean=axis.average(); val re=DoubleArray(n){i->(axis[i]-mean)*window[i]}; val im=DoubleArray(n)
+                fft(re,im); for(k in 0..n/2) power[k]+=(re[k]*re[k]+im[k]*im[k])*(if(k==0 || k==n/2) 1.0 else 2.0)/normalization
             }
             val k=(1 until n/2).maxByOrNull { power[it] }!!
-            if(power[k]>1e-10) dominant=k*spectralHz/n
+            if(power.all { it.isFinite() }) {
+                spectrum=Spectrum(spectralHz/n,power.toList())
+                if(power[k]*normalization/2>1e-10) dominant=k*spectralHz/n
+            }
         }
-        return Metrics(hz,ratio,dominant,sqrt(sta))
+        return Metrics(hz,ratio,dominant,sqrt(sta),spectrum)
     }
     private fun fft(r:DoubleArray,i:DoubleArray){
         val n=r.size; var j=0
