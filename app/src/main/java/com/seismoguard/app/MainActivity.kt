@@ -263,6 +263,10 @@ class MainActivity : AppCompatActivity() {
 
                     spectrum.update(intent.getDoubleArrayExtra("psd"),intent.getDoubleExtra("psdBinHz",Double.NaN))
                     welchSpectrum.update(intent.getDoubleArrayExtra("welchPsd"),intent.getDoubleExtra("welchBinHz",Double.NaN),intent.getIntExtra("welchSegments",0))
+                    val baseline=intent.getDoubleExtra("baselineRms",Double.NaN)
+                    val contrast=intent.getDoubleExtra("energyContrastDb",Double.NaN)
+                    findViewById<android.widget.TextView>(R.id.energyMetrics).text=getString(R.string.sg_energy_baseline,if(baseline.isFinite()) "%.4f".format(baseline) else "—")+"\n"+getString(R.string.sg_energy_contrast,if(contrast.isFinite()) "%.2f".format(contrast) else "—")
+
                     spectralHistory.update(intent.getLongExtra("psdTime",-1L),intent.getDoubleArrayExtra("psd"),intent.getDoubleExtra("psdBinHz",Double.NaN))
                     val accel = intent.getFloatExtra("accel", Float.NaN)
                     val statSec = intent.getIntExtra("stationary", 0)

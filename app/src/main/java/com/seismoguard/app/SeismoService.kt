@@ -132,6 +132,8 @@ class SeismoService : Service(), SensorEventListener {
                     m.welch?.let { s -> intent.putExtra("welchPsd",s.density.toDoubleArray()); intent.putExtra("welchBinHz",s.binHz); intent.putExtra("welchSegments",m.welchSegments) }
                     m.ratio?.let { intent.putExtra("ratio", it) }
                     m.dominantHz?.let { intent.putExtra("dominant", it) }
+                    m.noiseRms?.let { intent.putExtra("baselineRms",it) }
+                    m.energyContrastDb?.let { intent.putExtra("energyContrastDb",it) }
                 }
                 intent.putExtra("stationary", detector.getStationarySec())
                 intent.putExtra("isStationary", detector.isStationary())
