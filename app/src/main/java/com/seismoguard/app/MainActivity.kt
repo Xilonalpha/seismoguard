@@ -245,7 +245,7 @@ class MainActivity : AppCompatActivity() {
                     intent.getStringExtra("neural")?.let { tvStatus.text=it; return }
                     intent.getStringExtra("error")?.let { tvStatus.text=it; return }
                     tvMetrics.text = listOf(getString(R.string.sg_feedback_13) to "hz", "RMS (m/s²)" to "rms", "STA/LTA" to "ratio", getString(R.string.sg_feedback_14) to "dominant").joinToString("\n") { (label,key) -> "$label: " + if(intent.hasExtra(key)) "%.2f".format(intent.getDoubleExtra(key, Double.NaN)) else getString(R.string.sg_feedback_15) }
-                    intent.getFloatArrayExtra("waveform")?.let { waveform.update(it) }
+                    intent.getFloatArrayExtra("waveform")?.let { waveform.update(it,intent.getLongArrayExtra("waveformNanos") ?: LongArray(0)) }
                     val accel = intent.getFloatExtra("accel", Float.NaN)
                     val statSec = intent.getIntExtra("stationary", 0)
                     val isStat = intent.getBooleanExtra("isStationary", false)

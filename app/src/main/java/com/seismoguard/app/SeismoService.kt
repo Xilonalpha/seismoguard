@@ -121,7 +121,9 @@ class SeismoService : Service(), SensorEventListener {
                 lastUi=event.timestamp
                 val intent = Intent(BROADCAST_ACCEL)
                 intent.putExtra("accel", linear)
-                intent.putExtra("waveform", waveform.snapshot().takeLast(250).flatMap { listOf(it.x,it.y,it.z) }.toFloatArray())
+                val uiSamples=waveform.snapshot().takeLast(250)
+                intent.putExtra("waveform",uiSamples.flatMap { listOf(it.x,it.y,it.z) }.toFloatArray())
+                intent.putExtra("waveformNanos",uiSamples.map { it.nanos }.toLongArray())
                 detector.analysis.metrics()?.let { m ->
                     intent.putExtra("hz", m.hz)
                     intent.putExtra("rms", m.rms)
