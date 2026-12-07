@@ -1,0 +1,2 @@
+# Experimental waveform inverse
+Radix-2 FFT/IFFT, mean removal, cosine edge taper, zero padding, four-corner cosine spectral taper, Tikhonov inverse, Hermitian symmetry. Input must be a contiguous single-channel raw counts record with matching response. No linear detrend, decimation phase compensation, edge reliability certification or independent ObsPy validation yet. Output is experimental band-limited data, not a certified physical measurement. Tests are analytical fixtures.
