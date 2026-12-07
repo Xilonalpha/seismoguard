@@ -1,0 +1,2 @@
+# Band mean-square acceleration
+Sum one-sided Welch PSD bins multiplied by bin spacing. Bands are half-open, except the Nyquist endpoint is included in the final band. No interpolation or extrapolation. Empty bands and bands outside Nyquist are unavailable. Units (m/s²)², not joules. Resolution is limited by the FFT segment length. Reference: https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.welch.html
