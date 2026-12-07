@@ -1,0 +1,2 @@
+# Band-limited physical PSD
+Divide raw counts-squared per Hz by squared instrument amplitude. Reject out-of-band and weak-response bins as missing, not zero. Caller must supply a raw instrument PSD (not phone accelerometer PSD), matched metadata, explicit band and relative response threshold. No phase correction or time-domain reconstruction. Tests use analytical fixtures. Not independently validated.
