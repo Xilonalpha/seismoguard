@@ -1,0 +1,2 @@
+# Digital response foundations
+Evaluate explicit numerator and denominator coefficients in ascending powers of z^-1 using Horner evaluation. FIR symmetry expansion supports NONE, EVEN and ODD. No automatic gain normalization, StationXML digital stage parsing, decimation delay correction or full response cascade yet. Reference for subsequent verification: https://docs.fdsn.org/projects/stationxml/en/latest/response.html . Tests are mathematical fixtures, not observations.
