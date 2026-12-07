@@ -1,0 +1,2 @@
+# miniSEED 3 subset
+Reference: https://docs.fdsn.org/projects/miniseed3/en/latest/definition.html . Fixed 40-byte little-endian header, variable record length, CRC-32C with zeroed checksum field, UTC and sample rate/period. Numeric encodings 1, 3, 4, 5 only. Reject compressed Steim, leap seconds, header-only records, malformed lengths and nonfinite samples. Extra JSON headers are skipped, not validated. No conversion to physical units or waveform continuity claim. Synthetic fixtures are test-only.
