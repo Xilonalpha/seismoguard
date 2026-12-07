@@ -36,7 +36,15 @@ object DigitalFilter {
     /** Offline forward/backward cascade; endpoint transients remain. */
     fun zeroPhaseBandPass(input:DoubleArray,hz:Double,low:Double,high:Double):DoubleArray {
         require(input.size>=64)
-        val first=bandPass(input,hz,low,high)
-        return bandPass(first.reversedArray(),hz,low,high).reversedArray()
+        val pad=15 // two second-order sections, odd reflection
+        val extended=DoubleArray(input.size+2*pad){i ->
+            when {
+                i<pad -> 2*input.first()-input[pad-i]
+                i>=pad+input.size -> 2*input.last()-input[input.lastIndex-(i-pad-input.size+1)]
+                else -> input[i-pad]
+            }
+        }
+        val first=bandPass(extended,hz,low,high)
+        return bandPass(first.reversedArray(),hz,low,high).reversedArray().copyOfRange(pad,pad+input.size)
     }
 }
