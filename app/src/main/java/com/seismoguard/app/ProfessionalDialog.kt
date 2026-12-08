@@ -113,6 +113,13 @@ object ProfessionalDialog {
         automatic.setOnCheckedChangeListener{_,checked->band.isEnabled=!checked}
         val floor=field("λ / max |H|")
         floor.setText("0.001")
+        fun calibrationControls(){
+            val visible=if(calibrated.isChecked || compare.isChecked)android.view.View.VISIBLE else android.view.View.GONE
+            automatic.visibility=visible;band.visibility=visible;floor.visibility=visible
+        }
+        calibrated.setOnCheckedChangeListener{_,_->calibrationControls()}
+        compare.setOnCheckedChangeListener{_,checked->if(checked)calibrated.isChecked=true;calibrationControls()}
+        calibrationControls()
         val dialog=AlertDialog.Builder(a).setTitle(R.string.sg_prof_title).setView(ScrollView(a).apply{addView(panel)}).setNegativeButton(R.string.sg_dialog_cancel,null).setPositiveButton(R.string.sg_prof_fetch,null).create()
         dialog.setOnShowListener{
             val button=dialog.getButton(AlertDialog.BUTTON_POSITIVE)

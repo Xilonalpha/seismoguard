@@ -297,6 +297,13 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         Thread { runCatching { StationOutbox.recover(applicationContext) } }.start()
         setContentView(R.layout.activity_main)
+        val root=findViewById<android.view.View>(R.id.dashboardRoot)
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root){v,insets->
+            val bars=insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars() or androidx.core.view.WindowInsetsCompat.Type.displayCutout())
+            v.setPadding(bars.left,bars.top,bars.right,bars.bottom)
+            insets
+        }
+        androidx.core.view.ViewCompat.requestApplyInsets(root)
         val nav = findViewById<com.google.android.material.bottomnavigation.BottomNavigationView>(R.id.bottomNav)
         val pages = mapOf(R.id.navMonitor to R.id.pageMonitor, R.id.navCatalog to R.id.pageCatalog, R.id.navStations to R.id.pageStations, R.id.navSettings to R.id.pageSettings)
         nav.setOnItemSelectedListener { item ->
