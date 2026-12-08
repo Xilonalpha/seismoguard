@@ -59,7 +59,10 @@ object ProfessionalDialog {
             }.start()
         }
         val calibrated=CheckBox(a).apply{text=a.getString(R.string.sg_cal_experimental);panel.addView(this)}
+        val automatic=CheckBox(a).apply{text=a.getString(R.string.sg_cal_auto);isChecked=true;panel.addView(this)}
         val band=field("Hz: f1, f2, f3, f4")
+        band.isEnabled=false
+        automatic.setOnCheckedChangeListener{_,checked->band.isEnabled=!checked}
         val floor=field("λ / max |H|")
         floor.setText("0.001")
         val dialog=AlertDialog.Builder(a).setTitle(R.string.sg_prof_title).setView(ScrollView(a).apply{addView(panel)}).setNegativeButton(R.string.sg_dialog_cancel,null).setPositiveButton(R.string.sg_prof_fetch,null).create()
@@ -70,12 +73,13 @@ object ProfessionalDialog {
                 val provider=sources[source.selectedItemPosition]
                 val useCalibration=calibrated.isChecked
                 val bandText=band.text.toString()
+                val autoBand=automatic.isChecked
                 val floorText=floor.text.toString()
                 if(useCalibration && provider!=FdsnDataSelect.Source.INGV){Toast.makeText(a,R.string.sg_cal_ingv,Toast.LENGTH_LONG).show();return@setOnClickListener}
                 button.isEnabled=false
                 if(useCalibration){
                     Thread{
-                        val result=runCatching{ProfessionalCalibration.fetchIngv(args[0],args[1],args[2],args[3],Instant.parse(args[4]),Instant.parse(args[5]),bandText.split(",").map{it.trim().toDouble()},floorText.toDouble())}
+                        val result=runCatching{ProfessionalCalibration.fetchIngv(args[0],args[1],args[2],args[3],Instant.parse(args[4]),Instant.parse(args[5]),if(autoBand)null else bandText.split(",").map{it.trim().toDouble()},floorText.toDouble())}
                         a.runOnUiThread{
                             if(a.isFinishing || a.isDestroyed || !dialog.isShowing)return@runOnUiThread
                             button.isEnabled=true
