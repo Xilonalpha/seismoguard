@@ -45,5 +45,8 @@ class TrustedStations(context:Context):SQLiteOpenHelper(context.applicationConte
    db.setTransactionSuccessful();return pick
   } finally {db.endTransaction()}
  }
+ fun researchKey(id:String):java.security.PublicKey? = readableDatabase.query("peers",arrayOf("public_key"),"id=? AND active=1",arrayOf(id),null,null,null).use { c ->
+  if(c.moveToFirst()) runCatching { StationWire.publicKey(c.getString(0)) }.getOrNull() else null
+ }
  fun recent(now:Long):List<StationExchange.Pick> = readableDatabase.query("picks",arrayOf("csv"),"issued BETWEEN ? AND ?",arrayOf((now-86400000L).toString(),now.toString()),null,null,"issued DESC","100").use{c->buildList{while(c.moveToNext())add(StationExchange.parse(c.getString(0)).single())}}
 }
