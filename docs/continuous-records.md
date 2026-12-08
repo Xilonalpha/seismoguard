@@ -1,0 +1,2 @@
+# Continuous record assembly
+Calibration merges consecutive records only within the same source, unique metadata epoch, identical rate, flags, encoding and publication. Timing tolerance is at most 1 microsecond and 1% of sample period. Gaps and overlaps split groups, no interpolation or deduplication. Maximum 131072 samples per group is inherited from the inverse engine. Assembled records are derived containers, not original MiniSEED byte records. Independent real-data validation remains pending.

@@ -12,7 +12,6 @@ object ProfessionalCalibration {
         if(raw.isEmpty())return emptyList()
         val xml=requireNotNull(FdsnStationClient.fetchStationXml(FdsnStationClient.Source.INGV,net,sta,start,end,loc.ifEmpty{"--"},cha)){"Response unavailable"}
         val metadata=StationXml.parse(xml)
-        // Each record is processed independently; no invented samples across gaps.
-        return raw.map{reconstruct(it.record,metadata,band,relativeFloor)}
+        return ContinuousRecords.assemble(raw.map{it.record},metadata).map{reconstruct(it,metadata,band,relativeFloor)}
     }
 }
