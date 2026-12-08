@@ -17,6 +17,13 @@ def serve():
         raise ValueError("Configure a strong ASCII relay token")
     db = sqlite3.connect(os.environ.get("SEISMOGUARD_RELAY_DB", "relay.sqlite3"))
     db.execute("CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY AUTOINCREMENT, digest TEXT UNIQUE, received INTEGER, payload BLOB)")
+    schema = db.execute("SELECT sql FROM sqlite_master WHERE name='messages'").fetchone()[0]
+    if "AUTOINCREMENT" not in schema.upper():
+        with db:
+            db.execute("ALTER TABLE messages RENAME TO messages_legacy")
+            db.execute("CREATE TABLE messages (id INTEGER PRIMARY KEY AUTOINCREMENT, digest TEXT UNIQUE, received INTEGER, payload BLOB)")
+            db.execute("INSERT INTO messages SELECT id,digest,received,payload FROM messages_legacy")
+            db.execute("DROP TABLE messages_legacy")
     db.commit()
 
     class Handler(BaseHTTPRequestHandler):
