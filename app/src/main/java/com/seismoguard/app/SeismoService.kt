@@ -30,6 +30,38 @@ class SeismoService : Service(), SensorEventListener {
     private lateinit var baroFilter: BarometerFilter
     private lateinit var locationSync: LocationTimeSync
     private var running = false
+    private var researchMonitor:ResearchMonitor? = null
+    private var researchConfig:ResearchServiceConfig? = null
+    private var researchTrust:TrustedStations? = null
+    private fun startResearch(intent:Intent?) {
+        val cfg=ResearchServiceConfig.read(intent) ?: return
+        runCatching {
+            val trust=TrustedStations(this)
+            researchTrust=trust
+            val detector=RegionalOnset(cfg.bounds,15000,4,cfg.model.pKmS, cfg.model.onsetSigmaSeconds)
+            val pipeline=RegionalResearchPipeline(detector,cfg.model,60000)
+            val session=ResearchRelaySession(ResearchRelayClient(cfg.endpoint,cfg.token),trust,pipeline)
+            researchMonitor=ResearchMonitor(session,cfg.latitude,cfg.longitude,{ result ->
+                LocalBroadcastManager.getInstance(this).sendBroadcast(Intent("research_regional_result")
+                    .putExtra("station_count",result.candidate.stations.size)
+                    .putExtra("experimental",true)
+                    .putExtra("remaining_seconds",result.estimate?.remainingSeconds ?: Double.NaN))
+            },{ android.util.Log.w("SeismoResearch","Research exchange failed") })
+            researchConfig=cfg
+        }.onFailure { researchTrust?.close();researchTrust=null }
+    }
+    private fun offerResearch(nanos:Long,ratio:Double) {
+        val cfg=researchConfig ?: return
+        if(System.currentTimeMillis()>=cfg.calibrationExpiresUtcMs)return
+        val estimate=locationSync.gnssTiming()?.estimate(nanos) ?: return
+        val loc=locationSync.getCurrentLocation() ?: return
+        if(loc.accuracy>50f)return
+        runCatching {
+            researchMonitor?.offer(SignedResearchOnset.Observation(
+                CollectiveGeometry.Station(StationIdentity.id(),loc.latitude,loc.longitude,
+                    estimate.utcMs.toLong(),cfg.clockUncertaintyMs),ratio))
+        }
+    }
     private var comparisonCapture: ComparisonCapture? = null
     private var comparisonStartNs = 0L
     private var comparisonOrientation = CaptureOrientation()
@@ -102,6 +134,7 @@ class SeismoService : Service(), SensorEventListener {
             stopForeground(STOP_FOREGROUND_REMOVE); stopSelf(); return START_NOT_STICKY
         }
         running = true
+        startResearch(intent)
         listOf(Sensor.TYPE_ROTATION_VECTOR, Sensor.TYPE_GYROSCOPE, Sensor.TYPE_GRAVITY).forEach { type ->
             sensorManager.getDefaultSensor(type)?.let { sensorManager.registerListener(this, it, 10000, 0) }
         }
@@ -148,6 +181,7 @@ class SeismoService : Service(), SensorEventListener {
                 streamingOnset.accept(sample)?.let { pick ->
                     val liveWindow = (waveform.snapshot().takeLast(2000) + sample).filter { it.nanos <= pick.nanos && pick.nanos-it.nanos <= 500_000_000L }
                     val evidence = LiveOnsetEvidence.assess(pick, liveWindow)
+                    if(evidence!=null && detector.isStationary()) offerResearch(pick.nanos,pick.ratio)
                     val gyroWindow = liveGyro.filter { it.nanos >= (liveWindow.firstOrNull()?.nanos ?: pick.nanos) && it.nanos <= pick.nanos }
                     val motion = MotionDiagnostics.assess(liveWindow, gyroWindow)
                     android.util.Log.i("SeismoGuardOnset", "MOTION_CONTEXT gyro_count=${gyroWindow.size} gyro_rms=${motion?.gyroRms} gyro_peak=${motion?.gyroPeak}")
@@ -349,6 +383,9 @@ class SeismoService : Service(), SensorEventListener {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
+        researchMonitor?.close(); researchMonitor=null
+        researchConfig=null
+        researchTrust?.close();researchTrust=null
         running = false
         streamingOnset.reset()
         liveGyro.clear()
