@@ -57,7 +57,7 @@ class SeismicMapView @JvmOverloads constructor(context: Context, attrs: Attribut
         }
         override fun onSingleTapUp(e: MotionEvent): Boolean {
             if(multiTouch || e.x !in inset..(width-inset) || e.y !in inset..(height-inset)) return false
-            selected=events.minByOrNull { hypot((x(it.longitude!!)-e.x).toDouble(),(y(it.latitude!!)-e.y).toDouble()) }?.takeIf { hypot((x(it.longitude!!)-e.x).toDouble(),(y(it.latitude!!)-e.y).toDouble()) <= 24*resources.displayMetrics.density }
+            selected=events.asSequence().filter { x(it.longitude!!) in inset..(width-inset) && y(it.latitude!!) in inset..(height-inset) }.minByOrNull { hypot((x(it.longitude!!)-e.x).toDouble(),(y(it.latitude!!)-e.y).toDouble()) }?.takeIf { hypot((x(it.longitude!!)-e.x).toDouble(),(y(it.latitude!!)-e.y).toDouble()) <= 24*resources.displayMetrics.density }
             invalidate(); performClick(); return true
         }
     })
@@ -90,11 +90,13 @@ class SeismicMapView @JvmOverloads constructor(context: Context, attrs: Attribut
         val latStep = when { zoom >= 12f -> 5; zoom >= 6f -> 10; zoom >= 3f -> 15; else -> 30 }
         for(lon in -180..180 step lonStep) {
             val px=x(lon.toDouble())
+            if(px !in inset..(width-inset)) continue
             canvas.drawLine(px,inset,px,height-inset,paint)
             if(lon != 180) canvas.drawText(lon.toString()+"°",px+2,height-inset-2,paint)
         }
         for(lat in -90..90 step latStep) {
             val py=y(lat.toDouble())
+            if(py !in inset..(height-inset)) continue
             canvas.drawLine(inset,py,width-inset,py,paint)
             canvas.drawText(lat.toString()+"°",inset+2f,py-2,paint)
         }
@@ -107,6 +109,14 @@ class SeismicMapView @JvmOverloads constructor(context: Context, attrs: Attribut
             paint.style=if(mag==null) Paint.Style.STROKE else Paint.Style.FILL
             canvas.drawCircle(px,py,radius,paint)
             paint.style=Paint.Style.FILL
+        }
+        selected?.let { e ->
+            val px=x(e.longitude!!); val py=y(e.latitude!!)
+            if(px in inset..(width-inset) && py in inset..(height-inset)) {
+                paint.color=Color.WHITE; paint.style=Paint.Style.STROKE; paint.strokeWidth=2*resources.displayMetrics.density
+                canvas.drawCircle(px,py,12*resources.displayMetrics.density,paint)
+                paint.style=Paint.Style.FILL
+            }
         }
         canvas.restore()
     }
