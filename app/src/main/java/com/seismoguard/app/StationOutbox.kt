@@ -44,6 +44,7 @@ object StationOutbox {
         WorkManager.getInstance(c).enqueueUniqueWork("station-$id",ExistingWorkPolicy.KEEP,work)
     }
     fun recover(c:Context){dir(c).listFiles()?.filter{runCatching{UUID.fromString(it.name).toString()==it.name}.getOrDefault(false)}?.forEach{schedule(c,it.name)}}
+    fun exists(c:Context,id:String)=file(c,id).exists()
     fun pending(c:Context)=dir(c).listFiles()?.count{runCatching{UUID.fromString(it.name).toString()==it.name}.getOrDefault(false)}?:0
     fun read(c:Context,id:String):Message? {
         val f=file(c,id);if(!f.exists())return null
@@ -53,6 +54,19 @@ object StationOutbox {
         try{return DataInputStream(plain.inputStream()).use{val h=it.readUTF();val s=it.readUTF();val n=it.readInt();require(n in 1..StationWire.MAX_BYTES-16);val b=ByteArray(n);it.readFully(b);require(it.read()==-1);Message(h,s,b)}}finally{plain.fill(0)}
     }
     fun remove(c:Context,id:String){android.util.AtomicFile(file(c,id)).delete()}
+    fun cancelStation(c:Context,stationId:String) {
+        val target=DynamicDestination.encode(stationId)
+        dir(c).listFiles()?.forEach { entry ->
+            val id=entry.name
+            if(runCatching{UUID.fromString(id).toString()==id}.getOrDefault(false)) {
+                val message=runCatching{read(c,id)}.getOrNull()
+                if(message?.host==target) {
+                    remove(c,id)
+                    WorkManager.getInstance(c).cancelUniqueWork("station-$id")
+                }
+            }
+        }
+    }
     fun cancelAll(c:Context){WorkManager.getInstance(c).cancelAllWorkByTag(TAG);dir(c).listFiles()?.forEach{it.delete()}}
 }
 class StationDeliveryWorker(c:Context,p:WorkerParameters):Worker(c,p){
@@ -61,7 +75,9 @@ class StationDeliveryWorker(c:Context,p:WorkerParameters):Worker(c,p){
         if(isStopped)return Result.retry()
         val message=try{StationOutbox.read(applicationContext,id)}catch(e:Exception){return Result.failure()}?:return Result.success()
         val decision=try{OutboxPolicy.attempt(StationWire.decode(message.bytes).issuedMs,System.currentTimeMillis()){
-            LanTransport.send(DynamicResolver.resolve(applicationContext,message.host){isStopped},message.secret,message.bytes)
+            val host=DynamicResolver.resolve(applicationContext,message.host){isStopped || !StationOutbox.exists(applicationContext,id)}
+            if(isStopped || !StationOutbox.exists(applicationContext,id)) throw IOException("Delivery cancelled")
+            LanTransport.send(host,message.secret,message.bytes)
         }}catch(e:Exception){return Result.failure()}
         if(decision==OutboxPolicy.Decision.RETRY)return Result.retry()
         StationOutbox.remove(applicationContext,id)
