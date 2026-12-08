@@ -332,6 +332,51 @@ class MainActivity : AppCompatActivity() {
         }.start()
     }
 
+    private var researchExtras:android.os.Bundle?=null
+    private fun configureResearch() {
+        val fields=linkedMapOf<String,android.widget.EditText>()
+        val panel=android.widget.LinearLayout(this).apply { orientation=android.widget.LinearLayout.VERTICAL;setPadding(16.dp(),8.dp(),16.dp(),8.dp()) }
+        val labels=linkedMapOf("endpoint" to "HTTPS endpoint", "token" to "Access token",
+            "lat" to "Target latitude","lon" to "Target longitude","clock_uncertainty_ms" to "Calibrated UTC uncertainty (ms)",
+            "calibration_expires" to "Calibration expiry (UTC epoch ms)",
+            "south" to "Region south","north" to "Region north","west" to "Region west","east" to "Region east",
+            "p_speed" to "P model speed (km/s)","s_speed" to "S model speed (km/s)","depth" to "Model depth (km)",
+            "radius" to "Search radius (km)","step" to "Grid step (km)","rms" to "Maximum RMS (s)","onset_sigma" to "Onset uncertainty (s)")
+        panel.addView(TextView(this).apply { text="Experimental research only. Shares signed location and timing observations with the configured server. Use independently calibrated timing and a documented regional model. Not a public warning system." })
+        labels.forEach { (key,label) ->
+            val field=android.widget.EditText(this).apply {
+                hint=label;setSingleLine(true)
+                if(key=="token")inputType=129
+                else if(key!="endpoint")inputType=android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL or android.text.InputType.TYPE_NUMBER_FLAG_SIGNED
+            }
+            fields[key]=field;panel.addView(field)
+        }
+        val dialog=androidx.appcompat.app.AlertDialog.Builder(this).setTitle("Regional research")
+            .setView(android.widget.ScrollView(this).apply{addView(panel)})
+            .setNegativeButton(android.R.string.cancel,null)
+            .setNeutralButton("Disable"){_,_->researchExtras=null;stopSeismo()}
+            .setPositiveButton("Enable",null).create()
+        dialog.setOnShowListener {
+            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val bundle=runCatching {
+                    android.os.Bundle().apply {
+                        putBoolean("research_opt_in",true)
+                        fields.forEach { (key,field) ->
+                            val value=field.text.toString().trim()
+                            when(key){
+                                "endpoint","token"->putString("research_"+key,value)
+                                "calibration_expires"->putLong("research_"+key,value.toLong())
+                                else->putDouble("research_"+key,value.toDouble())
+                            }
+                        }
+                    }.also { require(ResearchServiceConfig.read(Intent().putExtras(it))!=null) }
+                }.getOrNull()
+                if(bundle==null){Toast.makeText(this,"Invalid research configuration",Toast.LENGTH_LONG).show()}
+                else { researchExtras=bundle;stopSeismo();dialog.dismiss();if(hasPermissions())startSeismo() }
+            }
+        }
+        dialog.show()
+    }
     private fun stationMenu() {
         val groups=listOf(intArrayOf(10,11,7,8,9),intArrayOf(12,13,14,15),intArrayOf(0,1,3,4),intArrayOf(6,16,17,18),intArrayOf(2,5))
         val labels=intArrayOf(R.string.sg_station_group_lan,R.string.sg_station_group_sync,R.string.sg_station_group_identity,R.string.sg_station_group_analysis,R.string.sg_station_group_files)
@@ -350,6 +395,7 @@ class MainActivity : AppCompatActivity() {
                 setTypeface(typeface,android.graphics.Typeface.BOLD)
                 setPadding(0,16.dp(),0,8.dp())
             })
+            if(index==3) panel.addView(MaterialButton(this).apply { text="Regional research (experimental)";isAllCaps=false;setOnClickListener { dialog.dismiss();configureResearch() } })
             if(index==3) panel.addView(MaterialButton(this).apply {
                 setText(R.string.sg_unreviewed_observations); isAllCaps=false; minHeight=56.dp()
                 setOnClickListener { dialog.dismiss(); showLocalObservations() }
@@ -807,6 +853,7 @@ class MainActivity : AppCompatActivity() {
     private fun startSeismo() {
         val svc = Intent(this, SeismoService::class.java)
         svc.action = SeismoService.ACTION_START
+        researchExtras?.let { svc.putExtras(it) }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             startForegroundService(svc)
         } else {
