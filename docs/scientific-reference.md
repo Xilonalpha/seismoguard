@@ -1,0 +1,2 @@
+# Independent numerical reference
+The scientific-reference workflow compares Kotlin FFT with NumPy and causal second-order Butterworth filters with SciPy sosfilt, using deterministic synthetic test vectors only. Tolerance 1e-9 absolute and relative is an engineering numerical gate. See https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.sosfilt.html . This does not validate zero-phase endpoint behavior, instrument response, real earthquake detection or MiniSEED decoding. Workflow results must be checked before claiming agreement.
