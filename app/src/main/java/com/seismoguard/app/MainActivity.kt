@@ -153,6 +153,10 @@ class MainActivity : AppCompatActivity() {
         val layout=android.widget.LinearLayout(this).apply{orientation=android.widget.LinearLayout.VERTICAL;if(!receive)addView(host);addView(secret)}
         androidx.appcompat.app.AlertDialog.Builder(this).setTitle(if(receive) getString(R.string.sg_dynamic_6) else getString(R.string.sg_dynamic_7)).setView(layout).setNegativeButton(R.string.sg_dialog_cancel,null).setPositiveButton(R.string.sg_dialog_continue){_,_->
             val h=host.text.toString().trim();val k=secret.text.toString().trim()
+            if(runCatching { LanTransport.key(k); if(!receive) DynamicDestination.validate(h) }.isFailure) {
+                Toast.makeText(this,getString(R.string.sg_input_15),Toast.LENGTH_LONG).show()
+                return@setPositiveButton
+            }
             if(receive) stationTask {
                 val advertisement=LanDiscovery(applicationContext){}
                 val result=try { LanTransport.receiveMany("",k,onBound={runCatching{advertisement.advertise()}}){bytes->TrustedStations(applicationContext).use{it.accept(bytes,System.currentTimeMillis(),allowRetry=true)!=null}} } finally { advertisement.stop() }
@@ -662,6 +666,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStop() {
         lanDiscovery?.stop()
+        lanDiscovery=null
         live?.stop()
         super.onStop()
     }
