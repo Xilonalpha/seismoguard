@@ -26,9 +26,36 @@ object StationOutbox {
         }.generateKey()
     }
     data class Message(val host:String,val secret:String,val bytes:ByteArray)
+    // Local receipt index: no raw coordinates, CSV or transport secret are persisted here.
+    private fun receipts(c:Context)=c.getSharedPreferences("station_delivery_receipts",Context.MODE_PRIVATE)
+    private fun receiptKey(host:String,secret:String,bytes:ByteArray):String {
+        val e=StationWire.decode(bytes)
+        val mac=javax.crypto.Mac.getInstance("HmacSHA256")
+        val raw=LanTransport.key(secret)
+        try { mac.init(javax.crypto.spec.SecretKeySpec(raw,"HmacSHA256")) } finally { raw.fill(0) }
+        return mac.doFinal((host+"\n"+e.station+"\n"+e.csv).toByteArray(Charsets.UTF_8))
+            .joinToString(""){ "%02x".format(it.toInt() and 255) }
+    }
+    @Synchronized fun recordDelivery(c:Context,id:String,message:Message) {
+        val now=System.currentTimeMillis()
+        val prefs=receipts(c)
+        val editor=prefs.edit()
+        for((k,v) in prefs.all) {
+            val stamp=(v as? String)?.substringBefore(':')?.toLongOrNull()
+            if(stamp==null || now-stamp>OutboxPolicy.VALIDITY_MS) editor.remove(k)
+        }
+        editor.putString(receiptKey(message.host,message.secret,message.bytes),"$now:$id")
+        check(editor.commit())
+    }
+    private fun deliveredId(c:Context,host:String,secret:String,bytes:ByteArray):String? {
+        val value=receipts(c).getString(receiptKey(host,secret,bytes),null) ?: return null
+        val stamp=value.substringBefore(':').toLongOrNull() ?: return null
+        return value.substringAfter(':').takeIf{OutboxPolicy.valid(stamp,System.currentTimeMillis())}
+    }
     @Synchronized fun enqueue(c:Context,host:String,secret:String,bytes:ByteArray):String {
         DynamicDestination.validate(host);LanTransport.key(secret).fill(0)
         val envelope=StationWire.decode(bytes)
+        deliveredId(c,host,secret,bytes)?.let{return it}
         for (existingId in pendingIds(c)) {
             val existing=runCatching{read(c,existingId)}.getOrNull() ?: continue
             if(existing.host!=host || existing.secret!=secret) continue
@@ -103,6 +130,9 @@ class StationDeliveryWorker(c:Context,p:WorkerParameters):Worker(c,p){
             LanTransport.send(host,message.secret,message.bytes)
         }}catch(e:Exception){return Result.failure()}
         if(decision==OutboxPolicy.Decision.RETRY)return Result.retry()
+        if(decision==OutboxPolicy.Decision.DELIVERED) {
+            try { StationOutbox.recordDelivery(applicationContext,id,message) } catch(e:Exception) { return Result.retry() }
+        }
         StationOutbox.remove(applicationContext,id)
         return if(decision==OutboxPolicy.Decision.DELIVERED)Result.success() else Result.failure()
     }
