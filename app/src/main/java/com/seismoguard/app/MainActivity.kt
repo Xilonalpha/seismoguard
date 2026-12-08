@@ -245,21 +245,43 @@ class MainActivity : AppCompatActivity() {
             }.show()
     }
     private fun showLocalObservations() {
+        Thread {
             val files=java.io.File(filesDir,"events").listFiles()?.filter {
                 it.isFile && it.name.endsWith(".csv.review.csv") && it.length() in 1L..2_000_000L &&
                     java.io.File(it.parentFile,it.name.removeSuffix(".review.csv")).isFile
             }?.sortedByDescending { it.lastModified() }?.take(50).orEmpty()
-            androidx.appcompat.app.AlertDialog.Builder(this)
-                .setTitle(R.string.sg_unreviewed_observations)
-                .setItems(files.map { it.name.removeSuffix(".csv.review.csv") }.toTypedArray()) { _, index ->
-                    val report=runCatching { files[index].bufferedReader().use { reader -> reader.lineSequence().take(101).joinToString("\n") } }.getOrNull()
-                    androidx.appcompat.app.AlertDialog.Builder(this)
-                        .setTitle(R.string.sg_unreviewed_observations)
-                        .setMessage(report ?: getString(R.string.sg_feedback_20))
-                        .setPositiveButton(R.string.sg_dialog_close,null).show()
+            runOnUiThread {
+                if(isFinishing || isDestroyed) return@runOnUiThread
+                val builder=androidx.appcompat.app.AlertDialog.Builder(this)
+                    .setTitle(R.string.sg_unreviewed_observations)
+                    .setNegativeButton(R.string.sg_dialog_close,null)
+                if(files.isEmpty()) builder.setMessage(R.string.sg_feedback_20)
+                else builder.setItems(files.map { it.name.removeSuffix(".csv.review.csv") }.toTypedArray()) { _, index ->
+                    Thread {
+                        val report=runCatching {
+                            files[index].bufferedReader().use { reader ->
+                                val header=reader.readLine() ?: error("Missing header")
+                                require(header.endsWith(",status"))
+                                val rows=reader.lineSequence().take(100).filter { row ->
+                                    val fields=row.split(',')
+                                    fields.size==12 && fields.last()=="UNREVIEWED_ENERGY_ONSET" &&
+                                        fields[0].toLongOrNull()?.let { it>=0 }==true &&
+                                        fields[1].toDoubleOrNull()?.let { it.isFinite() && it>=4 }==true
+                                }.toList()
+                                if(rows.isEmpty()) null else (listOf(header)+rows).joinToString("\n")
+                            }
+                        }.getOrNull()
+                        runOnUiThread {
+                            if(!isFinishing && !isDestroyed) androidx.appcompat.app.AlertDialog.Builder(this)
+                                .setTitle(R.string.sg_unreviewed_observations)
+                                .setMessage(report ?: getString(R.string.sg_feedback_20))
+                                .setPositiveButton(R.string.sg_dialog_close,null).show()
+                        }
+                    }.start()
                 }
-                .setMessage(if(files.isEmpty()) getString(R.string.sg_feedback_20) else null)
-                .setNegativeButton(R.string.sg_dialog_close,null).show()
+                builder.show()
+            }
+        }.start()
     }
 
     private fun stationMenu() {
