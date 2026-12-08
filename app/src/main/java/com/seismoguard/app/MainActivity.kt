@@ -294,7 +294,7 @@ class MainActivity : AppCompatActivity() {
                                         .digest((files[index].name+"\n"+row.joinToString(",")).toByteArray(Charsets.UTF_8))
                                     return bytes.joinToString("") { "%02x".format(it.toInt() and 255) }
                                 }
-                                val candidates=report.orEmpty().filter { decisions.getBoolean(candidateKey(it),false)==excluded }.sortedBy { it[0].toLong() }
+                                val candidates=report.orEmpty().filter { decisions.getBoolean(candidateKey(it),false)==excluded }.sortedBy { it[0].toLong() }.distinctBy { candidateKey(it) }
                                 val dialog=androidx.appcompat.app.AlertDialog.Builder(this)
                                     .setTitle(if(excluded) getString(R.string.sg_review_excluded_title) else getString(R.string.sg_unreviewed_observations))
                                     .setNeutralButton(if(excluded) getString(R.string.sg_review_pending) else getString(R.string.sg_review_excluded)) { _, _ -> showLocalObservations(!excluded) }
