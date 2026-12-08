@@ -155,6 +155,7 @@ object ProfessionalDialog {
                                         Thread{
                                             val result=runCatching{
                                                 val dir=java.io.File(a.cacheDir,"calibrated_exports").apply{mkdirs()}
+                                                ExportRetention.prune(dir,System.currentTimeMillis())
                                                 val file=java.io.File.createTempFile("seismoguard_",if(window==null)".csv" else ".zip",dir)
                                                 try{
                                                     if(window==null)file.bufferedWriter().use{CalibrationCsv.write(rows,it)}
@@ -163,11 +164,13 @@ object ProfessionalDialog {
                                                 }catch(e:Exception){file.delete();throw e}
                                             }
                                             a.runOnUiThread{
-                                                if(a.isFinishing || a.isDestroyed)return@runOnUiThread
+                                                if(a.isFinishing || a.isDestroyed){result.getOrNull()?.delete();return@runOnUiThread}
                                                 result.onSuccess{file->
+                                                    runCatching{
                                                     val uri=androidx.core.content.FileProvider.getUriForFile(a,a.packageName+".calibrationfiles",file)
                                                     val intent=android.content.Intent(android.content.Intent.ACTION_SEND).apply{type=if(window==null)"text/csv" else "application/zip";putExtra(android.content.Intent.EXTRA_STREAM,uri);addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)}
                                                     a.startActivity(android.content.Intent.createChooser(intent,a.getString(R.string.sg_cal_export)))
+                                                    }.onFailure{file.delete();Toast.makeText(a,R.string.sg_cal_failed,Toast.LENGTH_LONG).show()}
                                                 }.onFailure{Toast.makeText(a,R.string.sg_cal_failed,Toast.LENGTH_LONG).show()}
                                             }
                                         }.start()

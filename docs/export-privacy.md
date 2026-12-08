@@ -1,0 +1,2 @@
+# Export privacy
+Calibration exports are stored in a private cache directory exposed only through explicitly granted FileProvider URIs. On a subsequent export, matching files older than 24 hours are pruned. Failed sharing and abandoned activity results delete the newly created file. Retention is opportunistic, not a guaranteed deletion deadline. Copies shared to other apps remain outside SeismoGuard control. Device validation pending.
