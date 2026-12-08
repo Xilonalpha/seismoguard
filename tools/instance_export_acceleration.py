@@ -17,7 +17,9 @@ def main():
     p.add_argument("output", type=Path)
     p.add_argument("--channel", required=True, choices=["HN"])
     p.add_argument("--units", required=True, choices=["m/s^2"])
-    p.add_argument("--p-sample", required=True, type=int)
+    label = p.add_mutually_exclusive_group(required=True)
+    label.add_argument("--p-sample", type=int)
+    label.add_argument("--negative-label-reference")
     p.add_argument("--metadata-reference", required=True)
     a = p.parse_args()
     if not a.metadata_reference.strip():
@@ -31,7 +33,9 @@ def main():
         x = x.T
     if not np.isfinite(x).all() or np.max(np.abs(x)) > np.finfo(np.float32).max:
         raise ValueError("Invalid acceleration")
-    if not 500 <= a.p_sample < len(x):
+    if a.negative_label_reference is not None and not a.negative_label_reference.strip():
+        raise ValueError("Independent negative reference required")
+    if a.p_sample is not None and not 500 <= a.p_sample < len(x):
         raise ValueError("P reference outside evaluable interval")
     with a.output.open("x", newline="") as out:
         w = csv.writer(out)
@@ -41,8 +45,9 @@ def main():
     manifest = dict(source="https://doi.org/10.13127/instance/groundmotion.1",
         volume=a.hdf5.name, dataset_path=a.dataset_path,
         metadata_reference=a.metadata_reference, channel=a.channel,
-        units=a.units, sample_rate_hz=100, reference_ns=a.p_sample*10_000_000,
-        label="P_ARRIVAL", csv_sha256=hashlib.sha256(a.output.read_bytes()).hexdigest(),
+        units=a.units, sample_rate_hz=100, reference_ns=None if a.p_sample is None else a.p_sample*10_000_000,
+        negative_label_reference=a.negative_label_reference,
+        label="VERIFIED_NEGATIVE" if a.p_sample is None else "P_ARRIVAL", csv_sha256=hashlib.sha256(a.output.read_bytes()).hexdigest(),
         units_verification="operator declaration; verify against original volume metadata",
         component_order="preserved as stored")
     with a.output.with_suffix(a.output.suffix+".json").open("x") as out:
