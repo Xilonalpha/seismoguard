@@ -1,0 +1,2 @@
+# Comparison archive
+When comparison is selected, export produces ZIP with phone raw XYZ samples, monotonic clock anchor, rotation, measured bias/gain, station decoded counts and reconstructed values, and report status for every segment. Unprocessed and failed segments are distinguished. Original MiniSEED and StationXML bytes are not retained, so this is not a complete reproducibility archive. Explicit user share only; device testing pending.
