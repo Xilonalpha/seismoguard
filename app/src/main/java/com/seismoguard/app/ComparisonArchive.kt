@@ -3,7 +3,7 @@ import java.io.OutputStream
 import java.util.zip.ZipOutputStream
 import java.util.zip.ZipEntry
 object ComparisonArchive {
-    fun write(output:OutputStream,window:ComparisonCapture.Window,rows:List<ProfessionalCalibration.Result>,reports:List<ComparisonPipeline.Report?>){
+    fun write(output:OutputStream,window:ComparisonCapture.Window,rows:List<ProfessionalCalibration.Result>,reports:List<ComparisonPipeline.Report?>,provenance:ProfessionalCalibration.Provenance?=null){
         require(reports.size<=rows.size)
         ZipOutputStream(output).use{zip->
             fun entry(name:String,body:(Appendable)->Unit){
@@ -11,9 +11,16 @@ object ComparisonArchive {
                 val writer=zip.writer(Charsets.UTF_8)
                 body(writer);writer.flush();zip.closeEntry()
             }
+            if(provenance!=null){
+                for((name,bytes) in listOf("station.mseed" to provenance.waveform,"station.xml" to provenance.stationXml)){
+                    zip.putNextEntry(ZipEntry(name));zip.write(bytes);zip.closeEntry()
+                }
+                entry("SHA256SUMS"){w->w.append(ArchiveDigest.sha256(provenance.waveform)+"  station.mseed\n"+ArchiveDigest.sha256(provenance.stationXml)+"  station.xml\n")}
+                entry("sources.txt"){w->w.append(provenance.waveformUrl+"\n"+provenance.stationUrl+"\n")}
+            }
             entry("README.txt"){w->
                 w.append("EXPERIMENTAL; correlation does not confirm an earthquake. Absolute UTC uncertainty unknown.\n")
-                w.append("Station data are decoded counts and reconstructed values, not original MiniSEED or StationXML bytes.\n")
+                w.append(if(provenance==null)"Original station files unavailable.\n" else "Original station files included; SHA256SUMS covers these two files only.\n")
                 w.append("Phone timestamps are monotonic nanoseconds. Clock anchor: ${window.anchor.elapsedNs},${window.anchor.utcMs},${window.anchor.readSpanNs}\n")
                 w.append("Rotation: ${window.rotation?.joinToString(",") ?: "UNKNOWN"}\n")
                 w.append("Bias: ${window.calibration?.bias?.joinToString(",") ?: "UNKNOWN"}\n")

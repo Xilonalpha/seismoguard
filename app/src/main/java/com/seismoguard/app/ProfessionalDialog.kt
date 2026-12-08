@@ -129,12 +129,13 @@ object ProfessionalDialog {
                 button.isEnabled=false
                 if(useCalibration){
                     Thread{
-                        val result=runCatching{ProfessionalCalibration.fetchIngv(args[0],args[1],args[2],args[3],Instant.parse(args[4]),Instant.parse(args[5]),if(autoBand)null else bandText.split(",").map{it.trim().toDouble()},floorText.toDouble())}
-                        val reports=if(window==null)emptyList() else result.getOrNull().orEmpty().take(20).map{row->runCatching{ComparisonPipeline.analyze(window,row)}.getOrNull()}
+                        val result=runCatching{ProfessionalCalibration.fetchBatch(args[0],args[1],args[2],args[3],Instant.parse(args[4]),Instant.parse(args[5]),if(autoBand)null else bandText.split(",").map{it.trim().toDouble()},floorText.toDouble())}
+                        val reports=if(window==null)emptyList() else result.getOrNull()?.rows.orEmpty().take(20).map{row->runCatching{ComparisonPipeline.analyze(window,row)}.getOrNull()}
                         a.runOnUiThread{
                             if(a.isFinishing || a.isDestroyed || !dialog.isShowing)return@runOnUiThread
                             button.isEnabled=true
-                            result.onSuccess{rows->
+                            result.onSuccess{batch->
+                                val rows=batch.rows
                                 if(rows.isEmpty())Toast.makeText(a,R.string.sg_prof_empty,Toast.LENGTH_LONG).show()
                                 else {
                                     val plots=LinearLayout(a).apply{orientation=LinearLayout.VERTICAL}
@@ -157,7 +158,7 @@ object ProfessionalDialog {
                                                 val file=java.io.File.createTempFile("seismoguard_",if(window==null)".csv" else ".zip",dir)
                                                 try{
                                                     if(window==null)file.bufferedWriter().use{CalibrationCsv.write(rows,it)}
-                                                    else file.outputStream().use{ComparisonArchive.write(it,window,rows,reports)}
+                                                    else file.outputStream().use{ComparisonArchive.write(it,window,rows,reports,batch.provenance)}
                                                     file
                                                 }catch(e:Exception){file.delete();throw e}
                                             }
