@@ -32,6 +32,7 @@ class SeismoService : Service(), SensorEventListener {
     private var running = false
     private var comparisonCapture: ComparisonCapture? = null
     private var comparisonStartNs = 0L
+    private var comparisonOrientation = CaptureOrientation()
     private fun clockRead():ClockAnchor {
         val a=SystemClock.elapsedRealtimeNanos()
         val utc=System.currentTimeMillis()
@@ -71,6 +72,7 @@ class SeismoService : Service(), SensorEventListener {
                     val anchor=clockRead()
                     comparisonStartNs=anchor.elapsedNs
                     ComparisonWindowStore.clear()
+                    comparisonOrientation=CaptureOrientation()
                     comparisonCapture=ComparisonCapture(anchor,15000)
                 }
                 if(!running)stopSelf()
@@ -135,7 +137,7 @@ class SeismoService : Service(), SensorEventListener {
                 while(contextRows.size > 20000) contextRows.pollFirstEntry()
                 comparisonCapture?.let { capture ->
                     if(sample.nanos>=comparisonStartNs){
-                        if(!capture.append(sample)){
+                        if(!comparisonOrientation.accept(context.at("rotation",sample.nanos)?.values,context.at("gyro",sample.nanos)?.values) || !capture.append(sample)){
                             comparisonCapture=null
                             ComparisonWindowStore.clear()
                         } else if(sample.nanos-comparisonStartNs>=20_000_000_000L){

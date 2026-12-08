@@ -1,0 +1,2 @@
+# Orientation gate
+Comparison capture rejects missing/stale rotation or gyro context, nonfinite readings, nonorthogonal matrices, gyro norm above 0.05 rad/s and orientation change above 2 degrees relative to first sample. Engineering thresholds, not validated scientific limits. Translation without rotation can still pass. No automatic calibration or station comparison yet. Existing monitoring remains unchanged.
