@@ -244,7 +244,7 @@ class MainActivity : AppCompatActivity() {
                 if(collectiveDestinations.isNotEmpty()) collectivePicker.launch(arrayOf("text/*","*/*"))
             }.show()
     }
-    private fun showLocalObservations() {
+    private fun showLocalObservations(excluded: Boolean = false) {
         Thread {
             val files=java.io.File(filesDir,"events").listFiles()?.filter {
                 it.isFile && it.name.endsWith(".csv.review.csv") && it.length() in 1L..2_000_000L &&
@@ -291,9 +291,10 @@ class MainActivity : AppCompatActivity() {
                                         .digest((files[index].name+"\n"+row.joinToString(",")).toByteArray(Charsets.UTF_8))
                                     return bytes.joinToString("") { "%02x".format(it.toInt() and 255) }
                                 }
-                                val candidates=report.orEmpty().filter { !decisions.getBoolean(candidateKey(it),false) }
+                                val candidates=report.orEmpty().filter { decisions.getBoolean(candidateKey(it),false)==excluded }
                                 val dialog=androidx.appcompat.app.AlertDialog.Builder(this)
-                                    .setTitle(R.string.sg_unreviewed_observations)
+                                    .setTitle(if(excluded) "Excluded observations" else getString(R.string.sg_unreviewed_observations))
+                                    .setNeutralButton(if(excluded) "Pending" else "Excluded") { _, _ -> showLocalObservations(!excluded) }
                                     .setNegativeButton(R.string.sg_dialog_close,null)
                                 if(candidates.isEmpty()) dialog.setMessage(R.string.sg_feedback_20)
                                 else dialog.setItems(candidates.map { row ->
@@ -306,13 +307,14 @@ class MainActivity : AppCompatActivity() {
                                     androidx.appcompat.app.AlertDialog.Builder(this)
                                         .setTitle(R.string.sg_unreviewed_observations)
                                         .setMessage(details.joinToString("\n") { (label,value) -> "$label: ${value.ifBlank { "—" }}" })
-                                        .setNeutralButton(android.R.string.cancel) { _, _ ->
+                                        .setNeutralButton(if(excluded) "Restore" else "Exclude") { _, _ ->
                                             androidx.appcompat.app.AlertDialog.Builder(this)
                                                 .setTitle(R.string.sg_unreviewed_observations)
-                                                .setMessage("Exclude this candidate from the pending review list?")
+                                                .setMessage(if(excluded) "Restore this candidate to pending review?" else "Exclude this candidate from the pending review list?")
                                                 .setNegativeButton(android.R.string.cancel,null)
                                                 .setPositiveButton(android.R.string.ok) { _, _ ->
-                                                    decisions.edit().putBoolean(candidateKey(row),true).apply()
+                                                    decisions.edit().putBoolean(candidateKey(row),!excluded).apply()
+                                                    showLocalObservations(excluded)
                                                 }.show()
                                         }
                                         .setPositiveButton(R.string.sg_dialog_close,null).show()
