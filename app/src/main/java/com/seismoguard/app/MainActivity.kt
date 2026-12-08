@@ -171,16 +171,31 @@ class MainActivity : AppCompatActivity() {
         }.show()
     }
     private fun stationMenu() {
-        val groups=listOf(intArrayOf(0,1,3,4),intArrayOf(10,11,7,8,9),intArrayOf(12,13,14,15),intArrayOf(6,16,17,18),intArrayOf(2,5))
-        val labels=intArrayOf(R.string.sg_station_group_identity,R.string.sg_station_group_lan,R.string.sg_station_group_sync,R.string.sg_station_group_analysis,R.string.sg_station_group_files)
-        androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_menu_4)
-            .setItems(labels.map{getString(it)}.toTypedArray()){_,group->
-                val ids=groups[group]
-                val names=intArrayOf(R.string.sg_menu_5,R.string.sg_menu_6,R.string.sg_menu_7,R.string.sg_menu_8,R.string.sg_menu_9,R.string.sg_menu_10,R.string.sg_menu_11,R.string.sg_menu_12,R.string.sg_menu_13,R.string.sg_menu_14,R.string.sg_menu_15,R.string.sg_menu_16,R.string.sg_menu_17,R.string.sg_menu_18,R.string.sg_menu_19,R.string.sg_menu_20,R.string.sg_menu_21,R.string.sg_menu_22,R.string.sg_menu_23)
-                androidx.appcompat.app.AlertDialog.Builder(this).setTitle(labels[group])
-                    .setItems(ids.map{getString(names[it])}.toTypedArray()){_,index->stationAction(ids[index])}
-                    .setNegativeButton(android.R.string.cancel,null).show()
-            }.show()
+        val groups=listOf(intArrayOf(10,11,7,8,9),intArrayOf(12,13,14,15),intArrayOf(0,1,3,4),intArrayOf(6,16,17,18),intArrayOf(2,5))
+        val labels=intArrayOf(R.string.sg_station_group_lan,R.string.sg_station_group_sync,R.string.sg_station_group_identity,R.string.sg_station_group_analysis,R.string.sg_station_group_files)
+        val names=intArrayOf(R.string.sg_menu_5,R.string.sg_menu_6,R.string.sg_menu_7,R.string.sg_menu_8,R.string.sg_menu_9,R.string.sg_menu_10,R.string.sg_menu_11,R.string.sg_menu_12,R.string.sg_menu_13,R.string.sg_menu_14,R.string.sg_menu_15,R.string.sg_menu_16,R.string.sg_menu_17,R.string.sg_menu_18,R.string.sg_menu_19,R.string.sg_menu_20,R.string.sg_menu_21,R.string.sg_menu_22,R.string.sg_menu_23)
+        val panel=android.widget.LinearLayout(this).apply {
+            orientation=android.widget.LinearLayout.VERTICAL
+            setPadding(16.dp(),8.dp(),16.dp(),16.dp())
+        }
+        val scroll=android.widget.ScrollView(this).apply { addView(panel) }
+        val dialog=androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_menu_4)
+            .setView(scroll).setNegativeButton(R.string.sg_dialog_close,null).create()
+        groups.forEachIndexed { index, ids ->
+            panel.addView(TextView(this).apply {
+                setText(labels[index]); textSize=18f
+                setTypeface(typeface,android.graphics.Typeface.BOLD)
+                setPadding(0,16.dp(),0,8.dp())
+            })
+            ids.forEach { id ->
+                panel.addView(MaterialButton(this).apply {
+                    setText(names[id]); isAllCaps=false
+                    minHeight=48.dp()
+                    setOnClickListener { dialog.dismiss(); stationAction(id) }
+                },android.widget.LinearLayout.LayoutParams(-1,-2))
+            }
+        }
+        dialog.show()
     }
     private fun stationAction(i:Int){
             when(i) {
