@@ -161,8 +161,8 @@ class SeismoService : Service(), SensorEventListener {
                 val intent = Intent(BROADCAST_ACCEL)
                 intent.putExtra("accel", linear)
                 val uiSamples=waveform.snapshot().takeLast(250)
-                intent.putExtra("waveform",uiSamples.flatMap { listOf(it.x,it.y,it.z) }.toFloatArray())
-                intent.putExtra("waveformNanos",uiSamples.map { it.nanos }.toLongArray())
+                intent.putExtra("waveform",FloatArray(uiSamples.size*3).also { values -> uiSamples.forEachIndexed { i,s -> values[i*3]=s.x; values[i*3+1]=s.y; values[i*3+2]=s.z } })
+                intent.putExtra("waveformNanos",LongArray(uiSamples.size) { uiSamples[it].nanos })
                 intent.putExtra("psdTime",event.timestamp)
                 detector.analysis.metrics()?.let { m ->
                     intent.putExtra("hz", m.hz)
@@ -240,10 +240,11 @@ class SeismoService : Service(), SensorEventListener {
         val features = VibrationFeatures.assess(recording.samples)
         val polarization = Polarization.assess(recording.samples)
         val picks = PhaseCandidates.detect(recording.samples)
+        val picksByTime = picks.groupBy { it.nanos }.mapValues { it.value.first() }
         val refined = picks.mapNotNull { OnsetRefinement.refine(recording.samples, it.nanos) }.associateBy { it.nanos }
         val csv = buildString {
             append("sensor_elapsed_ns,raw_x_m_s2,raw_y_m_s2,raw_z_m_s2,trigger_elapsed_ns,trigger_approx_utc_ms,window_complete,station_lat,station_lon,station_accuracy_m,sample_rate_hz,max_gap_ms,jitter_ms,pre_s,post_s,device_rectilinearity,device_axis_x,device_axis_y,device_axis_z,energy_onset_ratio,gnss_location_utc_estimate_ms,gnss_elapsed_uncertainty_component_ms,gnss_anchor_age_s,experimental_refined_onset_variance_ratio,experimental_refined_onset_gain,rotation_elapsed_ns,r00,r01,r02,r10,r11,r12,r20,r21,r22,gyro_elapsed_ns,gyro_x_rad_s,gyro_y_rad_s,gyro_z_rad_s,gravity_elapsed_ns,gravity_x_m_s2,gravity_y_m_s2,gravity_z_m_s2,linear_up_m_s2,linear_magnetic_north_m_s2,linear_magnetic_east_m_s2\n")
-            recording.samples.forEach { val estimate=timing?.estimate(it.nanos); append("${it.nanos},${it.x},${it.y},${it.z},${recording.trigger},${event.approximateUtcMillis},${recording.complete},${event.latitude ?: ""},${event.longitude ?: ""},${event.locationAccuracyMeters ?: ""},${quality.hz ?: ""},${quality.largestGapMs ?: ""},${quality.jitterMs ?: ""},${quality.preSeconds},${quality.postSeconds},${polarization?.rectilinearity ?: ""},${polarization?.axisX ?: ""},${polarization?.axisY ?: ""},${polarization?.axisZ ?: ""},${picks.firstOrNull { p -> p.nanos == it.nanos }?.ratio ?: ""},${estimate?.utcMs ?: ""},${estimate?.reportedComponentMs ?: ""},${estimate?.anchorAgeSeconds ?: ""},${refined[it.nanos]?.varianceRatio ?: ""},${refined[it.nanos]?.improvement ?: ""},${sensorRows[it.nanos] ?: List(21){""}.joinToString(",")}\n") }
+            recording.samples.forEach { val estimate=timing?.estimate(it.nanos); append("${it.nanos},${it.x},${it.y},${it.z},${recording.trigger},${event.approximateUtcMillis},${recording.complete},${event.latitude ?: ""},${event.longitude ?: ""},${event.locationAccuracyMeters ?: ""},${quality.hz ?: ""},${quality.largestGapMs ?: ""},${quality.jitterMs ?: ""},${quality.preSeconds},${quality.postSeconds},${polarization?.rectilinearity ?: ""},${polarization?.axisX ?: ""},${polarization?.axisY ?: ""},${polarization?.axisZ ?: ""},${picksByTime[it.nanos]?.ratio ?: ""},${estimate?.utcMs ?: ""},${estimate?.reportedComponentMs ?: ""},${estimate?.anchorAgeSeconds ?: ""},${refined[it.nanos]?.varianceRatio ?: ""},${refined[it.nanos]?.improvement ?: ""},${sensorRows[it.nanos] ?: List(21){""}.joinToString(",")}\n") }
         }
             try {
                 val dir = java.io.File(filesDir,"events").apply { mkdirs() }
