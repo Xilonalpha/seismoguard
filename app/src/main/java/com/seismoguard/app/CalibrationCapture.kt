@@ -17,7 +17,8 @@ class CalibrationCapture(private val activity: MainActivity) : SensorEventListen
     private var gravity=0.0
     fun start() {
         cancel()
-        val fix=runCatching{
+        val fix=if(androidx.core.content.ContextCompat.checkSelfPermission(activity,android.Manifest.permission.ACCESS_FINE_LOCATION)!=android.content.pm.PackageManager.PERMISSION_GRANTED &&
+            androidx.core.content.ContextCompat.checkSelfPermission(activity,android.Manifest.permission.ACCESS_COARSE_LOCATION)!=android.content.pm.PackageManager.PERMISSION_GRANTED) null else runCatching{
             val lm=activity.getSystemService(Context.LOCATION_SERVICE) as android.location.LocationManager
             lm.getProviders(true).mapNotNull{lm.getLastKnownLocation(it)}
                 .filter{it.hasAccuracy() && it.accuracy<=10000 && it.hasAltitude() && SystemClock.elapsedRealtimeNanos()-it.elapsedRealtimeNanos in 0L..300_000_000_000L}

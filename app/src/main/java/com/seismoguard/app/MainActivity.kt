@@ -171,7 +171,18 @@ class MainActivity : AppCompatActivity() {
         }.show()
     }
     private fun stationMenu() {
-        androidx.appcompat.app.AlertDialog.Builder(this).setTitle(getString(R.string.sg_menu_4)).setItems(arrayOf(getString(R.string.sg_menu_5), getString(R.string.sg_menu_6), getString(R.string.sg_menu_7), getString(R.string.sg_menu_8), getString(R.string.sg_menu_9), getString(R.string.sg_menu_10), getString(R.string.sg_menu_11), getString(R.string.sg_menu_12), getString(R.string.sg_menu_13), getString(R.string.sg_menu_14), getString(R.string.sg_menu_15), getString(R.string.sg_menu_16), getString(R.string.sg_menu_17), getString(R.string.sg_menu_18), getString(R.string.sg_menu_19), getString(R.string.sg_menu_20), getString(R.string.sg_menu_21), getString(R.string.sg_menu_22), getString(R.string.sg_menu_23))) { _, i ->
+        val groups=listOf(intArrayOf(0,1,3,4),intArrayOf(10,11,7,8,9),intArrayOf(12,13,14,15),intArrayOf(6,16,17,18),intArrayOf(2,5))
+        val labels=intArrayOf(R.string.sg_station_group_identity,R.string.sg_station_group_lan,R.string.sg_station_group_sync,R.string.sg_station_group_analysis,R.string.sg_station_group_files)
+        androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_menu_4)
+            .setItems(labels.map{getString(it)}.toTypedArray()){_,group->
+                val ids=groups[group]
+                val names=intArrayOf(R.string.sg_menu_5,R.string.sg_menu_6,R.string.sg_menu_7,R.string.sg_menu_8,R.string.sg_menu_9,R.string.sg_menu_10,R.string.sg_menu_11,R.string.sg_menu_12,R.string.sg_menu_13,R.string.sg_menu_14,R.string.sg_menu_15,R.string.sg_menu_16,R.string.sg_menu_17,R.string.sg_menu_18,R.string.sg_menu_19,R.string.sg_menu_20,R.string.sg_menu_21,R.string.sg_menu_22,R.string.sg_menu_23)
+                androidx.appcompat.app.AlertDialog.Builder(this).setTitle(labels[group])
+                    .setItems(ids.map{getString(names[it])}.toTypedArray()){_,index->stationAction(ids[index])}
+                    .setNegativeButton(android.R.string.cancel,null).show()
+            }.show()
+    }
+    private fun stationAction(i:Int){
             when(i) {
                 0 -> stationTask { val k=StationIdentity.key(); getString(R.string.sg_dynamic_8, SignedStationBatch.fingerprint(k.public), java.util.Base64.getEncoder().encodeToString(k.public.encoded)) }
                 1 -> { val key=android.widget.EditText(this).apply{hint=getString(R.string.sg_input_16)}; val fp=android.widget.EditText(this).apply{hint=getString(R.string.sg_input_17)}; val layout=android.widget.LinearLayout(this).apply{orientation=android.widget.LinearLayout.VERTICAL;addView(key);addView(fp)}; androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_advanced_9).setView(layout).setNegativeButton(R.string.sg_dialog_cancel,null).setPositiveButton(R.string.sg_dialog_authorize){_,_->val k=key.text.toString().trim();val f=fp.text.toString().trim();stationTask{TrustedStations(applicationContext).use{it.enroll(k,f)};getString(R.string.sg_feedback_8)}}.show() }
@@ -186,7 +197,6 @@ class MainActivity : AppCompatActivity() {
                 8 -> lanDialog(false)
                 9 -> lanDialog(true)
                 10 -> discoverStations()
-                12 -> { calibrationCapture?.cancel(); calibrationCapture=CalibrationCapture(this).also{it.start()}; return@setItems }
                 11 -> selectLanStation()
                 12 -> persistentReceiver()
                 14 -> stationTask { getString(R.string.sg_dynamic_9, StationOutbox.pending(applicationContext).toString()) }
@@ -194,7 +204,6 @@ class MainActivity : AppCompatActivity() {
                 13 -> stopService(android.content.Intent(this, LanReceiverService::class.java))
                 4 -> stationTask { TrustedStations(applicationContext).use{it.history(System.currentTimeMillis()).joinToString("\n"){p->"${p.station}: ${p.utcMs} UTC ms"}.ifBlank{getString(R.string.sg_feedback_10)}} }
             }
-        }.show()
     }
     private val researchPicker = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {

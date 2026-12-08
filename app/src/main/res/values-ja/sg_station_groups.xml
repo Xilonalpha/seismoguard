@@ -1,0 +1,7 @@
+<resources>
+<string name="sg_station_group_identity">識別と認証</string>
+<string name="sg_station_group_lan">ローカルWi-Fiネットワーク</string>
+<string name="sg_station_group_sync">同期と受信</string>
+<string name="sg_station_group_analysis">集合解析</string>
+<string name="sg_station_group_files">インポートとエクスポート</string>
+</resources>

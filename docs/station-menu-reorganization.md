@@ -1,0 +1,1 @@
+Group all 19 existing station actions into five categories. Preserve explicit trust enrollment and receiver controls. Remove duplicate action 12 that intercepted persistent receiver start. Check location permission before calibration location access. Android CI pending.

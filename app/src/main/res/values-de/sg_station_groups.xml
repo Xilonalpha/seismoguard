@@ -1,0 +1,7 @@
+<resources>
+<string name="sg_station_group_identity">Identität und Autorisierung</string>
+<string name="sg_station_group_lan">Lokales WLAN</string>
+<string name="sg_station_group_sync">Synchronisierung und Empfänger</string>
+<string name="sg_station_group_analysis">Kollektive Analyse</string>
+<string name="sg_station_group_files">Import und Export</string>
+</resources>
