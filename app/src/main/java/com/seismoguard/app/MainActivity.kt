@@ -167,7 +167,18 @@ class MainActivity : AppCompatActivity() {
     private fun lanDialog(receive:Boolean, selectedHost:String="") {
         val host=android.widget.EditText(this).apply{hint=if(receive) getString(R.string.sg_input_12) else getString(R.string.sg_input_13);setText(selectedHost)}
         val secret=android.widget.EditText(this).apply{hint=getString(R.string.sg_input_14);inputType=129}
-        val layout=android.widget.LinearLayout(this).apply{orientation=android.widget.LinearLayout.VERTICAL;if(!receive)addView(host);addView(secret)}
+        val stationId=if(receive) null else runCatching{DynamicDestination.id(selectedHost)}.getOrNull()
+        val remember=android.widget.CheckBox(this).apply {
+            setText(R.string.sg_remember_station)
+            visibility=if(stationId!=null) android.view.View.VISIBLE else android.view.View.GONE
+        }
+        if(stationId!=null) {
+            host.isEnabled=false
+            runCatching{StationCredentials.read(applicationContext,stationId)}.getOrNull()?.let {
+                secret.setText(it);remember.isChecked=true
+            }
+        }
+        val layout=android.widget.LinearLayout(this).apply{orientation=android.widget.LinearLayout.VERTICAL;if(!receive)addView(host);addView(secret);addView(remember)}
         androidx.appcompat.app.AlertDialog.Builder(this).setTitle(if(receive) getString(R.string.sg_dynamic_6) else getString(R.string.sg_dynamic_7)).setView(layout).setNegativeButton(R.string.sg_dialog_cancel,null).setPositiveButton(R.string.sg_dialog_continue){_,_->
             val h=host.text.toString().trim();val k=secret.text.toString().trim()
             if(runCatching { LanTransport.key(k); if(!receive) DynamicDestination.validate(h) }.isFailure) {
@@ -178,7 +189,19 @@ class MainActivity : AppCompatActivity() {
                 val advertisement=LanDiscovery(applicationContext){}
                 val result=try { LanTransport.receiveMany("",k,onBound={runCatching{advertisement.advertise()}}){bytes->TrustedStations(applicationContext).use{it.accept(bytes,System.currentTimeMillis(),allowRetry=true)!=null}} } finally { advertisement.stop() }
                 "Acceptate: ${result.accepted}; respinse: ${result.rejected}; erori transport: ${result.failed}"
-            } else {lanDestination=Pair(h,k);lanPicker.launch(arrayOf("text/*","*/*"))}
+            } else {
+                if(stationId!=null && h==selectedHost) {
+                    val saved=runCatching {
+                        if(remember.isChecked) StationCredentials.save(applicationContext,stationId,k)
+                        else StationCredentials.remove(applicationContext,stationId)
+                    }
+                    if(saved.isFailure) {
+                        Toast.makeText(this,getString(R.string.sg_feedback_17),Toast.LENGTH_LONG).show()
+                        return@setPositiveButton
+                    }
+                }
+                lanDestination=Pair(h,k);lanPicker.launch(arrayOf("text/*","*/*"))
+            }
         }.show()
     }
     private fun persistentReceiver() {
@@ -223,7 +246,7 @@ class MainActivity : AppCompatActivity() {
                 0 -> stationTask { val k=StationIdentity.key(); getString(R.string.sg_dynamic_8, SignedStationBatch.fingerprint(k.public), java.util.Base64.getEncoder().encodeToString(k.public.encoded)) }
                 1 -> { val key=android.widget.EditText(this).apply{hint=getString(R.string.sg_input_16)}; val fp=android.widget.EditText(this).apply{hint=getString(R.string.sg_input_17)}; val layout=android.widget.LinearLayout(this).apply{orientation=android.widget.LinearLayout.VERTICAL;addView(key);addView(fp)}; androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_advanced_9).setView(layout).setNegativeButton(R.string.sg_dialog_cancel,null).setPositiveButton(R.string.sg_dialog_authorize){_,_->val k=key.text.toString().trim();val f=fp.text.toString().trim();stationTask{TrustedStations(applicationContext).use{it.enroll(k,f)};getString(R.string.sg_feedback_8)}}.show() }
                 2 -> signedPicker.launch(arrayOf("application/octet-stream","*/*"))
-                3 -> { val id=android.widget.EditText(this).apply{hint=getString(R.string.sg_input_18)}; androidx.appcompat.app.AlertDialog.Builder(this).setTitle(getString(R.string.sg_menu_8)).setView(id).setNegativeButton(R.string.sg_dialog_cancel,null).setPositiveButton(R.string.sg_dialog_revoke){_,_->val f=id.text.toString().trim();stationTask{TrustedStations(applicationContext).use{it.revoke(f)};getString(R.string.sg_feedback_9)}}.show() }
+                3 -> { val id=android.widget.EditText(this).apply{hint=getString(R.string.sg_input_18)}; androidx.appcompat.app.AlertDialog.Builder(this).setTitle(getString(R.string.sg_menu_8)).setView(id).setNegativeButton(R.string.sg_dialog_cancel,null).setPositiveButton(R.string.sg_dialog_revoke){_,_->val f=id.text.toString().trim();stationTask{TrustedStations(applicationContext).use{it.revoke(f)};if(DynamicDestination.validId(f)) StationCredentials.remove(applicationContext,f);getString(R.string.sg_feedback_9)}}.show() }
                 5 -> exportPicker.launch(arrayOf("text/*","*/*"))
                 6 -> locateTrusted()
                 16 -> groupTrusted()
