@@ -41,6 +41,7 @@ class SeismoService : Service(), SensorEventListener {
     }
     private var calibrationProfile: CalibrationProfile.Profile? = null
     private var lastSample = -1L
+    private val streamingOnset = StreamingEnergyOnset()
     private var lastUi = -1L
     private var lastNotification = -1L
     private var lastBaroUi = -1L
@@ -133,6 +134,10 @@ class SeismoService : Service(), SensorEventListener {
                     compensatedRows.clear(); contextRows.clear()
                 }
                 lastSample = sample.nanos
+                // Experimental telemetry only: an energy onset is not a confirmed P phase.
+                streamingOnset.accept(sample)?.let { pick ->
+                    android.util.Log.i("SeismoGuardOnset", "UNREVIEWED_ENERGY_ONSET elapsed_ns=${pick.nanos} ratio=${pick.ratio}")
+                }
                 val compensated = LinearMotion.compensate(sample,context.at("gravity",sample.nanos),context.at("rotation",sample.nanos),calibrationProfile?.calibration)
                 if (compensated != null) compensatedRows[sample.nanos] = compensated
                 while(compensatedRows.size > 20000) compensatedRows.pollFirstEntry()
@@ -330,6 +335,7 @@ class SeismoService : Service(), SensorEventListener {
 
     override fun onDestroy() {
         running = false
+        streamingOnset.reset()
         comparisonCapture=null
         ComparisonWindowStore.clear()
         sensorManager.unregisterListener(this)
