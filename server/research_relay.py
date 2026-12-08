@@ -5,6 +5,7 @@ import hmac
 import sqlite3
 import hashlib
 import time
+import struct
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 LIMIT = 65536
@@ -15,7 +16,7 @@ def serve():
     if len(token) < 32 or not token.isascii() or not all(33 <= ord(c) <= 126 for c in token):
         raise ValueError("Configure a strong ASCII relay token")
     db = sqlite3.connect(os.environ.get("SEISMOGUARD_RELAY_DB", "relay.sqlite3"))
-    db.execute("CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY, digest TEXT UNIQUE, received INTEGER, payload BLOB)")
+    db.execute("CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY AUTOINCREMENT, digest TEXT UNIQUE, received INTEGER, payload BLOB)")
     db.commit()
 
     class Handler(BaseHTTPRequestHandler):
@@ -51,10 +52,27 @@ def serve():
                 return
             if len(payload) != length:
                 return self.reply(400)
+            if payload.startswith(b"SGPOLL1:"):
+                cursor = payload[8:]
+                if not cursor.isdigit() or len(cursor)>18:
+                    return self.reply(400)
+                now = int(time.time())
+                rows = db.execute("SELECT id,payload FROM messages WHERE id>? AND received>=? ORDER BY id LIMIT 100", (int(cursor),now-TTL))
+                response = bytearray(b"SGR1")
+                for ident, data in rows:
+                    if len(response)+12+len(data)>LIMIT:
+                        break
+                    response.extend(struct.pack(">QI",ident,len(data)))
+                    response.extend(data)
+                return self.reply(200,bytes(response))
+            if length > LIMIT-16:
+                return self.reply(413)
             now = int(time.time())
             digest = hashlib.sha256(payload).hexdigest()
             with db:
                 db.execute("DELETE FROM messages WHERE received < ?", (now-TTL,))
+                if db.execute("SELECT 1 FROM messages WHERE digest=?", (digest,)).fetchone():
+                    return self.reply(200,digest.encode("ascii"))
                 if db.execute("SELECT COUNT(*) FROM messages").fetchone()[0] >= 1000:
                     return self.reply(503)
                 db.execute("INSERT OR IGNORE INTO messages(digest,received,payload) VALUES(?,?,?)",
