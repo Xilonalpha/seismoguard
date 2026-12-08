@@ -74,6 +74,33 @@ class SeismoService : Service(), SensorEventListener {
     private var calibrationProfile: CalibrationProfile.Profile? = null
     private var lastSample = -1L
     private val streamingOnset = StreamingEnergyOnset()
+    private val livePhaseWindow=LivePhaseWindow()
+    private val phaseExecutor=java.util.concurrent.Executors.newSingleThreadExecutor()
+    private val phaseBusy=java.util.concurrent.atomic.AtomicBoolean(false)
+    private fun livePhase(sample:MotionSample?) {
+        if(sample==null || calibrationProfile==null || researchConfig==null || !detector.isStationary()){
+            livePhaseWindow.reset();return
+        }
+        val snapshot=livePhaseWindow.append(sample) ?: return
+        if(!phaseBusy.compareAndSet(false,true))return
+        try {
+            phaseExecutor.execute {
+                try {
+                    val started=SystemClock.elapsedRealtimeNanos()
+                    val window=LivePhaseWindow.prepare(snapshot)
+                    if(window!=null && NeuralPicker.installed(this)){
+                        val scores=NeuralPicker.infer(this,window)
+                        val finished=SystemClock.elapsedRealtimeNanos()
+                        scores?.forEach { score ->
+                            android.util.Log.i("SeismoPhase","UNVALIDATED_MODEL_SCORE phase=${score.phase} score=${score.score} elapsed_ns=${score.elapsedNs} inference_ms=${(finished-started)/1e6} observation_age_ms=${(finished-score.elapsedNs)/1e6}")
+                        }
+                    }
+                } catch(e:Exception){android.util.Log.w("SeismoPhase","Inference unavailable")}
+                catch(e:LinkageError){android.util.Log.w("SeismoPhase","Runtime unavailable")}
+                finally{phaseBusy.set(false)}
+            }
+        } catch(e:java.util.concurrent.RejectedExecutionException){phaseBusy.set(false)}
+    }
     private val liveGyro = java.util.ArrayDeque<MotionSample>()
     private var lastUi = -1L
     private var lastNotification = -1L
@@ -188,6 +215,7 @@ class SeismoService : Service(), SensorEventListener {
                     android.util.Log.i("SeismoGuardOnset", "UNREVIEWED_ENERGY_ONSET elapsed_ns=${pick.nanos} ratio=${pick.ratio} rectilinearity=${evidence?.rectilinearity} variance=${evidence?.variance} hz=${evidence?.sampleRateHz} gap_ms=${evidence?.largestGapMs} samples=${evidence?.sampleCount}")
                 }
                 val compensated = LinearMotion.compensate(sample,context.at("gravity",sample.nanos),context.at("rotation",sample.nanos),calibrationProfile?.calibration)
+                livePhase(compensated)
                 if (compensated != null) compensatedRows[sample.nanos] = compensated
                 while(compensatedRows.size > 20000) compensatedRows.pollFirstEntry()
                 contextRows[sample.nanos] = listOf(context.csv("rotation",sample.nanos,9),context.csv("gyro",sample.nanos,3),context.csv("gravity",sample.nanos,3), compensated?.let { "${it.x},${it.y},${it.z}" } ?: ",,").joinToString(",")
@@ -399,6 +427,7 @@ class SeismoService : Service(), SensorEventListener {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
+        livePhaseWindow.reset();phaseExecutor.shutdownNow()
         researchMonitor?.close(); researchMonitor=null
         researchConfig=null
         researchTrust?.close();researchTrust=null
