@@ -77,11 +77,26 @@ class SeismoService : Service(), SensorEventListener {
     private val livePhaseWindow=LivePhaseWindow()
     private val phaseExecutor=java.util.concurrent.Executors.newSingleThreadExecutor()
     private val phaseBusy=java.util.concurrent.atomic.AtomicBoolean(false)
+    private var liveDeclination:Double?=null
+    private var liveDeclinationAt=0L
     private fun livePhase(sample:MotionSample?) {
         if(sample==null || calibrationProfile==null || researchConfig==null || !detector.isStationary()){
             livePhaseWindow.reset();return
         }
-        val snapshot=livePhaseWindow.append(sample) ?: return
+        val now=SystemClock.elapsedRealtime()
+        if(liveDeclination==null || now-liveDeclinationAt>=60000L){
+            val loc=locationSync.getCurrentLocation()
+            liveDeclination=loc?.takeIf { it.hasAltitude() && it.altitude.isFinite() && it.latitude.isFinite() && it.longitude.isFinite() }?.let {
+                android.hardware.GeomagneticField(it.latitude.toFloat(),it.longitude.toFloat(),it.altitude.toFloat(),System.currentTimeMillis()).declination.toDouble()
+            }
+            liveDeclinationAt=now
+            livePhaseWindow.reset()
+        }
+        val d=liveDeclination?.let { Math.toRadians(it) } ?: return
+        val corrected=MotionSample(sample.nanos,sample.x,
+            (sample.y*kotlin.math.cos(d)-sample.z*kotlin.math.sin(d)).toFloat(),
+            (sample.z*kotlin.math.cos(d)+sample.y*kotlin.math.sin(d)).toFloat())
+        val snapshot=livePhaseWindow.append(corrected) ?: return
         if(!phaseBusy.compareAndSet(false,true))return
         try {
             phaseExecutor.execute {
