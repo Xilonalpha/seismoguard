@@ -52,10 +52,13 @@ object StationOutbox {
         val stamp=value.substringBefore(':').toLongOrNull() ?: return null
         return value.substringAfter(':').takeIf{OutboxPolicy.valid(stamp,System.currentTimeMillis())}
     }
-    @Synchronized fun enqueue(c:Context,host:String,secret:String,bytes:ByteArray):String {
+    enum class DeliveryState { NEW, PENDING, DELIVERED }
+    data class Submission(val id:String,val state:DeliveryState)
+    fun enqueue(c:Context,host:String,secret:String,bytes:ByteArray):String = submit(c,host,secret,bytes).id
+    @Synchronized fun submit(c:Context,host:String,secret:String,bytes:ByteArray):Submission {
         DynamicDestination.validate(host);LanTransport.key(secret).fill(0)
         val envelope=StationWire.decode(bytes)
-        deliveredId(c,host,secret,bytes)?.let{return it}
+        deliveredId(c,host,secret,bytes)?.let{return Submission(it,DeliveryState.DELIVERED)}
         for (existingId in pendingIds(c)) {
             val existing=runCatching{read(c,existingId)}.getOrNull() ?: continue
             if(existing.host!=host || existing.secret!=secret) continue
@@ -63,7 +66,7 @@ object StationOutbox {
             if(previous.station==envelope.station && previous.csv==envelope.csv &&
                 System.currentTimeMillis()-previous.issuedMs in 0..86400000L) {
                 schedule(c,existingId)
-                return existingId
+                return Submission(existingId,DeliveryState.PENDING)
             }
         }
         require(bytes.size<=StationWire.MAX_BYTES-16)
@@ -73,7 +76,7 @@ object StationOutbox {
         val encrypted=try{cipher.iv+cipher.doFinal(plain)}finally{plain.fill(0)}
         val atomic=android.util.AtomicFile(f);val stream=atomic.startWrite()
         try{stream.write(encrypted);atomic.finishWrite(stream)}catch(e:Exception){atomic.failWrite(stream);throw e}
-        schedule(c,id);return id
+        schedule(c,id);return Submission(id,DeliveryState.NEW)
     }
     private fun schedule(c:Context,id:String){
         val work=OneTimeWorkRequestBuilder<StationDeliveryWorker>().setInputData(workDataOf("id" to id)).addTag(TAG)
@@ -90,7 +93,8 @@ object StationOutbox {
             val message=runCatching{read(c,id)}.getOrNull()
             if(message==null) continue
             val issued=runCatching{StationWire.decode(message.bytes).issuedMs}.getOrNull() ?: continue
-            if(OutboxPolicy.valid(issued,System.currentTimeMillis())) schedule(c,id)
+            if(deliveredId(c,message.host,message.secret,message.bytes)!=null) remove(c,id)
+            else if(OutboxPolicy.valid(issued,System.currentTimeMillis())) schedule(c,id)
             else if(issued>0 && System.currentTimeMillis()>=issued) remove(c,id)
         }
     }
