@@ -285,7 +285,13 @@ class MainActivity : AppCompatActivity() {
                         }.getOrNull()
                         runOnUiThread {
                             if(!isFinishing && !isDestroyed) {
-                                val candidates=report.orEmpty()
+                                val decisions=getSharedPreferences("local_observation_review",MODE_PRIVATE)
+                                fun candidateKey(row: List<String>): String {
+                                    val bytes=java.security.MessageDigest.getInstance("SHA-256")
+                                        .digest((files[index].name+"\n"+row.joinToString(",")).toByteArray(Charsets.UTF_8))
+                                    return bytes.joinToString("") { "%02x".format(it.toInt() and 255) }
+                                }
+                                val candidates=report.orEmpty().filter { !decisions.getBoolean(candidateKey(it),false) }
                                 val dialog=androidx.appcompat.app.AlertDialog.Builder(this)
                                     .setTitle(R.string.sg_unreviewed_observations)
                                     .setNegativeButton(R.string.sg_dialog_close,null)
@@ -300,6 +306,15 @@ class MainActivity : AppCompatActivity() {
                                     androidx.appcompat.app.AlertDialog.Builder(this)
                                         .setTitle(R.string.sg_unreviewed_observations)
                                         .setMessage(details.joinToString("\n") { (label,value) -> "$label: ${value.ifBlank { "—" }}" })
+                                        .setNeutralButton(android.R.string.cancel) { _, _ ->
+                                            androidx.appcompat.app.AlertDialog.Builder(this)
+                                                .setTitle(R.string.sg_unreviewed_observations)
+                                                .setMessage("Exclude this candidate from the pending review list?")
+                                                .setNegativeButton(android.R.string.cancel,null)
+                                                .setPositiveButton(android.R.string.ok) { _, _ ->
+                                                    decisions.edit().putBoolean(candidateKey(row),true).apply()
+                                                }.show()
+                                        }
                                         .setPositiveButton(R.string.sg_dialog_close,null).show()
                                 }
                                 dialog.show()
