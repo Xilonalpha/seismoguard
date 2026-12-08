@@ -25,15 +25,19 @@ def main():
             raise ValueError("Checksum mismatch or duplicate waveform")
         if m["units"] != "m/s^2" or m["channel"] != "HN" or m["sample_rate_hz"] != 100:
             raise ValueError("Incompatible declared channel or units")
-        if m["label"] != "P_ARRIVAL":
-            raise ValueError("Unsupported label for INSTANCE event export")
         reference = m["reference_ns"]
-        if type(reference) is not int or not 5_000_000_000 <= reference < 120_000_000_000:
-            raise ValueError("Invalid reference")
+        if m["label"] == "P_ARRIVAL":
+            if type(reference) is not int or not 5_000_000_000 <= reference < 120_000_000_000:
+                raise ValueError("Invalid reference")
+        elif m["label"] == "VERIFIED_NEGATIVE":
+            if reference is not None or not str(m.get("negative_label_reference", "")).strip():
+                raise ValueError("Independent negative label reference required")
+        else:
+            raise ValueError("Unsupported label")
         identity = m["volume"] + ":" + m["dataset_path"]
         source = m["source"] + " | " + m["metadata_reference"]
-        row = [identity, source, m["label"], str(reference), waveform.name, digest]
-        if identity in ids or any(not v.strip() or any(c in v for c in "\t\r\n") for v in row):
+        row = [identity, source, m["label"], str(reference) if reference is not None else "", waveform.name, digest]
+        if identity in ids or any((not v.strip() and i != 3) or any(c in v for c in "\t\r\n") for i,v in enumerate(row)):
             raise ValueError("Duplicate identity or invalid manifest field")
         hashes.add(digest)
         ids.add(identity)
@@ -44,7 +48,7 @@ def main():
         w = csv.writer(out, delimiter="\t", lineterminator="\n", quoting=csv.QUOTE_NONE)
         w.writerow(["id","source","label","reference_ns","filename","sha256"])
         w.writerows(rows)
-    print(f"Manifest created: {len(rows)} positive records; no negative exposure inferred.")
+    print(f"Manifest created: {len(rows)} records; positive={sum(r[2] == 'P_ARRIVAL' for r in rows)}, negative={sum(r[2] == 'VERIFIED_NEGATIVE' for r in rows)}")
 
 if __name__ == "__main__":
     main()
