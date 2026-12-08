@@ -9,7 +9,16 @@ data class ResearchServiceConfig(
     val bounds:CollectiveGeometry.Bounds,val model:ExperimentalWarning.Model
 ) {
     init {
-        require(endpoint.startsWith("https://") && token.length>=32)
+        val uri=java.net.URI(endpoint)
+        require(uri.scheme=="https" && !uri.host.isNullOrBlank() && uri.userInfo==null && uri.fragment==null && uri.query==null)
+        require(token.length in 32..4096 && token.all { it.code in 33..126 })
+        require(bounds.south in -90.0..90.0 && bounds.north in bounds.south..90.0)
+        require(bounds.west in -180.0..180.0 && bounds.east in bounds.west..180.0)
+        require(latitude in bounds.south..bounds.north && longitude in bounds.west..bounds.east)
+        require(model.pKmS.isFinite() && model.sKmS.isFinite() && model.pKmS>model.sKmS && model.sKmS>0)
+        require(model.depthKm.isFinite() && model.depthKm>=0)
+        require(model.radiusKm in 0.001..100.0 && model.stepKm in 0.001..model.radiusKm && model.radiusKm/model.stepKm<=100)
+        require(model.maxRmsSeconds.isFinite() && model.maxRmsSeconds>0 && model.onsetSigmaSeconds in 0.001..60.0)
         require(latitude in -90.0..90.0 && longitude in -180.0..180.0)
         require(clockUncertaintyMs.isFinite() && clockUncertaintyMs in 0.001..1000.0)
         require(calibrationExpiresUtcMs>System.currentTimeMillis())
