@@ -58,13 +58,46 @@ object ProfessionalDialog {
                 }
             }.start()
         }
+        val calibrated=CheckBox(a).apply{text=a.getString(R.string.sg_cal_experimental);panel.addView(this)}
+        val band=field("Hz: f1, f2, f3, f4")
+        val floor=field("λ / max |H|")
+        floor.setText("0.001")
         val dialog=AlertDialog.Builder(a).setTitle(R.string.sg_prof_title).setView(ScrollView(a).apply{addView(panel)}).setNegativeButton(R.string.sg_dialog_cancel,null).setPositiveButton(R.string.sg_prof_fetch,null).create()
         dialog.setOnShowListener{
             val button=dialog.getButton(AlertDialog.BUTTON_POSITIVE)
             button.setOnClickListener{
                 val args=listOf(net,sta,loc,cha,start,end).map{it.text.toString().trim()}
                 val provider=sources[source.selectedItemPosition]
+                val useCalibration=calibrated.isChecked
+                val bandText=band.text.toString()
+                val floorText=floor.text.toString()
+                if(useCalibration && provider!=FdsnDataSelect.Source.INGV){Toast.makeText(a,R.string.sg_cal_ingv,Toast.LENGTH_LONG).show();return@setOnClickListener}
                 button.isEnabled=false
+                if(useCalibration){
+                    Thread{
+                        val result=runCatching{ProfessionalCalibration.fetchIngv(args[0],args[1],args[2],args[3],Instant.parse(args[4]),Instant.parse(args[5]),bandText.split(",").map{it.trim().toDouble()},floorText.toDouble())}
+                        a.runOnUiThread{
+                            if(a.isFinishing || a.isDestroyed || !dialog.isShowing)return@runOnUiThread
+                            button.isEnabled=true
+                            result.onSuccess{rows->
+                                if(rows.isEmpty())Toast.makeText(a,R.string.sg_prof_empty,Toast.LENGTH_LONG).show()
+                                else {
+                                    val plots=LinearLayout(a).apply{orientation=LinearLayout.VERTICAL}
+                                    for(r in rows.take(20)){
+                                        val raw=r.raw
+                                        val endTime=raw.start.plusNanos((raw.samples.size/raw.hz*1e9).toLong())
+                                        plots.addView(ProfessionalPlot(a,listOf(ProfessionalWaveform.Segment(raw,endTime,null))))
+                                        plots.addView(ProfessionalPlot(a,listOf(ProfessionalWaveform.Segment(raw.copy(samples=r.calibrated.samples),endTime,null)),a.getString(R.string.sg_cal_experimental)+" ["+r.calibrated.units+"]"))
+                                    }
+                                    if(rows.size>20)plots.addView(TextView(a).apply{text=a.getString(R.string.sg_cal_partial,20,rows.size)})
+                                    dialog.dismiss()
+                                    AlertDialog.Builder(a).setTitle(R.string.sg_cal_experimental).setView(ScrollView(a).apply{addView(plots)}).setPositiveButton(R.string.sg_dialog_close,null).show()
+                                }
+                            }.onFailure{Toast.makeText(a,R.string.sg_cal_failed,Toast.LENGTH_LONG).show()}
+                        }
+                    }.start()
+                    return@setOnClickListener
+                }
                 Thread{
                     val result=runCatching{ProfessionalWaveform.fetch(provider,args[0],args[1],args[2],args[3],Instant.parse(args[4]),Instant.parse(args[5]))}
                     a.runOnUiThread{

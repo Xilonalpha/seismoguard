@@ -1,0 +1,6 @@
+<resources>
+<string name="sg_cal_experimental">Experimental calibration</string>
+<string name="sg_cal_ingv">Calibration is available only for INGV.</string>
+<string name="sg_cal_failed">Calibration unavailable for these data or parameters.</string>
+<string name="sg_cal_partial">Showing %1$d of %2$d segments.</string>
+</resources>
