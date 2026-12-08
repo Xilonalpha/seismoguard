@@ -1,0 +1,2 @@
+# Experimental calibration CSV
+Exports all processed segments, not only the plotted subset. UTC is reconstructed from each segment start and sample rate, not independently measured per sample. Raw counts, experimental values, physical units, four frequency corners, relative regularization and taper fraction are included. Original MiniSEED bytes and StationXML are not embedded, so this is not a complete reproducibility archive. Shared via a restricted cache FileProvider.

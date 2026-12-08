@@ -91,7 +91,23 @@ object ProfessionalDialog {
                                     }
                                     if(rows.size>20)plots.addView(TextView(a).apply{text=a.getString(R.string.sg_cal_partial,20,rows.size)})
                                     dialog.dismiss()
-                                    AlertDialog.Builder(a).setTitle(R.string.sg_cal_experimental).setView(ScrollView(a).apply{addView(plots)}).setPositiveButton(R.string.sg_dialog_close,null).show()
+                                    AlertDialog.Builder(a).setTitle(R.string.sg_cal_experimental).setView(ScrollView(a).apply{addView(plots)}).setNeutralButton(R.string.sg_cal_export){_,_->
+                                        Thread{
+                                            val result=runCatching{
+                                                val dir=java.io.File(a.cacheDir,"calibrated_exports").apply{mkdirs()}
+                                                val file=java.io.File.createTempFile("seismoguard_",".csv",dir)
+                                                try{file.bufferedWriter().use{CalibrationCsv.write(rows,it)};file}catch(e:Exception){file.delete();throw e}
+                                            }
+                                            a.runOnUiThread{
+                                                if(a.isFinishing || a.isDestroyed)return@runOnUiThread
+                                                result.onSuccess{file->
+                                                    val uri=androidx.core.content.FileProvider.getUriForFile(a,a.packageName+".calibrationfiles",file)
+                                                    val intent=android.content.Intent(android.content.Intent.ACTION_SEND).apply{type="text/csv";putExtra(android.content.Intent.EXTRA_STREAM,uri);addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)}
+                                                    a.startActivity(android.content.Intent.createChooser(intent,a.getString(R.string.sg_cal_export)))
+                                                }.onFailure{Toast.makeText(a,R.string.sg_cal_failed,Toast.LENGTH_LONG).show()}
+                                            }
+                                        }.start()
+                                    }.setPositiveButton(R.string.sg_dialog_close,null).show()
                                 }
                             }.onFailure{Toast.makeText(a,R.string.sg_cal_failed,Toast.LENGTH_LONG).show()}
                         }

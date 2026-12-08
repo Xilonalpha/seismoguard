@@ -2,7 +2,7 @@ package com.seismoguard.app
 import kotlin.math.*
 /** Experimental band-limited inverse of one contiguous record. */
 object CalibratedWaveform {
-    data class Result(val samples:DoubleArray,val units:String,val hz:Double,val lowHz:Double,val highHz:Double,val relativeFloor:Double)
+    data class Result(val samples:DoubleArray,val units:String,val hz:Double,val lowHz:Double,val highHz:Double,val relativeFloor:Double,val band:List<Double>,val taperFraction:Double)
     fun reconstruct(raw:DoubleArray,response:ResponseInverse.Transfer,band:List<Double>,relativeFloor:Double,taperFraction:Double=0.05):Result{
         require(raw.size in 64..131072 && raw.all{it.isFinite()})
         require(response.hz.isFinite() && response.hz>0)
@@ -31,6 +31,6 @@ object CalibratedWaveform {
             re[k]=x.re*w;im[k]=x.im*w;re[n-k]=re[k];im[n-k]=-im[k]
         }
         ResearchFft.transform(re,im,true)
-        return Result(re.copyOf(raw.size),response.units,response.hz,band[0],band[3],relativeFloor)
+        return Result(re.copyOf(raw.size),response.units,response.hz,band[0],band[3],relativeFloor,band.toList(),taperFraction)
     }
 }

@@ -42,5 +42,6 @@
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="earthquakeDetection" />
         </service>
 
+    <provider android:name="com.seismoguard.app.CalibrationFileProvider" android:authorities="${applicationId}.calibrationfiles" android:exported="false" android:grantUriPermissions="true"><meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/calibration_paths"/></provider>
     </application>
 </manifest>
