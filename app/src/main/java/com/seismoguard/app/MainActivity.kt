@@ -256,6 +256,7 @@ class MainActivity : AppCompatActivity() {
         val dialog=androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_menu_4)
             .setView(scroll).setNegativeButton(R.string.sg_dialog_close,null).create()
         groups.forEachIndexed { index, ids ->
+            if(index>0) panel.addView(android.view.View(this).apply { alpha=0.25f; setBackgroundColor(android.util.TypedValue().let { value -> theme.resolveAttribute(android.R.attr.textColorSecondary,value,true); if(value.resourceId!=0) ContextCompat.getColor(this@MainActivity,value.resourceId) else value.data }) },android.widget.LinearLayout.LayoutParams(-1,1.dp()).apply { topMargin=12.dp() })
             panel.addView(TextView(this).apply {
                 setText(labels[index]); textSize=18f
                 setTypeface(typeface,android.graphics.Typeface.BOLD)
@@ -266,9 +267,11 @@ class MainActivity : AppCompatActivity() {
                 setOnClickListener { dialog.dismiss();selectCollectiveDestinations() }
             },android.widget.LinearLayout.LayoutParams(-1,-2))
             ids.forEach { id ->
-                panel.addView(MaterialButton(this).apply {
+                panel.addView(MaterialButton(this,null,if(id in setOf(11,12,17)) com.google.android.material.R.attr.materialButtonStyle else com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
                     setText(names[id]); isAllCaps=false
-                    minHeight=48.dp()
+                    minHeight=56.dp()
+                    gravity=android.view.Gravity.CENTER_VERTICAL or android.view.Gravity.START
+                    setPaddingRelative(16.dp(),8.dp(),16.dp(),8.dp())
                     setOnClickListener { dialog.dismiss(); stationAction(id) }
                 },android.widget.LinearLayout.LayoutParams(-1,-2))
             }
