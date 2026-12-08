@@ -136,7 +136,8 @@ class SeismoService : Service(), SensorEventListener {
                 lastSample = sample.nanos
                 // Experimental telemetry only: an energy onset is not a confirmed P phase.
                 streamingOnset.accept(sample)?.let { pick ->
-                    android.util.Log.i("SeismoGuardOnset", "UNREVIEWED_ENERGY_ONSET elapsed_ns=${pick.nanos} ratio=${pick.ratio}")
+                    val evidence = LiveOnsetEvidence.assess(pick, waveform.snapshot().takeLast(2000) + sample)
+                    android.util.Log.i("SeismoGuardOnset", "UNREVIEWED_ENERGY_ONSET elapsed_ns=${pick.nanos} ratio=${pick.ratio} rectilinearity=${evidence?.rectilinearity} variance=${evidence?.variance} hz=${evidence?.sampleRateHz} gap_ms=${evidence?.largestGapMs} samples=${evidence?.sampleCount}")
                 }
                 val compensated = LinearMotion.compensate(sample,context.at("gravity",sample.nanos),context.at("rotation",sample.nanos),calibrationProfile?.calibration)
                 if (compensated != null) compensatedRows[sample.nanos] = compensated
