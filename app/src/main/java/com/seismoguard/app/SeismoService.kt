@@ -228,6 +228,7 @@ class SeismoService : Service(), SensorEventListener {
         val timing = recordingTiming
         recordingTiming = null
         io.execute {
+            try {
         val quality = RecordingQuality.assess(recording)
         val gyro = recording.samples.mapNotNull { sample ->
             val fields = sensorRows[sample.nanos]?.split(',') ?: return@mapNotNull null
@@ -246,7 +247,6 @@ class SeismoService : Service(), SensorEventListener {
             append("sensor_elapsed_ns,raw_x_m_s2,raw_y_m_s2,raw_z_m_s2,trigger_elapsed_ns,trigger_approx_utc_ms,window_complete,station_lat,station_lon,station_accuracy_m,sample_rate_hz,max_gap_ms,jitter_ms,pre_s,post_s,device_rectilinearity,device_axis_x,device_axis_y,device_axis_z,energy_onset_ratio,gnss_location_utc_estimate_ms,gnss_elapsed_uncertainty_component_ms,gnss_anchor_age_s,experimental_refined_onset_variance_ratio,experimental_refined_onset_gain,rotation_elapsed_ns,r00,r01,r02,r10,r11,r12,r20,r21,r22,gyro_elapsed_ns,gyro_x_rad_s,gyro_y_rad_s,gyro_z_rad_s,gravity_elapsed_ns,gravity_x_m_s2,gravity_y_m_s2,gravity_z_m_s2,linear_up_m_s2,linear_magnetic_north_m_s2,linear_magnetic_east_m_s2\n")
             recording.samples.forEach { val estimate=timing?.estimate(it.nanos); append("${it.nanos},${it.x},${it.y},${it.z},${recording.trigger},${event.approximateUtcMillis},${recording.complete},${event.latitude ?: ""},${event.longitude ?: ""},${event.locationAccuracyMeters ?: ""},${quality.hz ?: ""},${quality.largestGapMs ?: ""},${quality.jitterMs ?: ""},${quality.preSeconds},${quality.postSeconds},${polarization?.rectilinearity ?: ""},${polarization?.axisX ?: ""},${polarization?.axisY ?: ""},${polarization?.axisZ ?: ""},${picksByTime[it.nanos]?.ratio ?: ""},${estimate?.utcMs ?: ""},${estimate?.reportedComponentMs ?: ""},${estimate?.anchorAgeSeconds ?: ""},${refined[it.nanos]?.varianceRatio ?: ""},${refined[it.nanos]?.improvement ?: ""},${sensorRows[it.nanos] ?: List(21){""}.joinToString(",")}\n") }
         }
-            try {
                 val dir = java.io.File(filesDir,"events").apply { mkdirs() }
                 val file = java.io.File(dir,"${event.approximateUtcMillis}_${if (recording.complete) "window" else "partial"}_${java.util.UUID.randomUUID()}.csv")
                 val tmp = java.io.File(dir,file.name+".tmp")
