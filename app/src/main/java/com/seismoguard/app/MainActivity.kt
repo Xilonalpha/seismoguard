@@ -160,8 +160,11 @@ class MainActivity : AppCompatActivity() {
         if(uri!=null && destination!=null) stationTask {
             val pick=contentResolver.openInputStream(uri)?.use { ResearchImport.read(it) }?.single() ?: error("CSV indisponibil")
             val signed=StationIdentity.export(applicationContext,pick)
-            val id=StationOutbox.enqueue(applicationContext,destination.first,destination.second,signed)
-            getString(R.string.sg_dynamic_5, id.toString())
+            val submission=StationOutbox.submit(applicationContext,destination.first,destination.second,signed)
+            getString(R.string.sg_sync_detailed,
+                if(submission.state==StationOutbox.DeliveryState.NEW) 1 else 0,
+                if(submission.state==StationOutbox.DeliveryState.PENDING) 1 else 0,
+                if(submission.state==StationOutbox.DeliveryState.DELIVERED) 1 else 0,0)
         }
     }
     private fun lanDialog(receive:Boolean, selectedHost:String="") {
@@ -222,7 +225,7 @@ class MainActivity : AppCompatActivity() {
             val pick=contentResolver.openInputStream(uri)?.use { ResearchImport.read(it) }?.single()
                 ?: error(getString(R.string.sg_feedback_2))
             val report=ReviewedStationSync.enqueue(applicationContext,pick,approved)
-            getString(R.string.sg_sync_result,report.queued.size,report.failed.size)
+            getString(R.string.sg_sync_detailed,report.queued.size,report.pending.size,report.delivered.size,report.failed.size)
         }
     }
     private fun selectCollectiveDestinations() {
