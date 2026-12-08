@@ -1,0 +1,2 @@
+# Automatic station selection
+Optional default discovery mode queries INGV channel metadata geographically and selects the nearest upward vertical channel with dip <= -85 degrees, sample rate >=20 Hz and epoch covering the requested interval. These are engineering gates, not guarantees of waveform availability or response compatibility. Manual discovery remains available. No location fallback is fabricated.

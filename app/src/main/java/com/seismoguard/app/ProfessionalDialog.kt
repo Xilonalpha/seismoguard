@@ -64,6 +64,7 @@ object ProfessionalDialog {
                 }
             }.start()
         }
+        val autoSelect=CheckBox(a).apply{text=a.getString(R.string.sg_auto_station);isChecked=true;panel.addView(this)}
         val discover=Button(a).apply{text=a.getString(R.string.sg_prof_discover);panel.addView(this)}
         discover.setOnClickListener{
             if(androidx.core.content.ContextCompat.checkSelfPermission(a,android.Manifest.permission.ACCESS_FINE_LOCATION)!=android.content.pm.PackageManager.PERMISSION_GRANTED &&
@@ -76,7 +77,22 @@ object ProfessionalDialog {
             val times=runCatching{Instant.parse(start.text.toString().trim()) to Instant.parse(end.text.toString().trim())}.getOrNull()
             if(times==null){Toast.makeText(a,R.string.sg_prof_error,Toast.LENGTH_LONG).show();return@setOnClickListener}
             discover.isEnabled=false
+            val automaticStation=autoSelect.isChecked
             Thread{
+                if(automaticStation){
+                    val selected=runCatching{StationChannelSelection.choose(FdsnStationClient.nearbyChannels(FdsnStationClient.Source.INGV,fix.latitude,fix.longitude,2.0,times.first,times.second),fix.latitude,fix.longitude,times.first,times.second)}
+                    a.runOnUiThread{
+                        if(a.isFinishing || a.isDestroyed || !panel.isAttachedToWindow)return@runOnUiThread
+                        discover.isEnabled=true
+                        selected.onSuccess{row->
+                            if(row==null)Toast.makeText(a,R.string.sg_prof_empty,Toast.LENGTH_LONG).show()
+                            else if(start.text.toString().trim()==times.first.toString() && end.text.toString().trim()==times.second.toString()){
+                                net.setText(row.network);sta.setText(row.station);loc.setText(row.location);cha.setText(row.channel);source.setSelection(sources.indexOf(FdsnDataSelect.Source.INGV))
+                            }else Toast.makeText(a,R.string.sg_prof_error,Toast.LENGTH_LONG).show()
+                        }.onFailure{Toast.makeText(a,R.string.sg_prof_error,Toast.LENGTH_LONG).show()}
+                    }
+                    return@Thread
+                }
                 val result=runCatching{FdsnStationClient.nearby(FdsnStationClient.Source.INGV,fix.latitude,fix.longitude,2.0,times.first,times.second).take(30)}
                 a.runOnUiThread{
                     if(a.isFinishing || a.isDestroyed || !panel.isAttachedToWindow)return@runOnUiThread
