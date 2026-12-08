@@ -13,10 +13,10 @@ object FdsnDataSelect {
         NCEDC("https://service.ncedc.org/fdsnws/dataselect/1/query")
     }
     fun queryUrl(source:Source,net:String,sta:String,loc:String,cha:String,start:Instant,end:Instant):URL {
-        require(net.matches(Regex("[A-Za-z0-9]{1,8}")) && sta.matches(Regex("[A-Za-z0-9]{1,8}")))
+        require(net.matches(Regex("[A-Za-z0-9]{1,8}")) && sta.matches(Regex("[A-Za-z0-9]{1,8}"))){"NET / STA: invalid or missing"}
         require(loc.isEmpty() || loc=="--" || loc.matches(Regex("[A-Za-z0-9]{2}")))
-        require(cha.matches(Regex("[A-Za-z0-9]{3}")))
-        require(start<end && Duration.between(start,end)<=Duration.ofMinutes(30))
+        require(cha.matches(Regex("[A-Za-z0-9]{3}"))){"CHA: expected three characters"}
+        require(start<end && Duration.between(start,end)<=Duration.ofMinutes(30)){"UTC interval: expected 0–30 minutes"}
         val params=mapOf("net" to net,"sta" to sta,"loc" to loc.ifEmpty{"--"},"cha" to cha,"starttime" to start.toString(),"endtime" to end.toString(),"nodata" to "204")
         return URL(source.endpoint+"?"+params.entries.joinToString("&"){(k,v)->k+"="+URLEncoder.encode(v,"UTF-8")})
     }
