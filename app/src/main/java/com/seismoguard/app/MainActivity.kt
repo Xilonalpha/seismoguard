@@ -250,11 +250,11 @@ class MainActivity : AppCompatActivity() {
                     java.io.File(it.parentFile,it.name.removeSuffix(".review.csv")).isFile
             }?.sortedByDescending { it.lastModified() }?.take(50).orEmpty()
             androidx.appcompat.app.AlertDialog.Builder(this)
-                .setTitle("UNREVIEWED_ENERGY_ONSET")
+                .setTitle(R.string.sg_unreviewed_observations)
                 .setItems(files.map { it.name.removeSuffix(".csv.review.csv") }.toTypedArray()) { _, index ->
                     val report=runCatching { files[index].bufferedReader().use { reader -> reader.lineSequence().take(101).joinToString("\n") } }.getOrNull()
                     androidx.appcompat.app.AlertDialog.Builder(this)
-                        .setTitle("UNREVIEWED_ENERGY_ONSET")
+                        .setTitle(R.string.sg_unreviewed_observations)
                         .setMessage(report ?: getString(R.string.sg_feedback_20))
                         .setPositiveButton(R.string.sg_dialog_close,null).show()
                 }
@@ -281,7 +281,7 @@ class MainActivity : AppCompatActivity() {
                 setPadding(0,16.dp(),0,8.dp())
             })
             if(index==3) panel.addView(MaterialButton(this).apply {
-                text="UNREVIEWED_ENERGY_ONSET"; isAllCaps=false; minHeight=56.dp()
+                setText(R.string.sg_unreviewed_observations); isAllCaps=false; minHeight=56.dp()
                 setOnClickListener { dialog.dismiss(); showLocalObservations() }
             },android.widget.LinearLayout.LayoutParams(-1,-2))
             if(index==1) panel.addView(MaterialButton(this).apply {
