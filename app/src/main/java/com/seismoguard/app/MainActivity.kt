@@ -581,6 +581,24 @@ class MainActivity : AppCompatActivity() {
         spectralHistory = findViewById(R.id.spectralHistory)
         findViewById<MaterialButton>(R.id.btnStations).setOnClickListener { stationMenu() }
         findViewById<MaterialButton>(R.id.btnProfessional).setOnClickListener { ProfessionalDialog.show(this) }
+        findViewById<MaterialButton>(R.id.btnProfessional).setOnLongClickListener {
+            val files=java.io.File(filesDir,"events").listFiles()?.filter {
+                it.isFile && it.name.endsWith(".csv.review.csv") && it.length() in 1L..2_000_000L &&
+                    java.io.File(it.parentFile,it.name.removeSuffix(".review.csv")).isFile
+            }?.sortedByDescending { it.lastModified() }?.take(50).orEmpty()
+            androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("UNREVIEWED_ENERGY_ONSET")
+                .setItems(files.map { it.name.removeSuffix(".csv.review.csv") }.toTypedArray()) { _, index ->
+                    val report=runCatching { files[index].bufferedReader().use { reader -> reader.lineSequence().take(101).joinToString("\n") } }.getOrNull()
+                    androidx.appcompat.app.AlertDialog.Builder(this)
+                        .setTitle("UNREVIEWED_ENERGY_ONSET")
+                        .setMessage(report ?: getString(R.string.sg_feedback_20))
+                        .setPositiveButton(R.string.sg_dialog_close,null).show()
+                }
+                .setMessage(if(files.isEmpty()) getString(R.string.sg_feedback_20) else null)
+                .setNegativeButton(R.string.sg_dialog_close,null).show()
+            true
+        }
         findViewById<MaterialButton>(R.id.btnCalibration).setOnClickListener {
             calibrationCapture?.cancel()
             calibrationCapture=CalibrationCapture(this).also { it.start() }
