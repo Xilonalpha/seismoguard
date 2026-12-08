@@ -325,13 +325,14 @@ class MainActivity : AppCompatActivity() {
         refresh.setOnClickListener {
             refresh.isEnabled = false
             Thread {
+                val online = runCatching { CatalogSync.fetch(applicationContext,CatalogClient.Source.USGS) }
                 val result = runCatching { CatalogStore(applicationContext).use { it.recent() } }
                 runOnUiThread {
                     if (!isDestroyed && !isFinishing) {
                         refresh.isEnabled = true
                         result.onSuccess { events ->
                             val count = map.setEvents(events)
-                            mapStatus.text = if(count == 0) getString(R.string.sg_map_empty) else getString(R.string.sg_map_count, count)
+                            mapStatus.text = (if(count == 0) getString(R.string.sg_map_empty) else getString(R.string.sg_map_count, count)) + if(online.isFailure) "\n"+getString(R.string.sg_feedback_17) else ""
                         }.onFailure { mapStatus.setText(R.string.sg_feedback_17) }
                     }
                 }
@@ -416,7 +417,15 @@ class MainActivity : AppCompatActivity() {
             val scroll=android.widget.ScrollView(this).apply { addView(content) }
             androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_stats_title).setView(scroll).setPositiveButton(R.string.sg_dialog_close,null).show()
         }
-        refresh.performClick()
+        // Fetch on first catalog visit, not on monitor startup.
+        var catalogOpened=false
+        nav.setOnItemSelectedListener { item ->
+            val selected=pages[item.itemId] ?: return@setOnItemSelectedListener false
+            pages.values.forEach { id -> findViewById<android.view.View>(id).visibility=if(id==selected) android.view.View.VISIBLE else android.view.View.GONE }
+            findViewById<android.widget.ScrollView>(R.id.dashboardScroll).scrollTo(0,0)
+            if(item.itemId==R.id.navCatalog && !catalogOpened){catalogOpened=true;refresh.performClick()}
+            true
+        }
 
         findViewById<MaterialButton>(R.id.btnLanguage).setOnClickListener {
             val tags = arrayOf("", "ro", "en", "it", "fr", "es", "de", "ja", "zh-CN")

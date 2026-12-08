@@ -125,6 +125,9 @@ object ProfessionalDialog {
             val button=dialog.getButton(AlertDialog.BUTTON_POSITIVE)
             button.setOnClickListener{
                 val args=listOf(net,sta,loc,cha,start,end).map{it.text.toString().trim()}
+                if(!args[0].matches(Regex("[A-Za-z0-9]{1,8}")) || !args[1].matches(Regex("[A-Za-z0-9]{1,8}")) || !args[3].matches(Regex("[A-Za-z0-9]{3}"))){
+                    discover.performClick();return@setOnClickListener
+                }
                 val provider=sources[source.selectedItemPosition]
                 val useCalibration=calibrated.isChecked || compare.isChecked
                 val window=if(compare.isChecked)ComparisonWindowStore.peek() else null
