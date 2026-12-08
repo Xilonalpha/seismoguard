@@ -29,6 +29,8 @@ jobs:
           /tmp/kotlin/kotlinc/bin/kotlinc "$p/InstrumentResponse.kt" "$p/StationXml.kt" "$p/DigitalResponse.kt" "$p/MiniSeed3.kt" "$p/Steim.kt" validation/DigitalResponseProbe.kt -include-runtime -d /tmp/digital.jar
           java -jar /tmp/digital.jar > digital-response.csv
           python validation/digital_response_reference.py digital-response.csv
+          /tmp/kotlin/kotlinc/bin/kotlinc "$p/InstrumentResponse.kt" "$p/StationXml.kt" "$p/DigitalResponse.kt" "$p/MiniSeed3.kt" "$p/Steim.kt" "$p/ResponseCascade.kt" "$p/ResponseInverse.kt" validation/CascadeProbe.kt -include-runtime -d /tmp/cascade.jar
+          python validation/cascade_reference.py /tmp/cascade.jar
       - uses: actions/upload-artifact@v4
         if: always()
         with:

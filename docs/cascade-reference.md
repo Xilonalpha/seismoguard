@@ -1,0 +1,2 @@
+# StationXML cascade reference
+A schema-validated synthetic two-stage analog response is serialized by ObsPy, parsed by Kotlin StationXml, and evaluated by ResponseInverse. 256 complex coefficients are compared with evalresp in native velocity units. This tests a restricted cascade with equal gain and normalization frequencies, not arbitrary real instruments, digital decimation, or inverse waveform reconstruction. CI pending.
