@@ -332,6 +332,7 @@ class MainActivity : AppCompatActivity() {
         }.start()
     }
 
+    private var lastResearchResult="No regional research result received"
     private var researchExtras:android.os.Bundle?=null
     private fun configureResearch() {
         val fields=linkedMapOf<String,android.widget.EditText>()
@@ -395,6 +396,7 @@ class MainActivity : AppCompatActivity() {
                 setTypeface(typeface,android.graphics.Typeface.BOLD)
                 setPadding(0,16.dp(),0,8.dp())
             })
+            if(index==3) panel.addView(MaterialButton(this).apply { text="Regional research result";isAllCaps=false;setOnClickListener { androidx.appcompat.app.AlertDialog.Builder(this@MainActivity).setTitle("Experimental result").setMessage(lastResearchResult).setPositiveButton(android.R.string.ok,null).show() } })
             if(index==3) panel.addView(MaterialButton(this).apply { text="Regional research (experimental)";isAllCaps=false;setOnClickListener { dialog.dismiss();configureResearch() } })
             if(index==3) panel.addView(MaterialButton(this).apply {
                 setText(R.string.sg_unreviewed_observations); isAllCaps=false; minHeight=56.dp()
@@ -489,6 +491,14 @@ class MainActivity : AppCompatActivity() {
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             when (intent?.action) {
+                "research_regional_result" -> {
+                    if(!intent.getBooleanExtra("experimental",false))return
+                    val count=intent.getIntExtra("station_count",0)
+                    val remaining=intent.getDoubleExtra("remaining_seconds",Double.NaN)
+                    val detail=if(remaining.isFinite()) "Model S: %.1f s".format(remaining) else "No reliable model estimate"
+                    lastResearchResult="Experimental regional coincidence: $count stations\n$detail\nNot a confirmed earthquake or public warning."
+                    Toast.makeText(this@MainActivity,lastResearchResult,Toast.LENGTH_LONG).show()
+                }
                 SeismoService.BROADCAST_ACCEL -> {
                     intent.getStringExtra("neural")?.let { tvStatus.text=it; return }
                     intent.getStringExtra("error")?.let { tvStatus.text=it; return }
@@ -822,6 +832,7 @@ class MainActivity : AppCompatActivity() {
             addAction(SeismoService.BROADCAST_ACCEL)
             addAction(SeismoService.BROADCAST_BARO)
             addAction(SeismoService.BROADCAST_QUAKE)
+            addAction("research_regional_result")
         }
         LocalBroadcastManager.getInstance(this).registerReceiver(receiver, filter)
     }
