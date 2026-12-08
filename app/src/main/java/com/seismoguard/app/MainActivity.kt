@@ -261,13 +261,15 @@ class MainActivity : AppCompatActivity() {
                         val report=runCatching {
                             files[index].bufferedReader().use { reader ->
                                 val header=reader.readLine() ?: error("Missing header")
-                                require(header.endsWith(",status"))
+                                require(header=="candidate_elapsed_ns,energy_ratio,gnss_estimated_utc_ms,gnss_reported_component_ms,gnss_anchor_age_s,window_complete,sample_rate_hz,max_gap_ms,station_lat,station_lon,station_accuracy_m,status")
                                 val rows=reader.lineSequence().take(100).filter { row ->
                                     val fields=row.split(',')
                                     fields.size==12 && fields.last()=="UNREVIEWED_ENERGY_ONSET" &&
                                         fields[0].toLongOrNull()?.let { it>=0 }==true &&
                                         fields[1].toDoubleOrNull()?.let { it.isFinite() && it>=4 }==true &&
                                         fields[5] in setOf("true","false") &&
+                                        (fields[8].isBlank()==fields[9].isBlank()) &&
+                                        (fields[10].isBlank() || fields[8].isNotBlank()) &&
                                         (2..10).filter { it!=5 }.all { column ->
                                             fields[column].isBlank() || fields[column].toDoubleOrNull()?.let { value ->
                                                 value.isFinite() && when(column) {
@@ -299,7 +301,7 @@ class MainActivity : AppCompatActivity() {
                                 if(candidates.isEmpty()) dialog.setMessage(R.string.sg_feedback_20)
                                 else dialog.setItems(candidates.map { row ->
                                     val utc=row[2].toDoubleOrNull()?.takeIf { it.isFinite() && it>0 }
-                                    val time=utc?.let { java.text.DateFormat.getDateTimeInstance().format(java.util.Date(it.toLong())) } ?: "—"
+                                    val time=utc?.let { java.text.DateFormat.getDateTimeInstance().apply { timeZone=java.util.TimeZone.getTimeZone("UTC") }.format(java.util.Date(it.toLong()))+" UTC" } ?: "—"
                                     "$time · E × ${row[1]}"
                                 }.toTypedArray()) { _, selected ->
                                     val row=candidates[selected]
