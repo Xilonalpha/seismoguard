@@ -266,7 +266,19 @@ class MainActivity : AppCompatActivity() {
                                     val fields=row.split(',')
                                     fields.size==12 && fields.last()=="UNREVIEWED_ENERGY_ONSET" &&
                                         fields[0].toLongOrNull()?.let { it>=0 }==true &&
-                                        fields[1].toDoubleOrNull()?.let { it.isFinite() && it>=4 }==true
+                                        fields[1].toDoubleOrNull()?.let { it.isFinite() && it>=4 }==true &&
+                                        fields[5] in setOf("true","false") &&
+                                        (2..10).filter { it!=5 }.all { column ->
+                                            fields[column].isBlank() || fields[column].toDoubleOrNull()?.let { value ->
+                                                value.isFinite() && when(column) {
+                                                    2,6 -> value>0
+                                                    4 -> value in 0.0..30.0
+                                                    8 -> value in -90.0..90.0
+                                                    9 -> value in -180.0..180.0
+                                                    else -> value>=0
+                                                }
+                                            }==true
+                                        }
                                 }.toList()
                                 rows.map { it.split(',') }
                             }
