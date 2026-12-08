@@ -1,0 +1,31 @@
+services:
+  relay:
+    image: python:3.12-slim
+    command: ["python", "/app/research_relay.py"]
+    network_mode: "service:proxy"
+    environment:
+      SEISMOGUARD_RELAY_TOKEN: ${SEISMOGUARD_RELAY_TOKEN:?required}
+      SEISMOGUARD_RELAY_DB: /data/relay.sqlite3
+    volumes:
+      - ../research_relay.py:/app/research_relay.py:ro
+      - relay_data:/data
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+  proxy:
+    image: caddy:2
+    environment:
+      RELAY_DOMAIN: ${RELAY_DOMAIN:?required}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    restart: unless-stopped
+volumes:
+  relay_data:
+  caddy_data:
+  caddy_config:
