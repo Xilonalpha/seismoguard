@@ -1,0 +1,2 @@
+# Conservative calibration compatibility
+Complex reconstruction rejects digital decimation, nonzero offsets, delays and corrections. Analog stages with unequal gain and normalization frequencies are rejected until independently validated. This is a conservative compatibility restriction, not a claim that such instruments are invalid. Amplitude-only analysis is separate. No synthetic observations are substituted.

@@ -7,7 +7,8 @@ object ResponseInverse {
     }
     fun build(c:StationXml.Channel):Transfer{
         val amplitude=ResponseCascade.build(c)
-        require(c.digitalStages.all{it.factor==1 && it.offset==0 && it.delay==0.0 && it.correction==0.0})
+        require(c.digitalStages.all{it.factor==1 && it.offset==0 && it.delay==0.0 && it.correction==0.0}){"Unsupported digital decimation or timing correction"}
+        require(c.analogStages.all{it.normalizationHz==it.gainHz}){"Unsupported analog gain normalization frequency"}
         require(amplitude.outputUnits.trim().uppercase(java.util.Locale.ROOT) in setOf("COUNT","COUNTS"))
         val units=when(amplitude.inputUnits.trim().uppercase(java.util.Locale.ROOT)){
             "M"->"m";"M/S"->"m/s";"M/S**2","M/S^2","M/S/S"->"m/s²"
