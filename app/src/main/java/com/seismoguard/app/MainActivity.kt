@@ -244,6 +244,24 @@ class MainActivity : AppCompatActivity() {
                 if(collectiveDestinations.isNotEmpty()) collectivePicker.launch(arrayOf("text/*","*/*"))
             }.show()
     }
+    private fun showLocalObservations() {
+            val files=java.io.File(filesDir,"events").listFiles()?.filter {
+                it.isFile && it.name.endsWith(".csv.review.csv") && it.length() in 1L..2_000_000L &&
+                    java.io.File(it.parentFile,it.name.removeSuffix(".review.csv")).isFile
+            }?.sortedByDescending { it.lastModified() }?.take(50).orEmpty()
+            androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("UNREVIEWED_ENERGY_ONSET")
+                .setItems(files.map { it.name.removeSuffix(".csv.review.csv") }.toTypedArray()) { _, index ->
+                    val report=runCatching { files[index].bufferedReader().use { reader -> reader.lineSequence().take(101).joinToString("\n") } }.getOrNull()
+                    androidx.appcompat.app.AlertDialog.Builder(this)
+                        .setTitle("UNREVIEWED_ENERGY_ONSET")
+                        .setMessage(report ?: getString(R.string.sg_feedback_20))
+                        .setPositiveButton(R.string.sg_dialog_close,null).show()
+                }
+                .setMessage(if(files.isEmpty()) getString(R.string.sg_feedback_20) else null)
+                .setNegativeButton(R.string.sg_dialog_close,null).show()
+    }
+
     private fun stationMenu() {
         val groups=listOf(intArrayOf(10,11,7,8,9),intArrayOf(12,13,14,15),intArrayOf(0,1,3,4),intArrayOf(6,16,17,18),intArrayOf(2,5))
         val labels=intArrayOf(R.string.sg_station_group_lan,R.string.sg_station_group_sync,R.string.sg_station_group_identity,R.string.sg_station_group_analysis,R.string.sg_station_group_files)
@@ -262,6 +280,10 @@ class MainActivity : AppCompatActivity() {
                 setTypeface(typeface,android.graphics.Typeface.BOLD)
                 setPadding(0,16.dp(),0,8.dp())
             })
+            if(index==3) panel.addView(MaterialButton(this).apply {
+                text="UNREVIEWED_ENERGY_ONSET"; isAllCaps=false; minHeight=56.dp()
+                setOnClickListener { dialog.dismiss(); showLocalObservations() }
+            },android.widget.LinearLayout.LayoutParams(-1,-2))
             if(index==1) panel.addView(MaterialButton(this).apply {
                 setText(R.string.sg_send_remembered);isAllCaps=false;minHeight=48.dp()
                 setOnClickListener { dialog.dismiss();selectCollectiveDestinations() }
@@ -581,24 +603,6 @@ class MainActivity : AppCompatActivity() {
         spectralHistory = findViewById(R.id.spectralHistory)
         findViewById<MaterialButton>(R.id.btnStations).setOnClickListener { stationMenu() }
         findViewById<MaterialButton>(R.id.btnProfessional).setOnClickListener { ProfessionalDialog.show(this) }
-        findViewById<MaterialButton>(R.id.btnProfessional).setOnLongClickListener {
-            val files=java.io.File(filesDir,"events").listFiles()?.filter {
-                it.isFile && it.name.endsWith(".csv.review.csv") && it.length() in 1L..2_000_000L &&
-                    java.io.File(it.parentFile,it.name.removeSuffix(".review.csv")).isFile
-            }?.sortedByDescending { it.lastModified() }?.take(50).orEmpty()
-            androidx.appcompat.app.AlertDialog.Builder(this)
-                .setTitle("UNREVIEWED_ENERGY_ONSET")
-                .setItems(files.map { it.name.removeSuffix(".csv.review.csv") }.toTypedArray()) { _, index ->
-                    val report=runCatching { files[index].bufferedReader().use { reader -> reader.lineSequence().take(101).joinToString("\n") } }.getOrNull()
-                    androidx.appcompat.app.AlertDialog.Builder(this)
-                        .setTitle("UNREVIEWED_ENERGY_ONSET")
-                        .setMessage(report ?: getString(R.string.sg_feedback_20))
-                        .setPositiveButton(R.string.sg_dialog_close,null).show()
-                }
-                .setMessage(if(files.isEmpty()) getString(R.string.sg_feedback_20) else null)
-                .setNegativeButton(R.string.sg_dialog_close,null).show()
-            true
-        }
         findViewById<MaterialButton>(R.id.btnCalibration).setOnClickListener {
             calibrationCapture?.cancel()
             calibrationCapture=CalibrationCapture(this).also { it.start() }
