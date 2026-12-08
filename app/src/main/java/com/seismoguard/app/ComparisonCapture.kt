@@ -20,7 +20,7 @@ class ComparisonCapture(private val before:ClockAnchor,private val capacity:Int=
         samples.add(sample)
         return true
     }
-    data class Window(val samples:List<MotionSample>,val anchor:ClockAnchor)
+    data class Window(val samples:List<MotionSample>,val anchor:ClockAnchor,val rotation:DoubleArray?=null,val calibration:GeographicMotion.Calibration?=null)
     @Synchronized fun finish(after:ClockAnchor):Window{
         check(!closed)
         closed=true

@@ -142,7 +142,11 @@ class SeismoService : Service(), SensorEventListener {
                             ComparisonWindowStore.clear()
                         } else if(sample.nanos-comparisonStartNs>=20_000_000_000L){
                             comparisonCapture=null
-                            runCatching{capture.finish(clockRead())}.onSuccess{ComparisonWindowStore.publish(it)}
+                            runCatching{capture.finish(clockRead())}.onSuccess{w->
+                                val rotation=comparisonOrientation.snapshot()
+                                val profile=calibrationProfile
+                                ComparisonWindowStore.publish(w.copy(rotation=rotation,calibration=profile?.calibration?.let{GeographicMotion.Calibration(it.bias.copyOf(),it.gain.copyOf())}))
+                            }
                         }
                     }
                 }

@@ -1,0 +1,2 @@
+# Comparison pipeline
+Capture retains the observed initial rotation and measured calibration profile, if available. The offline pipeline refuses missing calibration or orientation and chooses a conservative common frequency band from actual rates and reconstruction corners. Declination is irrelevant to vertical projection. The band and lag range are experimental engineering choices. No UI invocation, independent validation or absolute timing guarantee yet.

@@ -3,6 +3,7 @@ import kotlin.math.*
 /** Conservative motion gate; not proof of stationary installation. */
 class CaptureOrientation {
     private var reference:FloatArray?=null
+    fun snapshot():DoubleArray?=reference?.map{it.toDouble()}?.toDoubleArray()
     fun accept(rotation:FloatArray?,gyro:FloatArray?):Boolean{
         if(rotation==null || gyro==null || rotation.size!=9 || gyro.size!=3 ||
             rotation.any{!it.isFinite()} || gyro.any{!it.isFinite()})return false
