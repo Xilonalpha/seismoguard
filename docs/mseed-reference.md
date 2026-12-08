@@ -1,0 +1,2 @@
+# Independent MiniSEED reference
+ObsPy 1.4.2 writes big-endian MiniSEED 2 fixtures with six encodings and 4096 deterministic test samples each. Kotlin decoding is checked against ObsPy for every sample, timestamp, source ID and rate. Fixtures are synthetic test data only. This does not cover MiniSEED 3, little-endian headers, real observations or all compression edge cases. Reference: https://github.com/obspy/obspy/blob/master/obspy/io/mseed/core.py
