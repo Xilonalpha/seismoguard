@@ -15,3 +15,52 @@ object PhaseCandidates {
   return out
  }
 }
+
+/** Bounded causal energy detector. Outputs unclassified onsets, never earthquake alerts. */
+class StreamingEnergyOnset {
+    private data class Energy(val time: Long, val value: Double)
+    private val recent = java.util.ArrayDeque<Energy>()
+    private val baseline = java.util.ArrayDeque<Energy>()
+    private var previous: MotionSample? = null
+    private var start = 0L
+    private var recentSum = 0.0
+    private var baselineSum = 0.0
+    private var armed = true
+
+    fun reset() {
+        recent.clear(); baseline.clear()
+        previous = null; recentSum = 0.0; baselineSum = 0.0; armed = true
+    }
+
+    fun accept(s: MotionSample): PhaseCandidates.Pick? {
+        if (s.nanos < 0 || !s.x.isFinite() || !s.y.isFinite() || !s.z.isFinite()) {
+            reset(); return null
+        }
+        val p = previous
+        if (p == null || s.nanos <= p.nanos || s.nanos-p.nanos > 500_000_000L) {
+            reset(); previous=s; start=s.nanos; return null
+        }
+        previous=s
+        val dt=(s.nanos-p.nanos)/1e9
+        val e=((s.x.toDouble()-p.x).pow(2)+(s.y.toDouble()-p.y).pow(2)+(s.z.toDouble()-p.z).pow(2))/dt.pow(2)
+        if (!e.isFinite() || recent.size+baseline.size>=20000) { reset(); return null }
+        recent.addLast(Energy(s.nanos,e)); recentSum+=e
+        while(recent.isNotEmpty() && s.nanos-recent.peekFirst().time>500_000_000L) {
+            val item=recent.removeFirst(); recentSum-=item.value
+            baseline.addLast(item); baselineSum+=item.value
+        }
+        while(baseline.isNotEmpty() && s.nanos-baseline.peekFirst().time>5_000_000_000L) {
+            baselineSum-=baseline.removeFirst().value
+        }
+        if(recent.isEmpty()) recentSum=0.0
+        if(baseline.isEmpty()) baselineSum=0.0
+        if(s.nanos-start<5_000_000_000L || baseline.size<10 || recent.size<4) return null
+        val mean=baselineSum/baseline.size
+        if(mean<=1e-12 || !mean.isFinite()) return null
+        val ratio=(recentSum/recent.size)/mean
+        if(!ratio.isFinite()) return null
+        if(ratio<1.5) armed=true
+        if(armed && ratio>=4) { armed=false; return PhaseCandidates.Pick(s.nanos,ratio) }
+        return null
+    }
+}
