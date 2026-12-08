@@ -252,6 +252,18 @@ class SeismoService : Service(), SensorEventListener {
                 val tmp = java.io.File(dir,file.name+".tmp")
                 java.io.FileOutputStream(tmp).use { out -> out.write(csv.toByteArray(Charsets.UTF_8)); out.fd.sync() }
                 check(tmp.renameTo(file))
+                // Local review queue: measured energy onsets are never P_REVIEWED.
+                val reviewFile = java.io.File(dir,file.name+".review.csv")
+                val reviewTmp = java.io.File(dir,reviewFile.name+".tmp")
+                val reviewCsv = buildString {
+                    append("candidate_elapsed_ns,energy_ratio,gnss_estimated_utc_ms,gnss_reported_component_ms,gnss_anchor_age_s,window_complete,sample_rate_hz,max_gap_ms,station_lat,station_lon,station_accuracy_m,status\n")
+                    for (candidate in picks) {
+                        val estimate=timing?.estimate(candidate.nanos)
+                        append("${candidate.nanos},${candidate.ratio},${estimate?.utcMs ?: ""},${estimate?.reportedComponentMs ?: ""},${estimate?.anchorAgeSeconds ?: ""},${recording.complete},${quality.hz ?: ""},${quality.largestGapMs ?: ""},${event.latitude ?: ""},${event.longitude ?: ""},${event.locationAccuracyMeters ?: ""},UNREVIEWED_ENERGY_ONSET\n")
+                    }
+                }
+                java.io.FileOutputStream(reviewTmp).use { out -> out.write(reviewCsv.toByteArray(Charsets.UTF_8)); out.fd.sync() }
+                check(reviewTmp.renameTo(reviewFile))
                 val report = if (!NeuralPicker.installed(this)) getString(R.string.sg_live_11)
                     else if (!recording.complete || declination == null) getString(R.string.sg_service_1)
                     else try {
