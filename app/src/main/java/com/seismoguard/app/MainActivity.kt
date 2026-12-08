@@ -630,7 +630,7 @@ class MainActivity : AppCompatActivity() {
             }.show()
         }
         findViewById<MaterialButton>(R.id.btnExport).setOnClickListener {
-            val file = java.io.File(filesDir,"events").listFiles()?.filter { it.extension == "csv" }?.maxByOrNull { it.lastModified() }
+            val file = java.io.File(filesDir,"events").listFiles()?.filter { it.extension == "csv" && !it.name.endsWith(".review.csv") }?.maxByOrNull { it.lastModified() }
             if (file == null) Toast.makeText(this,getString(R.string.sg_input_23),Toast.LENGTH_SHORT).show()
             else {
                 androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_advanced_13)
