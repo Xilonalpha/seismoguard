@@ -1,0 +1,2 @@
+# Comparison capture
+Bounded, single-use synchronized buffer for actual motion samples. Rejects invalid timestamps, nonfinite values, overflow, discontinuities and wall-clock changes exceeding 20 ms between anchors. This threshold is an engineering choice, not absolute UTC accuracy. Caller must verify stationary orientation and supply calibration. No Android listener or UI wiring yet. Analytical fixtures only.
