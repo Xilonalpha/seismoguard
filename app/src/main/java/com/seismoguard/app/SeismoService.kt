@@ -42,6 +42,8 @@ class SeismoService : Service(), SensorEventListener {
     private var calibrationProfile: CalibrationProfile.Profile? = null
     private var lastSample = -1L
     private var lastUi = -1L
+    private var lastNotification = -1L
+    private var lastBaroUi = -1L
     private val waveform = Waveform(4000)
     private val context = SensorContext()
     private val compensatedRows = java.util.TreeMap<Long, MotionSample>()
@@ -128,6 +130,7 @@ class SeismoService : Service(), SensorEventListener {
                 if (sample.nanos < 0 || !sample.x.isFinite() || !sample.y.isFinite() || !sample.z.isFinite() || sample.nanos <= lastSample) return
                 if (lastSample >= 0 && sample.nanos-lastSample > 500_000_000L) {
                     recorder.finish()?.let { saveRecording(it) }; waveform.clear()
+                    compensatedRows.clear(); contextRows.clear()
                 }
                 lastSample = sample.nanos
                 val compensated = LinearMotion.compensate(sample,context.at("gravity",sample.nanos),context.at("rotation",sample.nanos),calibrationProfile?.calibration)
@@ -175,7 +178,9 @@ class SeismoService : Service(), SensorEventListener {
                 intent.putExtra("isStationary", detector.isStationary())
                 LocalBroadcastManager.getInstance(this).sendBroadcast(intent)
 
-                // Update notificare
+                // Notification cadence is independent of acquisition and event alerts.
+                if(lastNotification >= 0 && event.timestamp-lastNotification < 10_000_000_000L) return
+                lastNotification=event.timestamp
                 val notif = buildNotification(getString(R.string.sg_service_12, linear, detector.getStationarySec(), (if (baroFilter.baseline == null) getString(R.string.sg_live_9) else baroFilter.getStatusString())))
                 val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
                 nm.notify(1, notif)
@@ -183,6 +188,8 @@ class SeismoService : Service(), SensorEventListener {
             Sensor.TYPE_PRESSURE -> {
                 if (event.values.isEmpty() || !event.values[0].isFinite() || event.values[0] <= 0) return
                 baroFilter.onPressureChanged(event.values[0])
+                if(lastBaroUi >= 0 && event.timestamp-lastBaroUi < 1_000_000_000L) return
+                lastBaroUi=event.timestamp
                 val intent = Intent(BROADCAST_BARO)
                 intent.putExtra("baro", (if (baroFilter.baseline == null) getString(R.string.sg_live_9) else baroFilter.getStatusString()))
                 intent.putExtra("delta", baroFilter.lastDelta)
