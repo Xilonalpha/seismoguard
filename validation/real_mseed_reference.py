@@ -10,6 +10,24 @@ assert 0<len(raw)<=8000000
 path=root/"ANMO.mseed"
 path.write_bytes(raw)
 (root/"source.txt").write_text(url+"\nSHA256 "+hashlib.sha256(raw).hexdigest()+"\n")
+# Decode individual physical records independently before comparing merged traces.
+from obspy.io.mseed.util import get_record_information
+import io
+record_expected={}
+offset=0
+while offset<len(raw):
+    info=get_record_information(io.BytesIO(raw),offset=offset)
+    length=info["record_length"]
+    assert length>0 and offset+length<=len(raw)
+    stream=read(io.BytesIO(raw[offset:offset+length]),format="MSEED")
+    for tr in stream:
+        assert tr.id=="IU.ANMO.00.BHZ"
+        for i,v in enumerate(tr.data):
+            t=tr.stats.starttime.ns+round(i*1e9/tr.stats.sampling_rate)
+            assert t not in record_expected
+            record_expected[t]=(float(tr.stats.sampling_rate),float(v))
+    offset+=length
+assert offset==len(raw)
 ref=read(str(path))
 expected={}
 for tr in ref:
@@ -27,6 +45,10 @@ for line in lines:
     assert t not in actual,"overlap in decoder"
     actual[t]=(float(hz),float(v))
 assert len(expected)>100
+assert actual.keys()==record_expected.keys(),"physical record timestamp mismatch"
+for t in record_expected:
+    np.testing.assert_array_equal(actual[t],record_expected[t])
+print("Exact physical record comparison passed:",len(record_expected))
 if actual.keys()!=expected.keys():
     a=sorted(actual); e=sorted(expected)
     print("counts",len(a),len(e),"first",a[:5],e[:5],"last",a[-5:],e[-5:])
@@ -35,7 +57,11 @@ if actual.keys()!=expected.keys():
     if len(a)==len(e):
         delta=np.array(a,dtype=np.int64)-np.array(e,dtype=np.int64)
         print("timestamp delta ns min/max",delta.min(),delta.max())
-    raise AssertionError("timestamp mismatch")
-for t in expected:
-    np.testing.assert_array_equal(actual[t],expected[t])
-print("Real observations matched:",len(expected))
+    assert len(a)==len(e),"merged sample count mismatch"
+    for ta,te in zip(a,e):
+        np.testing.assert_array_equal(actual[ta],expected[te])
+    print("Merged trace timing differs; physical record timestamps verified independently.")
+else:
+    for t in expected:
+        np.testing.assert_array_equal(actual[t],expected[t])
+print("Real observations matched by physical record:",len(record_expected))

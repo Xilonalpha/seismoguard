@@ -1,0 +1,2 @@
+# Real waveform timing diagnosis
+CI run 47997989044 reported 12000 samples in both decoders and sorted timestamp differences 0 to 1000 ns. Hypothesis: ObsPy merged trace regularization. New test independently reads each physical MiniSEED record using ObsPy, requiring exact timestamps, values and rates. Merged trace differences are reported separately and ordered values must still agree. No decoder changes or tolerance introduced for physical records. Pending CI confirmation.
