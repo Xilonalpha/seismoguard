@@ -93,9 +93,11 @@ object StationOutbox {
         .distinct().sorted()
     @Synchronized fun recover(c:Context){
         for(id in pendingIds(c)) {
-            val message=runCatching{read(c,id)}.getOrNull()
+            val message=try { read(c,id) } catch(e:Exception) { schedule(c,id); continue }
             if(message==null) continue
-            val issued=runCatching{StationWire.decode(message.bytes).issuedMs}.getOrNull() ?: continue
+            val issued=try { StationWire.decode(message.bytes).issuedMs } catch(e:Exception) {
+                runCatching { quarantine(c,id) }; continue
+            }
             if(runCatching{deliveredId(c,message.host,message.secret,message.bytes)!=null}.getOrDefault(false)) remove(c,id)
             else if(OutboxPolicy.valid(issued,System.currentTimeMillis())) schedule(c,id)
             else if(issued>0 && System.currentTimeMillis()>=issued) remove(c,id)
@@ -103,6 +105,15 @@ object StationOutbox {
     }
     fun exists(c:Context,id:String)=file(c,id).let{it.exists() || File(it.path+".bak").exists()}
     fun pending(c:Context)=pendingIds(c).size
+    // Preserve unreadable encrypted files; retry transient storage/Keystore failures.
+    @Synchronized fun quarantine(c:Context,id:String) {
+        val source=file(c,id)
+        val target=File(c.noBackupFilesDir,"station-outbox-quarantine").apply{mkdirs()}
+        for (suffix in listOf("", ".bak", ".new")) {
+            val item=File(source.path+suffix)
+            if(item.exists() && !item.renameTo(File(target,id+suffix))) throw IOException("Cannot quarantine outbox entry")
+        }
+    }
     @Synchronized fun read(c:Context,id:String):Message? {
         val f=file(c,id);if(!exists(c,id))return null
         val data=android.util.AtomicFile(f).openRead().use{stream->
@@ -124,13 +135,17 @@ object StationOutbox {
             }
         }
     }
-    @Synchronized fun cancelAll(c:Context){WorkManager.getInstance(c).cancelAllWorkByTag(TAG);dir(c).listFiles()?.forEach{it.delete()}}
+    @Synchronized fun cancelAll(c:Context){WorkManager.getInstance(c).cancelAllWorkByTag(TAG);dir(c).listFiles()?.forEach{it.delete()};File(c.noBackupFilesDir,"station-outbox-quarantine").listFiles()?.forEach{it.delete()}}
 }
 class StationDeliveryWorker(c:Context,p:WorkerParameters):Worker(c,p){
     override fun doWork():Result {
         val id=inputData.getString("id")?:return Result.failure()
         if(isStopped)return Result.retry()
-        val message=try{StationOutbox.read(applicationContext,id)}catch(e:Exception){return Result.failure()}?:return Result.success()
+        val message=try{StationOutbox.read(applicationContext,id)}catch(e:Exception){
+            if(runAttemptCount<5) return Result.retry()
+            try { StationOutbox.quarantine(applicationContext,id) } catch(e:Exception) { return Result.retry() }
+            return Result.failure()
+        }?:return Result.success()
         if (try { StationOutbox.alreadyDelivered(applicationContext,message) } catch(e:Exception) { return Result.retry() }) {
             StationOutbox.remove(applicationContext,id)
             return Result.success()
