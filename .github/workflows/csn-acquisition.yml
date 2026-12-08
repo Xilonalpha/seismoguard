@@ -1,0 +1,37 @@
+name: Caltech real waveform acquisition
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/csn-acquisition.yml'
+permissions:
+  contents: read
+jobs:
+  acquire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Download original archive
+        run: |
+          mkdir -p evidence
+          curl --fail --location --retry 2 --connect-timeout 20 --max-time 240 --max-filesize 100000000 https://web.gps.caltech.edu/~clay/CSN_New_Web/Data/ci11379746.zip -o evidence/ci11379746.zip
+          sha256sum evidence/ci11379746.zip > evidence/SHA256SUMS
+      - name: Inspect archive without extraction
+        run: |
+          python - <<'PY'
+          import zipfile, json
+          with zipfile.ZipFile("evidence/ci11379746.zip") as z:
+              entries = z.infolist()
+              assert entries and len(entries) <= 100000
+              assert sum(e.file_size for e in entries) <= 500000000
+              assert z.testzip() is None
+              with open("evidence/inventory.json","w") as f:
+                  json.dump([dict(name=e.filename,bytes=e.file_size) for e in entries],f,indent=2)
+              print("Archive entries:",len(entries))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: csn-ci11379746-original
+          path: evidence/
+          retention-days: 7
+          if-no-files-found: error
