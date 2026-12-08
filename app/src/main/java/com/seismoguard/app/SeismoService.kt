@@ -42,6 +42,7 @@ class SeismoService : Service(), SensorEventListener {
     private var calibrationProfile: CalibrationProfile.Profile? = null
     private var lastSample = -1L
     private val streamingOnset = StreamingEnergyOnset()
+    private val liveGyro = java.util.ArrayDeque<MotionSample>()
     private var lastUi = -1L
     private var lastNotification = -1L
     private var lastBaroUi = -1L
@@ -124,6 +125,15 @@ class SeismoService : Service(), SensorEventListener {
                 val kind = if(event.sensor.type == Sensor.TYPE_GYROSCOPE) "gyro" else "gravity"
                 if(event.values.size < 3 || event.accuracy == SensorManager.SENSOR_STATUS_UNRELIABLE) context.invalidate(kind)
                 else context.update(kind,event.timestamp,event.values.copyOf(3))
+                if (kind == "gyro") {
+                    if (event.values.size < 3 || event.accuracy == SensorManager.SENSOR_STATUS_UNRELIABLE ||
+                        event.timestamp < 0 || event.values.take(3).any { !it.isFinite() }) liveGyro.clear()
+                    else {
+                        if (liveGyro.isNotEmpty() && event.timestamp <= liveGyro.peekLast().nanos) liveGyro.clear()
+                        liveGyro.addLast(MotionSample(event.timestamp,event.values[0],event.values[1],event.values[2]))
+                        while (liveGyro.size > 2000 || (liveGyro.isNotEmpty() && event.timestamp-liveGyro.peekFirst().nanos > 1_000_000_000L)) liveGyro.removeFirst()
+                    }
+                }
             }
             Sensor.TYPE_ACCELEROMETER -> {
                 if (event.values.size < 3) return
@@ -136,7 +146,11 @@ class SeismoService : Service(), SensorEventListener {
                 lastSample = sample.nanos
                 // Experimental telemetry only: an energy onset is not a confirmed P phase.
                 streamingOnset.accept(sample)?.let { pick ->
-                    val evidence = LiveOnsetEvidence.assess(pick, waveform.snapshot().takeLast(2000) + sample)
+                    val liveWindow = (waveform.snapshot().takeLast(2000) + sample).filter { it.nanos <= pick.nanos && pick.nanos-it.nanos <= 500_000_000L }
+                    val evidence = LiveOnsetEvidence.assess(pick, liveWindow)
+                    val gyroWindow = liveGyro.filter { it.nanos >= (liveWindow.firstOrNull()?.nanos ?: pick.nanos) && it.nanos <= pick.nanos }
+                    val motion = MotionDiagnostics.assess(liveWindow, gyroWindow)
+                    android.util.Log.i("SeismoGuardOnset", "MOTION_CONTEXT gyro_count=${gyroWindow.size} gyro_rms=${motion?.gyroRms} gyro_peak=${motion?.gyroPeak}")
                     android.util.Log.i("SeismoGuardOnset", "UNREVIEWED_ENERGY_ONSET elapsed_ns=${pick.nanos} ratio=${pick.ratio} rectilinearity=${evidence?.rectilinearity} variance=${evidence?.variance} hz=${evidence?.sampleRateHz} gap_ms=${evidence?.largestGapMs} samples=${evidence?.sampleCount}")
                 }
                 val compensated = LinearMotion.compensate(sample,context.at("gravity",sample.nanos),context.at("rotation",sample.nanos),calibrationProfile?.calibration)
@@ -337,6 +351,7 @@ class SeismoService : Service(), SensorEventListener {
     override fun onDestroy() {
         running = false
         streamingOnset.reset()
+        liveGyro.clear()
         comparisonCapture=null
         ComparisonWindowStore.clear()
         sensorManager.unregisterListener(this)
