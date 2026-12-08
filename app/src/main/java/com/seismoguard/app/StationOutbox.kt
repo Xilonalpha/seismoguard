@@ -29,9 +29,7 @@ object StationOutbox {
     @Synchronized fun enqueue(c:Context,host:String,secret:String,bytes:ByteArray):String {
         DynamicDestination.validate(host);LanTransport.key(secret).fill(0)
         val envelope=StationWire.decode(bytes)
-        for (entry in dir(c).listFiles().orEmpty()) {
-            val existingId=entry.name
-            if(!runCatching{UUID.fromString(existingId).toString()==existingId}.getOrDefault(false)) continue
+        for (existingId in pendingIds(c)) {
             val existing=runCatching{read(c,existingId)}.getOrNull() ?: continue
             if(existing.host!=host || existing.secret!=secret) continue
             val previous=runCatching{StationWire.decode(existing.bytes)}.getOrNull() ?: continue
@@ -56,21 +54,33 @@ object StationOutbox {
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL,10,TimeUnit.SECONDS).build()
         WorkManager.getInstance(c).enqueueUniqueWork("station-$id",ExistingWorkPolicy.KEEP,work)
     }
-    fun recover(c:Context){dir(c).listFiles()?.filter{runCatching{UUID.fromString(it.name).toString()==it.name}.getOrDefault(false)}?.forEach{schedule(c,it.name)}}
-    fun exists(c:Context,id:String)=file(c,id).exists()
-    fun pending(c:Context)=dir(c).listFiles()?.count{runCatching{UUID.fromString(it.name).toString()==it.name}.getOrDefault(false)}?:0
-    fun read(c:Context,id:String):Message? {
-        val f=file(c,id);if(!f.exists())return null
-        require(f.length() in 29..(StationWire.MAX_BYTES+512).toLong())
-        val data=f.readBytes();val cipher=Cipher.getInstance("AES/GCM/NoPadding");cipher.init(Cipher.DECRYPT_MODE,key(),GCMParameterSpec(128,data.copyOfRange(0,12)));cipher.updateAAD(id.toByteArray())
+    private fun pendingIds(c:Context):List<String> = dir(c).listFiles().orEmpty()
+        .map{it.name.removeSuffix(".bak")}
+        .filter{runCatching{UUID.fromString(it).toString()==it}.getOrDefault(false)}
+        .distinct().sorted()
+    @Synchronized fun recover(c:Context){
+        for(id in pendingIds(c)) {
+            val message=runCatching{read(c,id)}.getOrNull()
+            if(message==null) continue
+            val issued=runCatching{StationWire.decode(message.bytes).issuedMs}.getOrNull() ?: continue
+            if(OutboxPolicy.valid(issued,System.currentTimeMillis())) schedule(c,id)
+            else if(issued>0 && System.currentTimeMillis()>=issued) remove(c,id)
+        }
+    }
+    fun exists(c:Context,id:String)=file(c,id).let{it.exists() || File(it.path+".bak").exists()}
+    fun pending(c:Context)=pendingIds(c).size
+    @Synchronized fun read(c:Context,id:String):Message? {
+        val f=file(c,id);if(!exists(c,id))return null
+        val data=android.util.AtomicFile(f).openRead().use{stream->
+            val size=stream.channel.size();require(size in 29..(StationWire.MAX_BYTES+512).toLong());stream.readBytes()
+        };val cipher=Cipher.getInstance("AES/GCM/NoPadding");cipher.init(Cipher.DECRYPT_MODE,key(),GCMParameterSpec(128,data.copyOfRange(0,12)));cipher.updateAAD(id.toByteArray())
         val plain=cipher.doFinal(data.copyOfRange(12,data.size))
         try{return DataInputStream(plain.inputStream()).use{val h=it.readUTF();val s=it.readUTF();val n=it.readInt();require(n in 1..StationWire.MAX_BYTES-16);val b=ByteArray(n);it.readFully(b);require(it.read()==-1);Message(h,s,b)}}finally{plain.fill(0)}
     }
     @Synchronized fun remove(c:Context,id:String){android.util.AtomicFile(file(c,id)).delete()}
     @Synchronized fun cancelStation(c:Context,stationId:String) {
         val target=DynamicDestination.encode(stationId)
-        dir(c).listFiles()?.forEach { entry ->
-            val id=entry.name
+        pendingIds(c).forEach { id ->
             if(runCatching{UUID.fromString(id).toString()==id}.getOrDefault(false)) {
                 val message=runCatching{read(c,id)}.getOrNull()
                 if(message?.host==target) {
