@@ -1,0 +1,2 @@
+# Cascade frequency conventions
+Additional StationXML fixture uses Laplace Hz poles and distinct stage reference frequencies (0.5 and 2 Hz), with each stage gain and normalization frequency equal. Overall sensitivity is calculated at 1 Hz. Compare 256 complex coefficients with evalresp. Existing production restrictions remain unchanged. Reference: https://docs.fdsn.org/projects/stationxml/en/latest/response.html . Synthetic test only; CI pending.
