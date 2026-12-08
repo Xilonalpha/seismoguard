@@ -214,6 +214,33 @@ class MainActivity : AppCompatActivity() {
             } else Toast.makeText(this,getString(R.string.sg_input_15),Toast.LENGTH_LONG).show()
         }.show()
     }
+    private var collectiveDestinations: Set<String> = emptySet()
+    private val collectivePicker = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
+        val approved=collectiveDestinations
+        collectiveDestinations=emptySet()
+        if(uri!=null && approved.isNotEmpty()) stationTask {
+            val pick=contentResolver.openInputStream(uri)?.use { ResearchImport.read(it) }?.single()
+                ?: error(getString(R.string.sg_feedback_2))
+            val report=ReviewedStationSync.enqueue(applicationContext,pick,approved)
+            getString(R.string.sg_sync_result,report.queued.size,report.failed.size)
+        }
+    }
+    private fun selectCollectiveDestinations() {
+        val ids=StationCredentials.destinations(applicationContext)
+        if(ids.isEmpty()) {
+            Toast.makeText(this,R.string.sg_feedback_10,Toast.LENGTH_LONG).show()
+            return
+        }
+        val checked=BooleanArray(ids.size)
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle(R.string.sg_send_remembered)
+            .setMultiChoiceItems(ids.toTypedArray(),checked){_,index,value->checked[index]=value}
+            .setNegativeButton(R.string.sg_dialog_cancel,null)
+            .setPositiveButton(R.string.sg_dialog_continue){_,_->
+                collectiveDestinations=ids.filterIndexed{index,_->checked[index]}.toSet()
+                if(collectiveDestinations.isNotEmpty()) collectivePicker.launch(arrayOf("text/*","*/*"))
+            }.show()
+    }
     private fun stationMenu() {
         val groups=listOf(intArrayOf(10,11,7,8,9),intArrayOf(12,13,14,15),intArrayOf(0,1,3,4),intArrayOf(6,16,17,18),intArrayOf(2,5))
         val labels=intArrayOf(R.string.sg_station_group_lan,R.string.sg_station_group_sync,R.string.sg_station_group_identity,R.string.sg_station_group_analysis,R.string.sg_station_group_files)
@@ -231,6 +258,10 @@ class MainActivity : AppCompatActivity() {
                 setTypeface(typeface,android.graphics.Typeface.BOLD)
                 setPadding(0,16.dp(),0,8.dp())
             })
+            if(index==1) panel.addView(MaterialButton(this).apply {
+                setText(R.string.sg_send_remembered);isAllCaps=false;minHeight=48.dp()
+                setOnClickListener { dialog.dismiss();selectCollectiveDestinations() }
+            },android.widget.LinearLayout.LayoutParams(-1,-2))
             ids.forEach { id ->
                 panel.addView(MaterialButton(this).apply {
                     setText(names[id]); isAllCaps=false
