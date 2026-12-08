@@ -3,6 +3,7 @@ package com.seismoguard.app
 object ComparisonWindowStore {
     private var window:ComparisonCapture.Window?=null
     @Synchronized fun publish(value:ComparisonCapture.Window){window=value}
+    @Synchronized fun peek():ComparisonCapture.Window?=window
     @Synchronized fun take():ComparisonCapture.Window?=window.also{window=null}
     @Synchronized fun clear(){window=null}
 }

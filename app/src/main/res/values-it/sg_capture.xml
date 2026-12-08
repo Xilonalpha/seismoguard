@@ -1,0 +1,1 @@
+<resources><string name="sg_capture_start">Acquisisci 20 s</string><string name="sg_capture_wait">Acquisizione in corso…</string><string name="sg_capture_ready">Intervallo UTC acquisito.</string><string name="sg_capture_unavailable">Acquisizione non disponibile. Avvia il monitoraggio e riprova.</string></resources>

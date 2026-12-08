@@ -1,0 +1,1 @@
+<resources><string name="sg_capture_start">Capturează 20 s</string><string name="sg_capture_wait">Capturare în curs…</string><string name="sg_capture_ready">Interval UTC preluat din captură.</string><string name="sg_capture_unavailable">Captură indisponibilă. Pornește monitorizarea și reîncearcă.</string></resources>

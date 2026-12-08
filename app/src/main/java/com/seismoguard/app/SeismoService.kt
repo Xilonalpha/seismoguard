@@ -73,6 +73,7 @@ class SeismoService : Service(), SensorEventListener {
                     ComparisonWindowStore.clear()
                     comparisonCapture=ComparisonCapture(anchor,15000)
                 }
+                if(!running)stopSelf()
                 return START_NOT_STICKY
             }
             ACTION_STOP -> {

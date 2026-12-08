@@ -1,0 +1,1 @@
+<resources><string name="sg_capture_start">20 s erfassen</string><string name="sg_capture_wait">Erfassung läuft…</string><string name="sg_capture_ready">UTC-Intervall übernommen.</string><string name="sg_capture_unavailable">Erfassung nicht verfügbar. Überwachung starten und erneut versuchen.</string></resources>

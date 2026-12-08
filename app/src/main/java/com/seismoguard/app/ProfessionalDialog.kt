@@ -14,6 +14,36 @@ object ProfessionalDialog {
         val start=field("UTC start (ISO 8601)");val end=field("UTC end (ISO 8601)")
         val now=Instant.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS)
         start.setText(now.minusSeconds(600).toString());end.setText(now.minusSeconds(300).toString())
+        val capture=Button(a).apply{text=a.getString(R.string.sg_capture_start);panel.addView(this)}
+        val captureStatus=TextView(a).apply{panel.addView(this)}
+        capture.setOnClickListener{
+            ComparisonWindowStore.clear()
+            val requested=runCatching{a.startService(android.content.Intent(a,SeismoService::class.java).setAction(SeismoService.ACTION_CAPTURE_COMPARISON))}.isSuccess
+            if(!requested){captureStatus.setText(R.string.sg_capture_unavailable);return@setOnClickListener}
+            capture.isEnabled=false
+            captureStatus.setText(R.string.sg_capture_wait)
+            val deadline=android.os.SystemClock.elapsedRealtime()+30000
+            val handler=android.os.Handler(android.os.Looper.getMainLooper())
+            handler.post(object:Runnable{
+                override fun run(){
+                    if(a.isDestroyed || a.isFinishing || !panel.isAttachedToWindow)return
+                    val w=ComparisonWindowStore.peek()
+                    if(w!=null){
+                        val first=w.anchor.estimate(w.samples.first().nanos)
+                        val last=w.anchor.estimate(w.samples.last().nanos)
+                        if(first!=null && last!=null){
+                            start.setText(Instant.ofEpochMilli(first).minusSeconds(1).toString())
+                            end.setText(Instant.ofEpochMilli(last).plusSeconds(1).toString())
+                            captureStatus.setText(R.string.sg_capture_ready)
+                        }else captureStatus.setText(R.string.sg_capture_unavailable)
+                        capture.isEnabled=true
+                    }else if(android.os.SystemClock.elapsedRealtime()>=deadline){
+                        captureStatus.setText(R.string.sg_capture_unavailable)
+                        capture.isEnabled=true
+                    }else handler.postDelayed(this,500)
+                }
+            })
+        }
         val channels=Button(a).apply{text=a.getString(R.string.sg_prof_channels);panel.addView(this)}
         channels.setOnClickListener{
             val n=net.text.toString().trim();val s=sta.text.toString().trim()

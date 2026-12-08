@@ -1,0 +1,1 @@
+<resources><string name="sg_capture_start">Capturar 20 s</string><string name="sg_capture_wait">Capturando…</string><string name="sg_capture_ready">Intervalo UTC recuperado.</string><string name="sg_capture_unavailable">Captura no disponible. Inicia la monitorización y reintenta.</string></resources>

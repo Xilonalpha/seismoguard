@@ -1,0 +1,1 @@
+<resources><string name="sg_capture_start">20秒間記録</string><string name="sg_capture_wait">記録中…</string><string name="sg_capture_ready">UTC区間を取得しました。</string><string name="sg_capture_unavailable">記録できません。監視を開始して再試行してください。</string></resources>

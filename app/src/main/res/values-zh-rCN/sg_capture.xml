@@ -1,0 +1,1 @@
+<resources><string name="sg_capture_start">采集20秒</string><string name="sg_capture_wait">正在采集…</string><string name="sg_capture_ready">已获取UTC时间区间。</string><string name="sg_capture_unavailable">无法采集。请启动监测后重试。</string></resources>
