@@ -318,11 +318,15 @@ class SeismoService : Service(), SensorEventListener {
                 }
                 java.io.FileOutputStream(reviewTmp).use { out -> out.write(reviewCsv.toByteArray(Charsets.UTF_8)); out.fd.sync() }
                 check(reviewTmp.renameTo(reviewFile))
+                var phaseScores:List<NeuralPicker.PhaseScore>? = null
                 val report = if (!NeuralPicker.installed(this)) getString(R.string.sg_live_11)
-                    else if (!recording.complete || declination == null) getString(R.string.sg_service_1)
+                    else if (!recording.complete || declination == null || profile == null) getString(R.string.sg_service_1)
                     else try {
                         val window = NeuralWindow.prepare(oriented,recording.trigger,declination)
-                        if(window == null) getString(R.string.sg_live_12) else NeuralPicker.analyze(this,window)
+                        if(window == null) getString(R.string.sg_live_12) else {
+                            phaseScores=NeuralPicker.infer(this,window)
+                            phaseScores?.joinToString("\n") { getString(R.string.sg_engine_2,it.phase,it.score.toString(),it.elapsedNs.toString()) } ?: getString(R.string.sg_live_11)
+                        }
                     } catch(e: Exception) { getString(R.string.sg_service_2, e.javaClass.simpleName) }
                     catch(e: LinkageError) { getString(R.string.sg_live_13) }
                 java.io.File(dir,file.name+".features.txt").writeText(features?.let { "Descriptive demeaned raw acceleration; not a classifier\nduration_s=${it.durationSeconds}\nnorm_iqr_m_s2=${it.normIqr}\nmax_zero_crossings_per_s=${it.maxCrossingsPerSecond}\nintegrated_norm_m_s=${it.integratedNorm}\nmax_gap_s=${it.maxGapSeconds}" } ?: "Invalid data")
@@ -330,6 +334,18 @@ class SeismoService : Service(), SensorEventListener {
                 diagnosticsFile.writeText("Diagnostic descriptiv; nu clasifică sursa vibrației.\n" +
                     (diagnostics?.let { "AC RMS m/s²=${it.rms}\nAC peak m/s²=${it.peak}\nGyro coverage=${it.gyroCoverage}\nGyro RMS rad/s=${it.gyroRms ?: "indisponibil"}\nGyro peak rad/s=${it.gyroPeak ?: "indisponibil"}" } ?: "Date invalide"))
                 java.io.File(dir,file.name+".calibration.txt").writeText(profile?.let { "utc=${it.utc}\nbias=${it.calibration.bias.joinToString(",")}\ngain=${it.calibration.gain.joinToString(",")}\nresidual=${it.residual}\nMethod: differential gain on Android gravity subtraction; experimental" } ?: "No measured calibration profile")
+                phaseScores?.let { scores ->
+                    val phaseFile=java.io.File(dir,file.name+".phase-scores.csv")
+                    val tmp=java.io.File(dir,phaseFile.name+".tmp")
+                    try {
+                        val csvScores=buildString {
+                            append("phase_candidate,model_score,sensor_elapsed_ns,status\n")
+                            scores.forEach { append("${it.phase},${it.score},${it.elapsedNs},UNVALIDATED_MODEL_SCORE\n") }
+                        }
+                        java.io.FileOutputStream(tmp).use { out->out.write(csvScores.toByteArray(Charsets.UTF_8));out.fd.sync() }
+                        check(tmp.renameTo(phaseFile))
+                    } finally { tmp.delete() }
+                }
                 val reportFile = java.io.File(dir,file.name+".neural.txt")
                 reportFile.writeText("Analiză experimentală; nu este alertă seismică.\nProfil: ${profile?.utc ?: "absent"}; corecție diferențială a sensibilității.\n$report")
                 LocalBroadcastManager.getInstance(this).sendBroadcast(Intent(BROADCAST_ACCEL).putExtra("neural",report))
