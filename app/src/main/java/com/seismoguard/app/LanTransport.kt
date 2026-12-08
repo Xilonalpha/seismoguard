@@ -49,26 +49,28 @@ object LanTransport {
  }
  fun send(host:String,secret:String,bytes:ByteArray):Boolean {
   require(bytes.size in 1..StationWire.MAX_BYTES-16)
-  val k=key(secret);Socket().use{s->s.connect(InetSocketAddress(localAddress(host),PORT),5000);s.soTimeout=5000
+  val k=key(secret);try { Socket().use{s->s.connect(InetSocketAddress(localAddress(host),PORT),5000);s.soTimeout=5000
    // Unique challenge prevents replay of acknowledgements even for identical payloads.
    val request=ByteArray(16).also{random.nextBytes(it)}+bytes
    write(s.getOutputStream(),request,k)
    return confirmed(request,read(s.getInputStream(),k))
-  }
+  } } finally { k.fill(0) }
  }
  data class Reception(val accepted:Int,val rejected:Int,val failed:Int)
- fun receiveMany(bind:String,secret:String,seconds:Int=60,maxConnections:Int=32,onBound:()->Unit={},cancelled:()->Boolean={false},accept:(ByteArray)->Boolean):Reception {
+ fun receiveMany(bind:String,secret:String,seconds:Int=60,maxConnections:Int=32,onBound:()->Unit={},cancelled:()->Boolean={false},continuous:Boolean=false,accept:(ByteArray)->Boolean):Reception {
   require(seconds in 1..300 && maxConnections in 1..128)
   val k=key(secret);var accepted=0;var rejected=0;var failed=0
-  val deadline=System.nanoTime()+seconds*1_000_000_000L
-  ServerSocket().use{server->server.reuseAddress=true;server.bind(bindAddress(bind));onBound()
-   repeat(maxConnections){
+  val deadline=if(continuous) Long.MAX_VALUE else System.nanoTime()+seconds*1_000_000_000L
+  try { ServerSocket().use{server->server.reuseAddress=true;server.bind(bindAddress(bind));onBound()
+   var connections=0
+   while(continuous || connections<maxConnections){
     val remaining=(deadline-System.nanoTime())/1_000_000
     if(cancelled() || remaining<=0)return Reception(accepted,rejected,failed)
     server.soTimeout=remaining.coerceAtMost(1000).toInt().coerceAtLeast(1)
     // Poll until the deadline, not merely until the first idle interval.
     var client:Socket?=null
-    while(client==null){val left=(deadline-System.nanoTime())/1_000_000;if(cancelled() || left<=0)return Reception(accepted,rejected,failed);server.soTimeout=left.coerceAtMost(1000).toInt().coerceAtLeast(1);client=try{server.accept()}catch(e:SocketTimeoutException){null}}
+    while(client==null){val left=(deadline-System.nanoTime())/1_000_000;if(cancelled() || left<=0)return Reception(accepted,rejected,failed);server.soTimeout=left.coerceAtMost(if(continuous) 5000 else 1000).toInt().coerceAtLeast(1);client=try{server.accept()}catch(e:SocketTimeoutException){null}}
+    connections++
     client.use{s->try{
      require(allowedPeer(s.inetAddress) && allowedPeer(s.localAddress));s.soTimeout=((deadline-System.nanoTime())/1_000_000).coerceIn(1,5000).toInt()
      val request=read(s.getInputStream(),k);require(request.size>16)
@@ -76,6 +78,6 @@ object LanTransport {
      write(s.getOutputStream(),acknowledgement(request,ok),k)
     }catch(e:Exception){failed++}}
    }
-  };return Reception(accepted,rejected,failed)
+  };return Reception(accepted,rejected,failed) } finally { k.fill(0) }
  }
 }
