@@ -4,7 +4,7 @@ import android.content.Context
 
 /** Transport only: never converts a sensor trigger into a reviewed phase arrival. */
 object ReviewedStationSync {
-    data class Report(val queued: Map<String,String>, val failed: List<String>)
+    data class Report(val queued: Map<String,String>, val failed: List<String>, val pending: Map<String,String>, val delivered: Map<String,String>)
 
     fun enqueue(context: Context, pick: StationExchange.Pick, approvedDestinations: Set<String>): Report {
         require(approvedDestinations.isNotEmpty())
@@ -16,15 +16,22 @@ object ReviewedStationSync {
         val signed = StationIdentity.export(context,pick)
         val queued = linkedMapOf<String,String>()
         val failed = mutableListOf<String>()
+        val pending = linkedMapOf<String,String>()
+        val delivered = linkedMapOf<String,String>()
         for (id in approvedDestinations.sorted()) {
             try {
                 require(id != pick.station)
                 val secret = requireNotNull(StationCredentials.read(context,id))
-                queued[id] = StationOutbox.enqueue(context,DynamicDestination.encode(id),secret,signed)
+                val result = StationOutbox.submit(context,DynamicDestination.encode(id),secret,signed)
+                when(result.state) {
+                    StationOutbox.DeliveryState.NEW -> queued[id]=result.id
+                    StationOutbox.DeliveryState.PENDING -> pending[id]=result.id
+                    StationOutbox.DeliveryState.DELIVERED -> delivered[id]=result.id
+                }
             } catch (e: Exception) {
                 failed.add(id)
             }
         }
-        return Report(queued,failed)
+        return Report(queued,failed,pending,delivered)
     }
 }
