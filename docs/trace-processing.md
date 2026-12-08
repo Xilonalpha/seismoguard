@@ -1,0 +1,2 @@
+# Trace processing
+Blackman-windowed sinc low-pass with discarded edges, explicit cutoff and kernel width. Stopband attenuation depends on these parameters; no universal anti-alias guarantee. Diagnostic lag search maximizes signed Pearson correlation over discrete shifts; overlap length can vary, and a peak does not establish a common seismic event or distinguish clock offset from propagation. No sensor/UI integration or independent validation yet.
