@@ -44,8 +44,15 @@ object NeuralPicker {
             install(c, body.byteStream(), body.contentLength().takeIf { it >= 0 })
         }
     }
-    @Synchronized fun analyze(c:Context,w:PhaseNetInput.Window):String {
-        if(!file(c).isFile) return c.getString(R.string.sg_live_11)
+    data class PhaseScore(val phase:String,val score:Float,val elapsedNs:Long)
+    fun analyze(c:Context,w:PhaseNetInput.Window):String {
+        val scores=infer(c,w) ?: return c.getString(R.string.sg_live_11)
+        return scores.joinToString("\n") { c.getString(R.string.sg_engine_2,it.phase,it.score.toString(),it.elapsedNs.toString()) }
+    }
+    @Synchronized fun infer(c:Context,w:PhaseNetInput.Window):List<PhaseScore>? {
+        if(!file(c).isFile) return null
+        require(w.startNs>=0 && w.startNs<=Long.MAX_VALUE-30_000_000_000L)
+        require(w.channels.size==3 && w.channels.all { it.size==3001 && it.all { v->v.isFinite() } })
         OrtSession.SessionOptions().use { opts ->
             opts.setIntraOpNumThreads(2)
             env.createSession(file(c).absolutePath,opts).use { s ->
@@ -57,7 +64,7 @@ object NeuralPicker {
                         require(output.remaining()==9003)
                         val values=FloatArray(9003); output.get(values)
                         require(values.all{it.isFinite() && it in 0f..1f})
-                        return listOf("P","S").joinToString("\n") { phase -> val row=phases.indexOf(phase)*3001; val i=(0..3000).maxByOrNull{values[row+it]}!!; c.getString(R.string.sg_engine_2, phase, values[row+i].toString(), (w.startNs+i*PhaseNetInput.STEP_NS).toString()) }
+                        return listOf("P","S").map { phase -> val row=phases.indexOf(phase)*3001; val i=(0..3000).maxByOrNull{values[row+it]}!!; PhaseScore(phase,values[row+i],w.startNs+i*PhaseNetInput.STEP_NS) }
                     }
                 }
             }
