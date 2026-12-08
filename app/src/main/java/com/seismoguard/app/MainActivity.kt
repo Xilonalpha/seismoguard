@@ -268,14 +268,30 @@ class MainActivity : AppCompatActivity() {
                                         fields[0].toLongOrNull()?.let { it>=0 }==true &&
                                         fields[1].toDoubleOrNull()?.let { it.isFinite() && it>=4 }==true
                                 }.toList()
-                                if(rows.isEmpty()) null else (listOf(header)+rows).joinToString("\n")
+                                rows.map { it.split(',') }
                             }
                         }.getOrNull()
                         runOnUiThread {
-                            if(!isFinishing && !isDestroyed) androidx.appcompat.app.AlertDialog.Builder(this)
-                                .setTitle(R.string.sg_unreviewed_observations)
-                                .setMessage(report ?: getString(R.string.sg_feedback_20))
-                                .setPositiveButton(R.string.sg_dialog_close,null).show()
+                            if(!isFinishing && !isDestroyed) {
+                                val candidates=report.orEmpty()
+                                val dialog=androidx.appcompat.app.AlertDialog.Builder(this)
+                                    .setTitle(R.string.sg_unreviewed_observations)
+                                    .setNegativeButton(R.string.sg_dialog_close,null)
+                                if(candidates.isEmpty()) dialog.setMessage(R.string.sg_feedback_20)
+                                else dialog.setItems(candidates.map { row ->
+                                    val utc=row[2].toDoubleOrNull()?.takeIf { it.isFinite() && it>0 }
+                                    val time=utc?.let { java.text.DateFormat.getDateTimeInstance().format(java.util.Date(it.toLong())) } ?: "—"
+                                    "$time · E × ${row[1]}"
+                                }.toTypedArray()) { _, selected ->
+                                    val row=candidates[selected]
+                                    val details=listOf("elapsed ns" to row[0],"E ratio" to row[1],"UTC ms (GNSS)" to row[2],"GNSS component ms" to row[3],"GNSS age s" to row[4],"window complete" to row[5],"Hz" to row[6],"gap ms" to row[7],"lat" to row[8],"lon" to row[9],"accuracy m" to row[10])
+                                    androidx.appcompat.app.AlertDialog.Builder(this)
+                                        .setTitle(R.string.sg_unreviewed_observations)
+                                        .setMessage(details.joinToString("\n") { (label,value) -> "$label: ${value.ifBlank { "—" }}" })
+                                        .setPositiveButton(R.string.sg_dialog_close,null).show()
+                                }
+                                dialog.show()
+                            }
                         }
                     }.start()
                 }
