@@ -26,3 +26,13 @@ jobs:
           /tmp/kotlin/kotlinc/bin/kotlinc "$p/InstrumentResponse.kt" "$p/StationXml.kt" "$p/DigitalResponse.kt" "$p/MiniSeed3.kt" "$p/Steim.kt" validation/ResponseProbe.kt -include-runtime -d /tmp/response.jar
           java -jar /tmp/response.jar > response.csv
           python validation/response_reference.py response.csv
+          /tmp/kotlin/kotlinc/bin/kotlinc "$p/InstrumentResponse.kt" "$p/StationXml.kt" "$p/DigitalResponse.kt" "$p/MiniSeed3.kt" "$p/Steim.kt" validation/DigitalResponseProbe.kt -include-runtime -d /tmp/digital.jar
+          java -jar /tmp/digital.jar > digital-response.csv
+          python validation/digital_response_reference.py digital-response.csv
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: response-reference-vectors
+          path: |
+            response.csv
+            digital-response.csv

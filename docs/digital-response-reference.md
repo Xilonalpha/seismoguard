@@ -1,0 +1,2 @@
+# Digital response reference
+Four deterministic FIR/IIR cases (including even and odd FIR symmetry) are compared with SciPy freqz at 513 frequencies each, including DC and Nyquist. Complex coefficients, not wrapped phase angles, are compared with absolute and relative tolerances 1e-10. This does not validate arbitrary IIR stability, StationXML normalization, decimation timing, or complete evalresp behavior. No real observations are represented by these fixtures.
