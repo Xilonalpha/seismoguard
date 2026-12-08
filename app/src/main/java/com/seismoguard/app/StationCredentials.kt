@@ -56,6 +56,13 @@ object StationCredentials {
         return try { plain.toString(Charsets.US_ASCII).also { LanTransport.key(it).fill(0) } }
             finally { plain.fill(0) }
     }
+    /** Only explicitly saved dynamic destinations; discovery alone never authorizes delivery. */
+    @Synchronized fun destinations(context: Context): List<String> =
+        File(context.noBackupFilesDir, "station-credentials").listFiles()
+            ?.map { it.name.removeSuffix(".bak") }
+            ?.filter { DynamicDestination.validId(it) }
+            ?.distinct()?.sorted() ?: emptyList()
+
     @Synchronized fun remove(context: Context, id: String) {
         file(context,id).delete()
     }
