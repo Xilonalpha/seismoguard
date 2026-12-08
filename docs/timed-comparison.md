@@ -1,0 +1,2 @@
+# UTC trace comparison
+Pearson correlation on overlapping UTC intervals using linear interpolation of contiguous, already band-limited acceleration traces. Caller must perform anti-alias filtering before downsampling; bandHighHz is a declared precondition, not measured bandwidth. Unknown absolute clock uncertainty stays unknown. No lag search, distance correction, event association, phone sensor integration or real-data validation yet. ClockAnchor wall-clock estimates are not GNSS accuracy guarantees.
