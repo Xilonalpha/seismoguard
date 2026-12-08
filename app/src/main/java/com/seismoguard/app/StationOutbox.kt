@@ -42,7 +42,7 @@ object StationOutbox {
         val editor=prefs.edit()
         for((k,v) in prefs.all) {
             val stamp=(v as? String)?.substringBefore(':')?.toLongOrNull()
-            if(stamp==null || now-stamp>OutboxPolicy.VALIDITY_MS) editor.remove(k)
+            if(stamp==null || !OutboxPolicy.valid(stamp,now)) editor.remove(k)
         }
         editor.putString(receiptKey(message.host,message.secret,message.bytes),"$now:$id")
         check(editor.commit())
@@ -52,19 +52,22 @@ object StationOutbox {
         val stamp=value.substringBefore(':').toLongOrNull() ?: return null
         return value.substringAfter(':').takeIf{OutboxPolicy.valid(stamp,System.currentTimeMillis())}
     }
+    @Synchronized fun alreadyDelivered(c:Context,message:Message):Boolean =
+        deliveredId(c,message.host,message.secret,message.bytes)!=null
     enum class DeliveryState { NEW, PENDING, DELIVERED }
     data class Submission(val id:String,val state:DeliveryState)
     fun enqueue(c:Context,host:String,secret:String,bytes:ByteArray):String = submit(c,host,secret,bytes).id
     @Synchronized fun submit(c:Context,host:String,secret:String,bytes:ByteArray):Submission {
         DynamicDestination.validate(host);LanTransport.key(secret).fill(0)
         val envelope=StationWire.decode(bytes)
+        require(OutboxPolicy.valid(envelope.issuedMs,System.currentTimeMillis()))
         deliveredId(c,host,secret,bytes)?.let{return Submission(it,DeliveryState.DELIVERED)}
         for (existingId in pendingIds(c)) {
             val existing=runCatching{read(c,existingId)}.getOrNull() ?: continue
             if(existing.host!=host || existing.secret!=secret) continue
             val previous=runCatching{StationWire.decode(existing.bytes)}.getOrNull() ?: continue
             if(previous.station==envelope.station && previous.csv==envelope.csv &&
-                System.currentTimeMillis()-previous.issuedMs in 0..86400000L) {
+                OutboxPolicy.valid(previous.issuedMs,System.currentTimeMillis())) {
                 schedule(c,existingId)
                 return Submission(existingId,DeliveryState.PENDING)
             }
@@ -128,6 +131,10 @@ class StationDeliveryWorker(c:Context,p:WorkerParameters):Worker(c,p){
         val id=inputData.getString("id")?:return Result.failure()
         if(isStopped)return Result.retry()
         val message=try{StationOutbox.read(applicationContext,id)}catch(e:Exception){return Result.failure()}?:return Result.success()
+        if (try { StationOutbox.alreadyDelivered(applicationContext,message) } catch(e:Exception) { return Result.retry() }) {
+            StationOutbox.remove(applicationContext,id)
+            return Result.success()
+        }
         val decision=try{OutboxPolicy.attempt(StationWire.decode(message.bytes).issuedMs,System.currentTimeMillis()){
             val host=DynamicResolver.resolve(applicationContext,message.host){isStopped || !StationOutbox.exists(applicationContext,id)}
             if(isStopped || !StationOutbox.exists(applicationContext,id)) throw IOException("Delivery cancelled")
