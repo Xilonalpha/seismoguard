@@ -325,14 +325,16 @@ class MainActivity : AppCompatActivity() {
         refresh.setOnClickListener {
             refresh.isEnabled = false
             Thread {
-                val online = runCatching { CatalogSync.fetch(applicationContext,CatalogClient.Source.USGS) }
+                val online = CatalogClient.Source.values().any { source ->
+                    runCatching { CatalogSync.fetch(applicationContext,source) }.isSuccess
+                }
                 val result = runCatching { CatalogStore(applicationContext).use { it.recent() } }
                 runOnUiThread {
                     if (!isDestroyed && !isFinishing) {
                         refresh.isEnabled = true
                         result.onSuccess { events ->
                             val count = map.setEvents(events)
-                            mapStatus.text = (if(count == 0) getString(R.string.sg_map_empty) else getString(R.string.sg_map_count, count)) + if(online.isFailure) "\n"+getString(R.string.sg_feedback_17) else ""
+                            mapStatus.text = (if(count == 0) getString(R.string.sg_map_empty) else getString(R.string.sg_map_count, count)) + if(!online) "\n"+getString(R.string.sg_feedback_17) else ""
                         }.onFailure { mapStatus.setText(R.string.sg_feedback_17) }
                     }
                 }
