@@ -1,0 +1,2 @@
+# Offline phone/station comparison
+Connects existing geographic orientation, measured calibration, zero-phase phone bandpass, clock anchor, station acceleration, antialias filter and lag search. Caller must supply stationary phone data, surveyed orientation and measured calibration. Station vertical channel and acceleration units required. Absolute clock uncertainty remains unknown. Phone and station passbands are not identical; correlation is diagnostic only. No live capture/UI wiring or event attribution yet.
