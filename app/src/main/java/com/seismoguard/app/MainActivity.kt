@@ -253,7 +253,8 @@ class MainActivity : AppCompatActivity() {
             runOnUiThread {
                 if(isFinishing || isDestroyed) return@runOnUiThread
                 val builder=androidx.appcompat.app.AlertDialog.Builder(this)
-                    .setTitle(R.string.sg_unreviewed_observations)
+                    .setTitle(if(excluded) "Excluded observations" else getString(R.string.sg_unreviewed_observations))
+                    .setNeutralButton(if(excluded) "Pending" else "Excluded") { _, _ -> showLocalObservations(!excluded) }
                     .setNegativeButton(R.string.sg_dialog_close,null)
                 if(files.isEmpty()) builder.setMessage(R.string.sg_feedback_20)
                 else builder.setItems(files.map { it.name.removeSuffix(".csv.review.csv") }.toTypedArray()) { _, index ->
@@ -293,7 +294,7 @@ class MainActivity : AppCompatActivity() {
                                         .digest((files[index].name+"\n"+row.joinToString(",")).toByteArray(Charsets.UTF_8))
                                     return bytes.joinToString("") { "%02x".format(it.toInt() and 255) }
                                 }
-                                val candidates=report.orEmpty().filter { decisions.getBoolean(candidateKey(it),false)==excluded }
+                                val candidates=report.orEmpty().filter { decisions.getBoolean(candidateKey(it),false)==excluded }.sortedBy { it[0].toLong() }
                                 val dialog=androidx.appcompat.app.AlertDialog.Builder(this)
                                     .setTitle(if(excluded) "Excluded observations" else getString(R.string.sg_unreviewed_observations))
                                     .setNeutralButton(if(excluded) "Pending" else "Excluded") { _, _ -> showLocalObservations(!excluded) }
