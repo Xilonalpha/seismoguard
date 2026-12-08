@@ -12,6 +12,8 @@ class LanReceiverService : Service() {
     private val running = AtomicBoolean(false)
     private var worker: Thread? = null
     private var analysisWorker: Thread? = null
+    private val analysisSignal = java.util.concurrent.Semaphore(0)
+    private fun signalAnalysis() { if(analysisSignal.availablePermits()==0) analysisSignal.release() }
     override fun onBind(intent: Intent?): IBinder? = null
     private fun notification(message: String): Notification {
         val stop = PendingIntent.getService(this, 0, Intent(this, javaClass).setAction("STOP"), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
@@ -26,6 +28,10 @@ class LanReceiverService : Service() {
         if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(NotificationChannel("lan_receiver",getString(R.string.sg_service_5),NotificationManager.IMPORTANCE_LOW))
         startForeground(38471,notification(getString(R.string.sg_service_6)))
         running.set(true)
+        analysisSignal.drainPermits()
+        val configPrefs=getSharedPreferences("collective",MODE_PRIVATE)
+        val configListener=android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key -> if(key=="config" || key==null) signalAnalysis() }
+        configPrefs.registerOnSharedPreferenceChangeListener(configListener)
         analysisWorker=Thread {
             var previous: Pair<String,List<StationExchange.Pick>>?=null
             try {
@@ -45,10 +51,12 @@ class LanReceiverService : Service() {
                                 }
                             }
                         } catch(e:Exception) { nm.cancel(38472); previous=null }
-                        Thread.sleep(15000)
+                        analysisSignal.tryAcquire(if(raw==null) 300L else 60L,java.util.concurrent.TimeUnit.SECONDS)
+                        analysisSignal.drainPermits()
                     }
                 }
             } catch(e:InterruptedException) { Thread.currentThread().interrupt() }
+            finally { configPrefs.unregisterOnSharedPreferenceChangeListener(configListener) }
         }.also{it.start()}
         worker=Thread {
             var total=0L
@@ -58,7 +66,9 @@ class LanReceiverService : Service() {
                         val discovery=LanDiscovery(applicationContext){}
                         try {
                             val result=LanTransport.receiveMany(host,secret,seconds=300,maxConnections=128,onBound={runCatching{discovery.advertise()}},cancelled={!running.get()}) { bytes ->
-                                running.get() && store.accept(bytes,System.currentTimeMillis(),allowRetry=true)!=null
+                                val accepted=running.get() && store.accept(bytes,System.currentTimeMillis(),allowRetry=true)!=null
+                                if(accepted) signalAnalysis()
+                                accepted
                             }
                             total+=result.accepted
                             if(running.get()) nm.notify(38471,notification(getString(R.string.sg_service_9, total.toString())))
@@ -73,5 +83,5 @@ class LanReceiverService : Service() {
         }.also{it.start()}
         return START_NOT_STICKY
     }
-    override fun onDestroy(){running.set(false);worker?.interrupt();analysisWorker?.interrupt();getSystemService(NotificationManager::class.java).cancel(38472);super.onDestroy()}
+    override fun onDestroy(){running.set(false);signalAnalysis();worker?.interrupt();analysisWorker?.interrupt();getSystemService(NotificationManager::class.java).cancel(38472);super.onDestroy()}
 }
