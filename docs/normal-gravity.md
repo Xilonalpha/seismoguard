@@ -1,0 +1,1 @@
+Normal gravity prefill uses WGS84 Somigliana and first-order free-air correction with a recent authorized location including altitude. It is an estimate, not a measured local gravity reference. No location means manual input remains. No location is sent to a server by this calculation. Tests and device validation pending.

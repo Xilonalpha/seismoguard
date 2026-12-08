@@ -17,8 +17,16 @@ class CalibrationCapture(private val activity: MainActivity) : SensorEventListen
     private var gravity=0.0
     fun start() {
         cancel()
+        val fix=runCatching{
+            val lm=activity.getSystemService(Context.LOCATION_SERVICE) as android.location.LocationManager
+            lm.getProviders(true).mapNotNull{lm.getLastKnownLocation(it)}
+                .filter{it.hasAccuracy() && it.accuracy<=10000 && it.hasAltitude() && SystemClock.elapsedRealtimeNanos()-it.elapsedRealtimeNanos in 0L..300_000_000_000L}
+                .minByOrNull{it.accuracy}
+        }.getOrNull()
+        val modeled=fix?.let{NormalGravity.estimate(it.latitude,it.altitude)}
         val input=android.widget.EditText(activity).apply { hint=activity.getString(R.string.sg_cal_0); inputType=8194 }
-        dialog=AlertDialog.Builder(activity).setTitle(activity.getString(R.string.sg_cal_1)).setMessage(activity.getString(R.string.sg_cal_2)).setView(input).setNegativeButton(activity.getString(R.string.sg_dialog_cancel),null).setPositiveButton(activity.getString(R.string.sg_dialog_continue)){_,_->
+        if(modeled!=null)input.setText(String.format(java.util.Locale.ROOT,"%.6f",modeled))
+        dialog=AlertDialog.Builder(activity).setTitle(activity.getString(R.string.sg_cal_1)).setMessage(activity.getString(R.string.sg_cal_2)+if(modeled!=null)"\n"+activity.getString(R.string.sg_gravity_model) else "").setView(input).setNegativeButton(activity.getString(R.string.sg_dialog_cancel),null).setPositiveButton(activity.getString(R.string.sg_dialog_continue)){_,_->
             val g=input.text.toString().toDoubleOrNull()
             if(g==null || !g.isFinite() || g !in 9.7..9.9 || sensor==null) message(activity.getString(R.string.sg_cal_3)) else { gravity=g; next() }
         }.show()
