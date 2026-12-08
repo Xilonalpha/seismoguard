@@ -36,6 +36,8 @@ def main():
             raise ValueError("Unsupported label")
         identity = m["volume"] + ":" + m["dataset_path"]
         source = m["source"] + " | " + m["metadata_reference"]
+        if m["label"] == "VERIFIED_NEGATIVE":
+            source += " | negative label: " + m["negative_label_reference"]
         row = [identity, source, m["label"], str(reference) if reference is not None else "", waveform.name, digest]
         if identity in ids or any((not v.strip() and i != 3) or any(c in v for c in "\t\r\n") for i,v in enumerate(row)):
             raise ValueError("Duplicate identity or invalid manifest field")
