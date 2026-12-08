@@ -1,0 +1,2 @@
+# Real waveform reference
+Historical EarthScope IU.ANMO.00.BHZ request, 2010-02-27 06:30–06:40 UTC, subset of the official dataselect example https://service.earthscope.org/fdsnws/dataselect/1/ . Download once per explicit run or workflow change, preserve bytes, URL and SHA-256, compare sample values, rates and exact UTC timestamps with ObsPy. Missing data, overlaps, network failures or mismatches fail the test. No synthetic fallback. Availability and results pending CI. This validates decoding only, not detection or calibration.
