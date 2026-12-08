@@ -9,6 +9,13 @@ import java.nio.FloatBuffer
 /** Experimental inference; never promotes a model score to a confirmed earthquake. */
 object NeuralPicker {
     private val env by lazy { OrtEnvironment.getEnvironment() }
+    private var cached:OrtSession?=null
+    private var cachedPhases:List<String>?=null
+    @Synchronized fun release(){
+        val old=cached
+        cached=null;cachedPhases=null
+        old?.close()
+    }
     private fun file(c: Context) = File(c.filesDir,"phasenet.onnx")
     fun installed(c: Context) = file(c).isFile
     private fun contract(s: OrtSession): List<String> {
@@ -29,6 +36,7 @@ object NeuralPicker {
         try {
             val hash = input.use { src -> tmp.outputStream().use { dst -> ModelTransfer.copy(src,dst,expected) } }
             OrtSession.SessionOptions().use { opts -> env.createSession(tmp.absolutePath,opts).use { contract(it) } }
+            release()
             check(tmp.renameTo(file(c)))
             return c.getString(R.string.sg_engine_0, hash)
         } finally { tmp.delete() }
@@ -50,13 +58,20 @@ object NeuralPicker {
         return scores.joinToString("\n") { c.getString(R.string.sg_engine_2,it.phase,it.score.toString(),it.elapsedNs.toString()) }
     }
     @Synchronized fun infer(c:Context,w:PhaseNetInput.Window):List<PhaseScore>? {
-        if(!file(c).isFile) return null
+        if(!file(c).isFile) { release();return null }
         require(w.startNs>=0 && w.startNs<=Long.MAX_VALUE-30_000_000_000L)
         require(w.channels.size==3 && w.channels.all { it.size==3001 && it.all { v->v.isFinite() } })
-        OrtSession.SessionOptions().use { opts ->
-            opts.setIntraOpNumThreads(2)
-            env.createSession(file(c).absolutePath,opts).use { s ->
-                val phases=contract(s)
+        if(cached==null){
+            OrtSession.SessionOptions().use { opts ->
+                opts.setIntraOpNumThreads(2)
+                val session=env.createSession(file(c).absolutePath,opts)
+                try { cachedPhases=contract(session);cached=session }
+                catch(e:Throwable){session.close();throw e}
+            }
+        }
+        val s=requireNotNull(cached)
+        val phases=requireNotNull(cachedPhases)
+        try {
                 val flat=FloatArray(9003){i->w.channels[i/3001][i%3001]*kotlin.math.sqrt(3000f/3001f)}
                 OnnxTensor.createTensor(env,FloatBuffer.wrap(flat),longArrayOf(1,3,3001)).use { t ->
                     s.run(mapOf(s.inputNames.single() to t)).use { r ->
@@ -67,7 +82,6 @@ object NeuralPicker {
                         return listOf("P","S").map { phase -> val row=phases.indexOf(phase)*3001; val i=(0..3000).maxByOrNull{values[row+it]}!!; PhaseScore(phase,values[row+i],w.startNs+i*PhaseNetInput.STEP_NS) }
                     }
                 }
-            }
-        }
+        } catch(e:Exception){release();throw e}
     }
 }
