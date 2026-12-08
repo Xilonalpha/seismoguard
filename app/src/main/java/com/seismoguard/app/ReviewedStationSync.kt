@@ -11,6 +11,7 @@ object ReviewedStationSync {
         require(approvedDestinations.all { DynamicDestination.validId(it) })
         require(pick.phase == "P_REVIEWED")
         require(pick.station == StationIdentity.id())
+        require(pick.station !in approvedDestinations) { "Cannot synchronize to the originating station" }
         val remembered = StationCredentials.destinations(context).toSet()
         require(remembered.containsAll(approvedDestinations))
         val signed = StationIdentity.export(context,pick)
@@ -20,7 +21,6 @@ object ReviewedStationSync {
         val delivered = linkedMapOf<String,String>()
         for (id in approvedDestinations.sorted()) {
             try {
-                require(id != pick.station)
                 val secret = requireNotNull(StationCredentials.read(context,id))
                 val result = StationOutbox.submit(context,DynamicDestination.encode(id),secret,signed)
                 when(result.state) {
