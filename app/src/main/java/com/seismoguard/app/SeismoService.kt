@@ -16,6 +16,7 @@ class SeismoService : Service(), SensorEventListener {
     companion object {
         const val ACTION_START = "START"
         const val ACTION_STOP = "STOP"
+        const val ACTION_CAPTURE_COMPARISON = "CAPTURE_COMPARISON"
         const val BROADCAST_ACCEL = "accel_update"
         const val BROADCAST_BARO = "baro_update"
         const val BROADCAST_QUAKE = "quake_detected"
@@ -29,6 +30,14 @@ class SeismoService : Service(), SensorEventListener {
     private lateinit var baroFilter: BarometerFilter
     private lateinit var locationSync: LocationTimeSync
     private var running = false
+    private var comparisonCapture: ComparisonCapture? = null
+    private var comparisonStartNs = 0L
+    private fun clockRead():ClockAnchor {
+        val a=SystemClock.elapsedRealtimeNanos()
+        val utc=System.currentTimeMillis()
+        val b=SystemClock.elapsedRealtimeNanos()
+        return ClockAnchor(a+(b-a)/2,utc,b-a)
+    }
     private var calibrationProfile: CalibrationProfile.Profile? = null
     private var lastSample = -1L
     private var lastUi = -1L
@@ -57,6 +66,15 @@ class SeismoService : Service(), SensorEventListener {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
+            ACTION_CAPTURE_COMPARISON -> {
+                if(running && comparisonCapture==null){
+                    val anchor=clockRead()
+                    comparisonStartNs=anchor.elapsedNs
+                    ComparisonWindowStore.clear()
+                    comparisonCapture=ComparisonCapture(anchor,15000)
+                }
+                return START_NOT_STICKY
+            }
             ACTION_STOP -> {
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf()
@@ -114,6 +132,17 @@ class SeismoService : Service(), SensorEventListener {
                 while(compensatedRows.size > 20000) compensatedRows.pollFirstEntry()
                 contextRows[sample.nanos] = listOf(context.csv("rotation",sample.nanos,9),context.csv("gyro",sample.nanos,3),context.csv("gravity",sample.nanos,3), compensated?.let { "${it.x},${it.y},${it.z}" } ?: ",,").joinToString(",")
                 while(contextRows.size > 20000) contextRows.pollFirstEntry()
+                comparisonCapture?.let { capture ->
+                    if(sample.nanos>=comparisonStartNs){
+                        if(!capture.append(sample)){
+                            comparisonCapture=null
+                            ComparisonWindowStore.clear()
+                        } else if(sample.nanos-comparisonStartNs>=20_000_000_000L){
+                            comparisonCapture=null
+                            runCatching{capture.finish(clockRead())}.onSuccess{ComparisonWindowStore.publish(it)}
+                        }
+                    }
+                }
                 waveform.add(sample)
                 recorder.add(sample)?.let { saveRecording(it) }
                 val linear = detector.onAccelerometer(event.values[0], event.values[1], event.values[2], event.timestamp)
@@ -274,6 +303,8 @@ class SeismoService : Service(), SensorEventListener {
 
     override fun onDestroy() {
         running = false
+        comparisonCapture=null
+        ComparisonWindowStore.clear()
         sensorManager.unregisterListener(this)
         recorder.finish()?.let { saveRecording(it) }
         io.shutdown()

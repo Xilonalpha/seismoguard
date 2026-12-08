@@ -1,0 +1,2 @@
+# Android comparison capture
+An explicit CAPTURE_COMPARISON service action while monitoring is running starts a 20-second raw accelerometer capture. Existing detector and recorder remain unchanged. Validated windows are handed off in memory, cleared on service destruction or new capture. No UI trigger, orientation validation, automatic comparison or persistent storage yet. The duration is an engineering choice. Android device validation pending.
