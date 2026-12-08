@@ -25,6 +25,7 @@ jobs:
           p=app/src/main/java/com/seismoguard/app
           /tmp/kotlin/kotlinc/bin/kotlinc "$p/MiniSeedReader.kt" "$p/MiniSeed2.kt" "$p/MiniSeed3.kt" "$p/Steim.kt" validation/MseedProbe.kt -include-runtime -d /tmp/mseed.jar
           python validation/mseed_reference.py /tmp/mseed.jar
+          python validation/mseed3_reference.py /tmp/mseed.jar
       - uses: actions/upload-artifact@v4
         if: always()
         with:

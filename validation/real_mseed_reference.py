@@ -27,7 +27,15 @@ for line in lines:
     assert t not in actual,"overlap in decoder"
     actual[t]=(float(hz),float(v))
 assert len(expected)>100
-assert actual.keys()==expected.keys(),"timestamp mismatch"
+if actual.keys()!=expected.keys():
+    a=sorted(actual); e=sorted(expected)
+    print("counts",len(a),len(e),"first",a[:5],e[:5],"last",a[-5:],e[-5:])
+    print("first unmatched actual",sorted(actual.keys()-expected.keys())[:10])
+    print("first unmatched expected",sorted(expected.keys()-actual.keys())[:10])
+    if len(a)==len(e):
+        delta=np.array(a,dtype=np.int64)-np.array(e,dtype=np.int64)
+        print("timestamp delta ns min/max",delta.min(),delta.max())
+    raise AssertionError("timestamp mismatch")
 for t in expected:
     np.testing.assert_array_equal(actual[t],expected[t])
 print("Real observations matched:",len(expected))

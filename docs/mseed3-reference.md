@@ -1,0 +1,2 @@
+# FDSN MiniSEED 3 reference
+Six numeric encodings are tested against official FDSN JSON and binary fixtures pinned to b306f6ccb6900afef195ba37c7263568f8531c24. Timestamp and source identity exact; floating-point tolerance accounts for textual representation. These are standard test signals, not observations. Real EarthScope test failed on timestamp mismatch; diagnostics now print counts and timestamp differences without relaxing the assertion. Root cause pending.
