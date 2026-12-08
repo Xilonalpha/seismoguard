@@ -1,0 +1,1 @@
+Each acquired face is checked before advancing. Reject insufficient duration, invalid timestamps, nonfinite values, wrong orientation and excess noise. Orientation bounds (20% of reference gravity) are engineering screening thresholds, not metrological certification. Final six-face fit remains unchanged. Retry only the rejected face. Device and CI validation pending.

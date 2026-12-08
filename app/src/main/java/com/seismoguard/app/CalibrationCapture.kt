@@ -51,7 +51,14 @@ class CalibrationCapture(private val activity: MainActivity) : SensorEventListen
         dialog=AlertDialog.Builder(activity).setTitle(activity.getString(R.string.sg_cal_16, face.name)).setMessage(activity.getString(R.string.sg_cal_17)).setNegativeButton(activity.getString(R.string.sg_dialog_cancel)){_,_->cancel()}.setCancelable(false).show()
         handler.postDelayed({
             manager.unregisterListener(this);active=false;dialog?.dismiss()
-            faces[face]=samples.toList();next()
+            if(CalibrationFaceQuality.accept(face,samples,gravity)){
+                faces[face]=samples.toList();next()
+            }else{
+                dialog=AlertDialog.Builder(activity).setTitle(activity.getString(R.string.sg_cal_18))
+                    .setMessage(activity.getString(R.string.sg_cal_retry_face))
+                    .setNegativeButton(activity.getString(R.string.sg_dialog_cancel)){_,_->cancel()}
+                    .setPositiveButton(activity.getString(R.string.sg_dialog_continue)){_,_->next()}.show()
+            }
         },3000)
     }
     override fun onSensorChanged(event:SensorEvent) {
