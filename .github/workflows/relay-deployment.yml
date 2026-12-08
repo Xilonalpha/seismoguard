@@ -1,0 +1,41 @@
+name: Research relay deployment validation
+on:
+  push:
+    paths:
+      - 'server/**'
+      - '.github/workflows/relay-deployment.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  deployment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: server/deploy
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure isolated HTTP test proxy
+        run: |
+          umask 077
+          printf 'RELAY_DOMAIN=http://localhost\nSEISMOGUARD_RELAY_TOKEN=%s\n' "$(openssl rand -hex 32)" > .env
+          docker compose config --quiet
+          docker compose up -d
+      - name: Verify authentication and empty research poll
+        run: |
+          set -a
+          . ./.env
+          set +a
+          for i in $(seq 1 30); do
+            if curl -fsS --max-time 3 -H "Authorization: Bearer $SEISMOGUARD_RELAY_TOKEN" -H 'Content-Type: application/octet-stream' --data-binary 'SGPOLL1:0' http://localhost/research -o /tmp/relay-response; then break; fi
+            sleep 2
+          done
+          printf SGR1 | cmp - /tmp/relay-response
+          test "$(curl -sS -o /dev/null -w '%{http_code}' --data-binary 'SGPOLL1:0' http://localhost/research)" = 401
+          test "$(curl -sS -o /dev/null -w '%{http_code}' http://localhost/)" = 404
+      - name: Clean up
+        if: always()
+        run: |
+          docker compose down -v
+          rm -f .env
