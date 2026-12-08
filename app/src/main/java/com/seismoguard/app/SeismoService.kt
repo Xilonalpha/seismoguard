@@ -78,19 +78,20 @@ class SeismoService : Service(), SensorEventListener {
     private val phaseExecutor=java.util.concurrent.Executors.newSingleThreadExecutor()
     private val phaseBusy=java.util.concurrent.atomic.AtomicBoolean(false)
     private var liveDeclination:Double?=null
-    private var liveDeclinationAt=0L
+    private var liveDeclinationAt=-1L
     private fun livePhase(sample:MotionSample?) {
         if(sample==null || calibrationProfile==null || researchConfig==null || !detector.isStationary()){
             livePhaseWindow.reset();return
         }
         val now=SystemClock.elapsedRealtime()
-        if(liveDeclination==null || now-liveDeclinationAt>=60000L){
+        if(liveDeclinationAt<0 || now-liveDeclinationAt>=60000L){
             val loc=locationSync.getCurrentLocation()
-            liveDeclination=loc?.takeIf { it.hasAltitude() && it.altitude.isFinite() && it.latitude.isFinite() && it.longitude.isFinite() }?.let {
+            val previousDeclination=liveDeclination
+            liveDeclination=loc?.takeIf { now-it.elapsedRealtimeNanos/1_000_000L in 0L..60000L && it.hasAltitude() && it.altitude.isFinite() && it.latitude.isFinite() && it.longitude.isFinite() }?.let {
                 android.hardware.GeomagneticField(it.latitude.toFloat(),it.longitude.toFloat(),it.altitude.toFloat(),System.currentTimeMillis()).declination.toDouble()
             }
             liveDeclinationAt=now
-            livePhaseWindow.reset()
+            if(previousDeclination==null || liveDeclination==null || kotlin.math.abs(previousDeclination-liveDeclination!!)>0.1) livePhaseWindow.reset()
         }
         val d=liveDeclination?.let { Math.toRadians(it) } ?: return
         val corrected=MotionSample(sample.nanos,sample.x,
@@ -442,7 +443,9 @@ class SeismoService : Service(), SensorEventListener {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
-        livePhaseWindow.reset();phaseExecutor.shutdownNow()
+        livePhaseWindow.reset()
+        phaseExecutor.execute { runCatching { NeuralPicker.release() } }
+        phaseExecutor.shutdown()
         researchMonitor?.close(); researchMonitor=null
         researchConfig=null
         researchTrust?.close();researchTrust=null
