@@ -24,6 +24,7 @@ class LanReceiverService : Service() {
         if(running.get()) return START_NOT_STICKY
         val host=""
         val secret=intent?.getStringExtra("secret") ?: return START_NOT_STICKY.also{stopSelf()}
+        if(runCatching{LanTransport.key(secret).fill(0)}.isFailure) { stopSelf(); return START_NOT_STICKY }
         val nm=getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(NotificationChannel("lan_receiver",getString(R.string.sg_service_5),NotificationManager.IMPORTANCE_LOW))
         startForeground(38471,notification(getString(R.string.sg_service_6)))
@@ -60,26 +61,35 @@ class LanReceiverService : Service() {
         }.also{it.start()}
         worker=Thread {
             var total=0L
+            var retryMs=2000L
+            var lastNotification=0L
             try {
                 TrustedStations(applicationContext).use { store ->
                     while(running.get()) {
                         val discovery=LanDiscovery(applicationContext){}
                         try {
-                            val result=LanTransport.receiveMany(host,secret,seconds=300,maxConnections=128,onBound={runCatching{discovery.advertise()}},cancelled={!running.get()}) { bytes ->
+                            LanTransport.receiveMany(host,secret,seconds=300,maxConnections=128,onBound={runCatching{discovery.advertise()};retryMs=2000L},cancelled={!running.get()},continuous=true) { bytes ->
                                 val accepted=running.get() && store.accept(bytes,System.currentTimeMillis(),allowRetry=true)!=null
-                                if(accepted) signalAnalysis()
+                                if(accepted) {
+                                    total++
+                                    signalAnalysis()
+                                    val now=android.os.SystemClock.elapsedRealtime()
+                                    if(running.get() && (lastNotification==0L || now-lastNotification>=1000L)) {
+                                        nm.notify(38471,notification(getString(R.string.sg_service_9,total.toString())))
+                                        lastNotification=now
+                                    }
+                                }
                                 accepted
                             }
-                            total+=result.accepted
                             if(running.get()) nm.notify(38471,notification(getString(R.string.sg_service_9, total.toString())))
                         } catch(e:java.io.IOException) {
-                            if(running.get()) { nm.notify(38471,notification(getString(R.string.sg_service_10))); Thread.sleep(2000) }
+                            if(running.get()) { nm.notify(38471,notification(getString(R.string.sg_service_10))); Thread.sleep(retryMs); retryMs=(retryMs*2).coerceAtMost(60000L) }
                         } finally { discovery.stop() }
                     }
                 }
             } catch(e:Exception) {
                 if(running.get()) nm.notify(38471,notification(getString(R.string.sg_service_11)))
-            } finally { running.set(false);stopSelf() }
+            } finally { running.set(false);signalAnalysis();stopSelf() }
         }.also{it.start()}
         return START_NOT_STICKY
     }
