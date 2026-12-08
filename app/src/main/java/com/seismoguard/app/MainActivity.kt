@@ -127,15 +127,32 @@ class MainActivity : AppCompatActivity() {
         val list=android.widget.ListView(this)
         val adapter=android.widget.ArrayAdapter<String>(this,android.R.layout.simple_list_item_1,mutableListOf<String>())
         list.adapter=adapter
-        val d=LanDiscovery(applicationContext,found={name,ip->runOnUiThread {
-            if(ip==null) peers.remove(name) else peers[name]=ip
-            adapter.clear();adapter.addAll(peers.keys.toList());adapter.notifyDataSetChanged()
-        }}){}
+        val status=TextView(this).apply { setText(R.string.sg_feedback_7); setPadding(16.dp(),8.dp(),16.dp(),8.dp()) }
+        val panel=android.widget.LinearLayout(this).apply {
+            orientation=android.widget.LinearLayout.VERTICAL
+            addView(status)
+            addView(list,android.widget.LinearLayout.LayoutParams(-1,240.dp()))
+        }
+        lateinit var d:LanDiscovery
+        d=LanDiscovery(applicationContext,found={name,ip->runOnUiThread {
+            if(lanDiscovery===d && !isDestroyed && !isFinishing) {
+                if(ip==null) peers.remove(name) else peers[name]=ip
+                adapter.clear();adapter.addAll(peers.keys.sorted());adapter.notifyDataSetChanged()
+            }
+        }}){message->runOnUiThread {
+            if(lanDiscovery===d && !isDestroyed && !isFinishing) status.text=message
+        }}
         lanDiscovery=d
-        val dialog=androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_advanced_7).setView(list).setNegativeButton(R.string.sg_dialog_close,null).create()
-        list.setOnItemClickListener { _,_,index,_-> val ip=peers[adapter.getItem(index)] ?: return@setOnItemClickListener;val target=d.target(adapter.getItem(index) ?: "")?.let{DynamicDestination.encode(it)} ?: ip;dialog.dismiss();lanDialog(false,target) }
+        val dialog=androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_advanced_7).setView(panel).setNegativeButton(R.string.sg_dialog_close,null).create()
+        list.setOnItemClickListener { _,_,index,_->
+            val name=adapter.getItem(index) ?: return@setOnItemClickListener
+            val ip=peers[name] ?: return@setOnItemClickListener
+            val target=d.target(name)?.let{DynamicDestination.encode(it)} ?: ip
+            dialog.dismiss();lanDialog(false,target)
+        }
         dialog.setOnDismissListener{d.stop();if(lanDiscovery===d)lanDiscovery=null}
-        dialog.show();runCatching{d.scan()}.onFailure{dialog.dismiss()}
+        dialog.show()
+        runCatching{d.scan()}.onFailure{status.setText(R.string.sg_dynamic_4)}
     }
     private var lanDestination: Pair<String,String>? = null
     private val lanPicker = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
