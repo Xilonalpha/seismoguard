@@ -59,6 +59,7 @@ object StationOutbox {
     fun enqueue(c:Context,host:String,secret:String,bytes:ByteArray):String = submit(c,host,secret,bytes).id
     @Synchronized fun submit(c:Context,host:String,secret:String,bytes:ByteArray):Submission {
         DynamicDestination.validate(host);LanTransport.key(secret).fill(0)
+        require(bytes.size in 1..StationWire.MAX_BYTES-16)
         val envelope=StationWire.decode(bytes)
         require(OutboxPolicy.valid(envelope.issuedMs,System.currentTimeMillis()))
         deliveredId(c,host,secret,bytes)?.let{return Submission(it,DeliveryState.DELIVERED)}
@@ -72,7 +73,6 @@ object StationOutbox {
                 return Submission(existingId,DeliveryState.PENDING)
             }
         }
-        require(bytes.size<=StationWire.MAX_BYTES-16)
         val id=UUID.randomUUID().toString();val f=file(c,id)
         val plain=ByteArrayOutputStream().also{out->DataOutputStream(out).use{it.writeUTF(host);it.writeUTF(secret);it.writeInt(bytes.size);it.write(bytes)}}.toByteArray()
         val cipher=Cipher.getInstance("AES/GCM/NoPadding");cipher.init(Cipher.ENCRYPT_MODE,key());cipher.updateAAD(id.toByteArray())
@@ -96,7 +96,7 @@ object StationOutbox {
             val message=runCatching{read(c,id)}.getOrNull()
             if(message==null) continue
             val issued=runCatching{StationWire.decode(message.bytes).issuedMs}.getOrNull() ?: continue
-            if(deliveredId(c,message.host,message.secret,message.bytes)!=null) remove(c,id)
+            if(runCatching{deliveredId(c,message.host,message.secret,message.bytes)!=null}.getOrDefault(false)) remove(c,id)
             else if(OutboxPolicy.valid(issued,System.currentTimeMillis())) schedule(c,id)
             else if(issued>0 && System.currentTimeMillis()>=issued) remove(c,id)
         }
@@ -138,6 +138,7 @@ class StationDeliveryWorker(c:Context,p:WorkerParameters):Worker(c,p){
         val decision=try{OutboxPolicy.attempt(StationWire.decode(message.bytes).issuedMs,System.currentTimeMillis()){
             val host=DynamicResolver.resolve(applicationContext,message.host){isStopped || !StationOutbox.exists(applicationContext,id)}
             if(isStopped || !StationOutbox.exists(applicationContext,id)) throw IOException("Delivery cancelled")
+            if(!OutboxPolicy.valid(StationWire.decode(message.bytes).issuedMs,System.currentTimeMillis())) return@attempt false
             LanTransport.send(host,message.secret,message.bytes)
         }}catch(e:Exception){return Result.failure()}
         if(decision==OutboxPolicy.Decision.RETRY)return Result.retry()
