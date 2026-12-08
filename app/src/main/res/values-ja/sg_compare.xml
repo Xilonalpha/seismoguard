@@ -1,0 +1,1 @@
+<resources><string name="sg_compare_enable">端末と比較（実験的）</string><string name="sg_compare_missing">校正と姿勢を測定した記録が必要です。</string><string name="sg_compare_failed">区間 %1$d：比較不可。</string><string name="sg_compare_warning">相関は地震を確認するものではありません。UTCの不確かさは不明な場合があります。</string></resources>

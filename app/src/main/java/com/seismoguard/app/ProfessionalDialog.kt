@@ -105,6 +105,8 @@ object ProfessionalDialog {
             }.start()
         }
         val calibrated=CheckBox(a).apply{text=a.getString(R.string.sg_cal_experimental);panel.addView(this)}
+        val compare=CheckBox(a).apply{text=a.getString(R.string.sg_compare_enable);panel.addView(this)}
+        compare.setOnCheckedChangeListener{_,checked->if(checked)calibrated.isChecked=true}
         val automatic=CheckBox(a).apply{text=a.getString(R.string.sg_cal_auto);isChecked=true;panel.addView(this)}
         val band=field("Hz: f1, f2, f3, f4")
         band.isEnabled=false
@@ -117,7 +119,9 @@ object ProfessionalDialog {
             button.setOnClickListener{
                 val args=listOf(net,sta,loc,cha,start,end).map{it.text.toString().trim()}
                 val provider=sources[source.selectedItemPosition]
-                val useCalibration=calibrated.isChecked
+                val useCalibration=calibrated.isChecked || compare.isChecked
+                val window=if(compare.isChecked)ComparisonWindowStore.peek() else null
+                if(compare.isChecked && (window==null || window.calibration==null || window.rotation==null)){Toast.makeText(a,R.string.sg_compare_missing,Toast.LENGTH_LONG).show();return@setOnClickListener}
                 val bandText=band.text.toString()
                 val autoBand=automatic.isChecked
                 val floorText=floor.text.toString()
@@ -126,6 +130,7 @@ object ProfessionalDialog {
                 if(useCalibration){
                     Thread{
                         val result=runCatching{ProfessionalCalibration.fetchIngv(args[0],args[1],args[2],args[3],Instant.parse(args[4]),Instant.parse(args[5]),if(autoBand)null else bandText.split(",").map{it.trim().toDouble()},floorText.toDouble())}
+                        val reports=if(window==null)emptyList() else result.getOrNull().orEmpty().take(20).map{row->runCatching{ComparisonPipeline.analyze(window,row)}.getOrNull()}
                         a.runOnUiThread{
                             if(a.isFinishing || a.isDestroyed || !dialog.isShowing)return@runOnUiThread
                             button.isEnabled=true
@@ -133,6 +138,10 @@ object ProfessionalDialog {
                                 if(rows.isEmpty())Toast.makeText(a,R.string.sg_prof_empty,Toast.LENGTH_LONG).show()
                                 else {
                                     val plots=LinearLayout(a).apply{orientation=LinearLayout.VERTICAL}
+                                    if(window!=null){
+                                        reports.forEachIndexed{i,r->plots.addView(TextView(a).apply{text=if(r==null)a.getString(R.string.sg_compare_failed,i+1) else ComparisonReport.format(r)})}
+                                        plots.addView(TextView(a).apply{text=a.getString(R.string.sg_compare_warning)})
+                                    }
                                     for(r in rows.take(20)){
                                         val raw=r.raw
                                         val endTime=raw.start.plusNanos((raw.samples.size/raw.hz*1e9).toLong())

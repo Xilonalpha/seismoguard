@@ -1,0 +1,1 @@
+<resources><string name="sg_compare_enable">与手机比较（实验性）</string><string name="sg_compare_missing">需要具有实测校准和方向的采集记录。</string><string name="sg_compare_failed">片段 %1$d：无法比较。</string><string name="sg_compare_warning">相关性不能确认地震。UTC不确定度可能未知。</string></resources>

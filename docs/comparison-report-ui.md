@@ -1,0 +1,2 @@
+# Comparison UI
+Optional comparison checkbox uses the latest validated in-memory capture and the selected INGV calibrated segments. Refuses missing measured calibration or rotation. Computes reports off the UI thread, for at most 20 segments, displays failed segments explicitly and warns that correlation is not event confirmation. Technical report labels use stable English; UI warnings localized. No report file export yet. Device validation pending.
