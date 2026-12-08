@@ -1,0 +1,15 @@
+{$RELAY_DOMAIN} {
+    @relay {
+        path /research
+        method POST
+    }
+    handle @relay {
+        request_body {
+            max_size 65536
+        }
+        reverse_proxy 127.0.0.1:8080
+    }
+    handle {
+        respond 404
+    }
+}
