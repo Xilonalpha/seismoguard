@@ -49,4 +49,28 @@ class LivePhaseWindowTest {
         assertEquals(3001,window.channels[0].size)
         assertTrue(window.channels.all { channel -> channel.all { it.isFinite() } })
     }
+    @Test fun experimentalNearNativeInterpolationPreservesSourceRate(){
+        val step=10_504_202L
+        val samples=(0..2950).map { i ->
+            MotionSample(i*step,sin(i*.1).toFloat(),cos(i*.2).toFloat(),sin(i*.3).toFloat())
+        }
+        val w=PhaseNetInput.prepare(samples,0L,allowNearNativeUpsampling=true)!!
+        assertEquals(95.2,w.sourceRateHz,0.001)
+        assertEquals(3,w.channels.size)
+        for(c in w.channels){
+            assertEquals(3001,c.size)
+            assertTrue(c.all { it.isFinite() })
+            assertEquals(0.0,c.map { it.toDouble() }.average(),1e-6)
+            assertEquals(1.0,c.map { it.toDouble()*it }.average(),1e-6)
+        }
+        assertNull(PhaseNetInput.prepare(samples,0L))
+        assertNull(PhaseNetInput.prepare(samples.take(1000),0L,allowNearNativeUpsampling=true))
+        assertNull(PhaseNetInput.prepare(samples.filterIndexed { i,_ -> i!=100 },0L,allowNearNativeUpsampling=true))
+    }
+    @Test fun experimentalModeRejects80Hz(){
+        val samples=(0..2500).map { i ->
+            MotionSample(i*12_500_000L,sin(i*.1).toFloat(),cos(i*.2).toFloat(),sin(i*.3).toFloat())
+        }
+        assertNull(PhaseNetInput.prepare(samples,0L,allowNearNativeUpsampling=true))
+    }
 }
