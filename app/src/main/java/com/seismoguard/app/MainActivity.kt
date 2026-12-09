@@ -344,7 +344,7 @@ class MainActivity : AppCompatActivity() {
             "p_speed" to "P model speed (km/s)","s_speed" to "S model speed (km/s)","depth" to "Model depth (km)",
             "radius" to "Search radius (km)","step" to "Grid step (km)","rms" to "Maximum RMS (s)","onset_sigma" to "Onset uncertainty (s)")
         panel.addView(TextView(this).apply { text="Experimental research only. Shares signed location and timing observations with the configured server. Use independently calibrated timing and a documented regional model. Not a public warning system." })
-        val profileInput=android.widget.EditText(this).apply { hint="Research profile JSON";setSingleLine(false);maxLines=5 }
+        val profileInput=android.widget.EditText(this).apply { hint="Research profile JSON";setSingleLine(false);maxLines=5;inputType=android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS or android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD;if(android.os.Build.VERSION.SDK_INT>=26)importantForAutofill=android.view.View.IMPORTANT_FOR_AUTOFILL_NO;isSaveEnabled=false }
         panel.addView(profileInput)
         panel.addView(MaterialButton(this).apply { text="Use current location";isAllCaps=false;setOnClickListener {
             val loc=LocationTimeSync(this@MainActivity).getCurrentLocation()
@@ -364,7 +364,7 @@ class MainActivity : AppCompatActivity() {
         labels.forEach { (key,label) ->
             val field=android.widget.EditText(this).apply {
                 hint=label;setSingleLine(true)
-                if(key=="token")inputType=129
+                if(key=="token"){inputType=129;isSaveEnabled=false;if(android.os.Build.VERSION.SDK_INT>=26)importantForAutofill=android.view.View.IMPORTANT_FOR_AUTOFILL_NO}
                 else if(key!="endpoint")inputType=android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL or android.text.InputType.TYPE_NUMBER_FLAG_SIGNED
             }
             researchExtras?.let { saved -> saved.get("research_"+key)?.let { field.setText(it.toString()) } }
@@ -376,6 +376,7 @@ class MainActivity : AppCompatActivity() {
             .setNeutralButton("Disable"){_,_->researchExtras=null;stopSeismo()}
             .setPositiveButton("Enable",null).create()
         dialog.setOnShowListener {
+            dialog.window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
             dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val bundle=runCatching {
                     android.os.Bundle().apply {
