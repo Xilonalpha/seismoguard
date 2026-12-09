@@ -91,7 +91,7 @@ class SeismoService : Service(), SensorEventListener {
         if(sample==null)return
         val now=SystemClock.elapsedRealtime()
         if(liveDeclinationAt<0 || now-liveDeclinationAt>=if(liveDeclination==null) 5000L else 60000L){
-            val loc=locationSync.getCurrentLocation(60_000_000_000L)
+            val loc=locationSync.getCurrentLocation(60_000_000_000L, requireAltitude=true)
             val previousDeclination=liveDeclination
             liveDeclination=loc?.takeIf { now-it.elapsedRealtimeNanos/1_000_000L in 0L..60000L && it.hasAltitude() && it.altitude.isFinite() && it.latitude.isFinite() && it.longitude.isFinite() }?.let {
                 android.hardware.GeomagneticField(it.latitude.toFloat(),it.longitude.toFloat(),it.altitude.toFloat(),System.currentTimeMillis()).declination.toDouble()
