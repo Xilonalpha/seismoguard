@@ -809,20 +809,25 @@ class MainActivity : AppCompatActivity() {
         }
         findViewById<MaterialButton>(R.id.btnCatalog).setOnClickListener { button ->
             val sources=CatalogClient.Source.values()
-            androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_dialog_catalog_title).setItems((sources.map{it.name}+listOf(getString(R.string.sg_menu_24),getString(R.string.sg_menu_25),getString(R.string.sg_menu_26),getString(R.string.sg_menu_27),getString(R.string.sg_menu_28),getString(R.string.sg_menu_29),getString(R.string.sg_menu_30),getString(R.string.sg_menu_31),getString(R.string.sg_menu_32),getString(R.string.sg_menu_4),getString(R.string.sg_menu_33),getString(R.string.sg_menu_34),getString(R.string.sg_menu_35))).toTypedArray()) { _, index ->
+            val panel=android.widget.LinearLayout(this).apply{
+                orientation=android.widget.LinearLayout.VERTICAL
+                val p=(16*resources.displayMetrics.density).toInt()
+                setPadding(p,p,p,p)
+            }
+            val scroll=android.widget.ScrollView(this).apply{addView(panel)}
+            val dialog=androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle(R.string.sg_dialog_catalog_title).setView(scroll)
+                .setNegativeButton(R.string.sg_dialog_close,null).create()
+            val action:(Int)->Unit=action@{ index ->
             when(index-sources.size) {
-                11 -> { androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_dialog_ai_download).setMessage(R.string.sg_advanced_10).setPositiveButton(R.string.sg_dialog_download) { _, _ -> stationTask { NeuralPicker.download(applicationContext) } }.setNegativeButton(R.string.sg_dialog_cancel,null).show(); return@setItems }
-                10 -> { modelPicker.launch(arrayOf("*/*")); return@setItems }
-                9 -> { stationMenu(); return@setItems }
-                6 -> { if(live==null) live=EmscLive(this) { liveStatus=it }; live?.start(); return@setItems }
-                7 -> { live?.stop(); return@setItems }
-                8 -> { Toast.makeText(this,liveStatus ?: getString(R.string.sg_live_0),Toast.LENGTH_LONG).show(); return@setItems }
-                5 -> { researchPicker.launch(arrayOf("text/*", "application/octet-stream")); return@setItems }
-                0 -> { showCombined(button); return@setItems }
-                1 -> { CatalogSync.enable(this); Toast.makeText(this,getString(R.string.sg_input_21),Toast.LENGTH_SHORT).show(); return@setItems }
-                2 -> { CatalogSync.disable(this); Toast.makeText(this,getString(R.string.sg_input_22),Toast.LENGTH_SHORT).show(); return@setItems }
-                3 -> { Thread { val report=runCatching { CatalogStore(applicationContext).use { it.statusReport()+"\nRapoarte locale (24 h): "+it.recent().size } }.getOrElse { getString(R.string.sg_feedback_17) }; runOnUiThread { if(!isDestroyed && !isFinishing) androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_advanced_11).setMessage(report.ifBlank { "Nicio sincronizare" }).setPositiveButton(R.string.sg_dialog_close,null).show() } }.start(); return@setItems }
-                4 -> { Thread { val report=runCatching { CatalogStore(applicationContext).use { store -> store.recent().take(50).joinToString("\n\n") { e -> "${e.source} | ${java.time.Instant.ofEpochMilli(e.utcMillis)} | ${e.magnitude ?: getString(R.string.sg_feedback_16)} | ${e.place}" } } }.getOrElse { getString(R.string.sg_feedback_17) }; runOnUiThread { if(!isDestroyed && !isFinishing) androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_advanced_12).setMessage(report.ifBlank { getString(R.string.sg_feedback_18) }).setPositiveButton(R.string.sg_dialog_close,null).show() } }.start(); return@setItems }
+                6 -> { if(live==null) live=EmscLive(this) { liveStatus=it }; live?.start(); return@action }
+                7 -> { live?.stop(); return@action }
+                8 -> { Toast.makeText(this,liveStatus ?: getString(R.string.sg_live_0),Toast.LENGTH_LONG).show(); return@action }
+                0 -> { showCombined(button); return@action }
+                1 -> { CatalogSync.enable(this); Toast.makeText(this,getString(R.string.sg_input_21),Toast.LENGTH_SHORT).show(); return@action }
+                2 -> { CatalogSync.disable(this); Toast.makeText(this,getString(R.string.sg_input_22),Toast.LENGTH_SHORT).show(); return@action }
+                3 -> { Thread { val report=runCatching { CatalogStore(applicationContext).use { it.statusReport()+"\nRapoarte locale (24 h): "+it.recent().size } }.getOrElse { getString(R.string.sg_feedback_17) }; runOnUiThread { if(!isDestroyed && !isFinishing) androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_advanced_11).setMessage(report.ifBlank { "Nicio sincronizare" }).setPositiveButton(R.string.sg_dialog_close,null).show() } }.start(); return@action }
+                4 -> { Thread { val report=runCatching { CatalogStore(applicationContext).use { store -> store.recent().take(50).joinToString("\n\n") { e -> "${e.source} | ${java.time.Instant.ofEpochMilli(e.utcMillis)} | ${e.magnitude ?: getString(R.string.sg_feedback_16)} | ${e.place}" } } }.getOrElse { getString(R.string.sg_feedback_17) }; runOnUiThread { if(!isDestroyed && !isFinishing) androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_advanced_12).setMessage(report.ifBlank { getString(R.string.sg_feedback_18) }).setPositiveButton(R.string.sg_dialog_close,null).show() } }.start(); return@action }
             }; val source=sources[index]; val local=lastLocal
             button.isEnabled = false
             Thread {
@@ -838,10 +843,31 @@ class MainActivity : AppCompatActivity() {
                     androidx.appcompat.app.AlertDialog.Builder(this).setTitle(getString(R.string.sg_dynamic_14, source.name)).setMessage(message + result.getOrNull()?.let { events -> local?.let { l -> "\n\n" + getString(R.string.sg_dynamic_15) + "\n" + Correlation.candidates(l,events).take(10).joinToString("\n") { m -> "${m.event.id}: %.1f km, %.1f s".format(m.distanceKm,m.delaySeconds) }.ifEmpty{getString(R.string.sg_feedback_20)} } ?: "" } .orEmpty()).setPositiveButton(R.string.sg_dialog_close, null).show()
                 }
             }.start()
-            }.show()
+            }
+            fun section(title:Int){
+                panel.addView(android.widget.TextView(this).apply{
+                    text=getString(title);textSize=16f
+                    setTextColor(androidx.core.content.ContextCompat.getColor(this@MainActivity,R.color.sg_cyan))
+                    setPadding(0,16,0,8)
+                })
+            }
+            fun item(label:String,index:Int){
+                panel.addView(MaterialButton(this,null,com.google.android.material.R.attr.materialButtonOutlinedStyle).apply{
+                    text=label;isAllCaps=false
+                    setOnClickListener{dialog.dismiss();action(index)}
+                },android.widget.LinearLayout.LayoutParams(-1,-2))
+            }
+            section(R.string.sg_catalog)
+            sources.forEachIndexed{i,source->item(source.name,i)}
+            item(getString(R.string.sg_menu_24),sources.size)
+            section(R.string.sg_menu_27)
+            for(i in 1..4)item(getString(intArrayOf(R.string.sg_menu_25,R.string.sg_menu_26,R.string.sg_menu_27,R.string.sg_menu_28)[i-1]),sources.size+i)
+            section(R.string.sg_menu_32)
+            for(i in 6..8)item(getString(intArrayOf(R.string.sg_menu_30,R.string.sg_menu_31,R.string.sg_menu_32)[i-6]),sources.size+i)
+            dialog.show()
         }
         findViewById<MaterialButton>(R.id.btnExport).setOnClickListener {
-            val file = java.io.File(filesDir,"events").listFiles()?.filter { it.extension == "csv" && !it.name.endsWith(".review.csv") }?.maxByOrNull { it.lastModified() }
+            val file = java.io.File(filesDir,"events").listFiles()?.filter { it.extension == "csv" && !it.name.endsWith(".review.csv") && !it.name.endsWith(".phase-scores.csv") }?.maxByOrNull { it.lastModified() }
             if (file == null) Toast.makeText(this,getString(R.string.sg_input_23),Toast.LENGTH_SHORT).show()
             else {
                 androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_advanced_13)
