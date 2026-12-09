@@ -649,10 +649,8 @@ class MainActivity : AppCompatActivity() {
         refresh.setOnClickListener {
             refresh.isEnabled = false
             Thread {
-                val results = CatalogClient.Source.values().map { source ->
-                    runCatching { CatalogSync.fetch(applicationContext,source) }
-                }
-                val online = results.any { it.isSuccess }
+                val results = CatalogSync.fetchAll(applicationContext)
+                val online = results.values.any { it.isSuccess }
                 val result = runCatching { CatalogStore(applicationContext).use { it.recent() } }
                 runOnUiThread {
                     if (!isDestroyed && !isFinishing) {
