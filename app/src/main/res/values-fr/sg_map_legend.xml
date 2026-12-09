@@ -1,1 +1,1 @@
-<resources><string name="sg_map_legend">Point plein : magnitude rapportée (taille indicative). Cercle vide : magnitude inconnue.</string></resources>
+<resources><string name="sg_map_legend">Cyan : M inférieure à 4 ; orange : M de 4 à moins de 6 ; rouge : M ≥ 6. Cercle vide : magnitude inconnue. Les couleurs ne représentent pas le danger local.</string></resources>
