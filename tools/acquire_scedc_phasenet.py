@@ -42,6 +42,7 @@ def main():
     event_client=Client(endpoints.get(a.event_provider,a.event_provider),timeout=30)
     waveform_provider=a.waveform_provider or ("EARTHSCOPE" if a.event_provider=="USGS" else a.event_provider)
     c=Client(endpoints.get(waveform_provider,waveform_provider),timeout=30)
+    recent_geonet=None
     capabilities=event_client.services.get("event",{})
     cat=Catalog()
     summaries=Catalog()
@@ -186,8 +187,14 @@ def main():
                 if not 0<ss.time-pp.time<24: continue
                 t=UTCDateTime(ns=(pp.time.ns//10000000)*10000000)-5
                 attempts+=1
+                selected_client=active_client
+                selected_provider=association["provider"] if association and not a.waveform_provider else waveform_provider
+                if selected_provider=="GEONET" and UTCDateTime()-t<7*86400:
+                    if recent_geonet is None:
+                        recent_geonet=Client("https://service-nrt.geonet.org.nz",timeout=30)
+                    selected_client=recent_geonet
                 try:
-                    inv=retry(active_client.get_stations,network=net,station=sta,location="*",channel="HN?",starttime=t-10,endtime=t+40,level="response")
+                    inv=retry(selected_client.get_stations,network=net,station=sta,location="*",channel="HN?",starttime=t-10,endtime=t+40,level="response")
                     locations={}
                     for network in inv:
                         for station in network:
@@ -200,7 +207,7 @@ def main():
                         print(f"Inventory {net}.{sta}: {locations}; pick location {loc!r}",flush=True)
                         # Do not transfer labels across instruments without independent timing evidence.
                         continue
-                    st=retry(active_client.get_waveforms,net,sta,loc or "--","HN?",t-10,t+40)
+                    st=retry(selected_client.get_waveforms,net,sta,loc or "--","HN?",t-10,t+40)
                 except (FDSNNoDataException,*TRANSIENT) as exc:
                     diagnostics["station_"+type(exc).__name__]+=1
                     print(f"Skipping {net}.{sta}.{loc}: {type(exc).__name__}",flush=True)
@@ -238,7 +245,7 @@ def main():
                 np.save(path,x,allow_pickle=False)
                 record=dict(id=name,path=path.name,sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
                     raw_waveform_sha256=hashlib.sha256((a.output/(name+".mseed")).read_bytes()).hexdigest(),stationxml_sha256=hashlib.sha256((a.output/(name+".xml")).read_bytes()).hexdigest(),
-                    source=active_client.base_url,event_source=association["source"] if association else event_client.base_url,event_provider=association["provider"] if association else a.event_provider,waveform_provider=association["provider"] if association and not a.waveform_provider else waveform_provider,catalog_provider=a.event_provider,association=association,label_reference=str(ev.resource_id)+" "+str(pp.resource_id)+" "+str(ss.resource_id),
+                    source=selected_client.base_url,event_source=association["source"] if association else event_client.base_url,event_provider=association["provider"] if association else a.event_provider,waveform_provider=association["provider"] if association and not a.waveform_provider else waveform_provider,catalog_provider=a.event_provider,association=association,label_reference=str(ev.resource_id)+" "+str(pp.resource_id)+" "+str(ss.resource_id),
                     event_id=str(ev.resource_id),station=[net,sta,loc],start_utc=str(t),units="m/s^2",sample_rate_hz=100,component_order="ZNE",
                     p_sample=round((pp.time-t)*100),s_sample=round((ss.time-t)*100),
                     response_prefilter_hz=[0.1,0.2,40,45],response_water_level_db=60)
