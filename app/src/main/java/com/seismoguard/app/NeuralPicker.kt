@@ -11,6 +11,7 @@ object NeuralPicker {
     private val env by lazy { OrtEnvironment.getEnvironment() }
     private var cached:OrtSession?=null
     private var cachedPhases:List<String>?=null
+    private var cachedNorm="std"
     @Synchronized fun release(){
         val old=cached
         cached=null;cachedPhases=null
@@ -22,7 +23,8 @@ object NeuralPicker {
         val m=s.metadata.customMetadata
         val prefix="seiscomp.picker."
         require(m[prefix+"numComponents"]=="3" && m[prefix+"sampleRate"]?.toDoubleOrNull()==100.0 && m[prefix+"windowLength"]=="3001")
-        require((m[prefix+"componentOrder"]?:"ZNE")=="ZNE" && (m[prefix+"normalization"]?:"std")=="std")
+        require((m[prefix+"componentOrder"]?:"ZNE")=="ZNE") { "Unsupported component order" }
+        require((m[prefix+"normalization"]?:"std") in setOf("std","peak")) { "Unsupported model normalization" }
         val phases=m[prefix+"phases"]!!.split(',').map{it.trim()}
         require(phases.size==3 && phases.toSet()==setOf("P","S","N"))
         require(s.inputInfo.size==1 && s.outputInfo.size==1)
@@ -65,14 +67,15 @@ object NeuralPicker {
             OrtSession.SessionOptions().use { opts ->
                 opts.setIntraOpNumThreads(2)
                 val session=env.createSession(file(c).absolutePath,opts)
-                try { cachedPhases=contract(session);cached=session }
+                try { cachedPhases=contract(session);cachedNorm=session.metadata.customMetadata["seiscomp.picker.normalization"] ?: "std";cached=session }
                 catch(e:Throwable){session.close();throw e}
             }
         }
         val s=requireNotNull(cached)
         val phases=requireNotNull(cachedPhases)
         try {
-                val flat=FloatArray(9003){i->w.channels[i/3001][i%3001]*kotlin.math.sqrt(3000f/3001f)}
+                val scales=FloatArray(3){c -> if(cachedNorm=="peak") { val peak=w.channels[c].maxOf { kotlin.math.abs(it) }; require(peak>0f); 1f/peak } else kotlin.math.sqrt(3000f/3001f) }
+                val flat=FloatArray(9003){i->w.channels[i/3001][i%3001]*scales[i/3001]}
                 OnnxTensor.createTensor(env,FloatBuffer.wrap(flat),longArrayOf(1,3,3001)).use { t ->
                     s.run(mapOf(s.inputNames.single() to t)).use { r ->
                         val output=(r[0] as OnnxTensor).floatBuffer
