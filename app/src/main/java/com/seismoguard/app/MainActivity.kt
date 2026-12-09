@@ -811,7 +811,7 @@ class MainActivity : AppCompatActivity() {
         val modePrefs=getSharedPreferences("interface_mode",MODE_PRIVATE)
         val professionalControls=listOf(findViewById<MaterialButton>(R.id.btnStations),findViewById<MaterialButton>(R.id.btnProfessional))
         val modeSwitch=androidx.appcompat.widget.SwitchCompat(this).apply {
-            setText(R.string.sg_prof_title)
+            setText(R.string.sg_interface_professional)
             isChecked=modePrefs.getBoolean("professional",false)
             minHeight=48.dp()
         }
@@ -978,7 +978,7 @@ class MainActivity : AppCompatActivity() {
         val onboarding=getSharedPreferences("onboarding",MODE_PRIVATE)
         fun showQuickStart(){
             val labels=intArrayOf(R.string.sg_catalog,R.string.sg_calibration,R.string.sg_model,R.string.btn_start)
-            androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_dialog_continue)
+            androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_interface_quick_start)
                 .setItems(labels.map{getString(it)}.toTypedArray()){_,index->
                     onboarding.edit().putBoolean("seen",true).apply()
                     when(index){
@@ -990,7 +990,7 @@ class MainActivity : AppCompatActivity() {
                 }.setNegativeButton(R.string.sg_dialog_close){_,_->onboarding.edit().putBoolean("seen",true).apply()}.show()
         }
         findViewById<android.widget.LinearLayout>(R.id.pageSettings).addView(MaterialButton(this,null,com.google.android.material.R.attr.materialButtonOutlinedStyle).apply{
-            setText(R.string.sg_dialog_continue)
+            setText(R.string.sg_interface_quick_start)
             isAllCaps=false
             setOnClickListener{showQuickStart()}
         },android.widget.LinearLayout.LayoutParams(-1,-2))
