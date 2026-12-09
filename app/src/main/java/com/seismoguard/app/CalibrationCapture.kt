@@ -17,18 +17,20 @@ class CalibrationCapture(private val activity: MainActivity) : SensorEventListen
     private var gravity=0.0
     fun start() {
         cancel()
-        val fix=if(androidx.core.content.ContextCompat.checkSelfPermission(activity,android.Manifest.permission.ACCESS_FINE_LOCATION)!=android.content.pm.PackageManager.PERMISSION_GRANTED &&
-            androidx.core.content.ContextCompat.checkSelfPermission(activity,android.Manifest.permission.ACCESS_COARSE_LOCATION)!=android.content.pm.PackageManager.PERMISSION_GRANTED) null else runCatching{
-            val lm=activity.getSystemService(Context.LOCATION_SERVICE) as android.location.LocationManager
-            lm.getProviders(true).mapNotNull{lm.getLastKnownLocation(it)}
-                .filter{it.hasAccuracy() && it.accuracy<=10000 && it.hasAltitude() && SystemClock.elapsedRealtimeNanos()-it.elapsedRealtimeNanos in 0L..300_000_000_000L}
-                .minByOrNull{it.accuracy}
-        }.getOrNull()
+        val fix=LocationTimeSync(activity).getCurrentLocation(requireAltitude=true)?.takeIf{it.accuracy<=10000}
         val modeled=fix?.let{NormalGravity.estimate(it.latitude,it.altitude)}
+        val professional=activity.getSharedPreferences("interface_mode",Context.MODE_PRIVATE).getBoolean("professional",false)
+        if(modeled!=null && !professional && sensor!=null){
+            dialog=AlertDialog.Builder(activity).setTitle(R.string.sg_cal_1)
+                .setMessage(activity.getString(R.string.sg_gravity_model)+"\n"+String.format(java.util.Locale.ROOT,"%.6f m/s²",modeled))
+                .setNegativeButton(R.string.sg_dialog_cancel,null)
+                .setPositiveButton(R.string.sg_dialog_continue){_,_->gravity=modeled;next()}.show()
+            return
+        }
         val input=android.widget.EditText(activity).apply { hint=activity.getString(R.string.sg_cal_0); inputType=8194 }
         if(modeled!=null)input.setText(String.format(java.util.Locale.ROOT,"%.6f",modeled))
         dialog=AlertDialog.Builder(activity).setTitle(activity.getString(R.string.sg_cal_1)).setMessage(activity.getString(R.string.sg_cal_2)+if(modeled!=null)"\n"+activity.getString(R.string.sg_gravity_model) else "").setView(input).setNegativeButton(activity.getString(R.string.sg_dialog_cancel),null).setPositiveButton(activity.getString(R.string.sg_dialog_continue)){_,_->
-            val g=input.text.toString().toDoubleOrNull()
+            val g=input.text.toString().trim().replace(',','.').toDoubleOrNull()
             if(g==null || !g.isFinite() || g !in 9.7..9.9 || sensor==null) message(activity.getString(R.string.sg_cal_3)) else { gravity=g; next() }
         }.show()
     }
@@ -70,7 +72,9 @@ class CalibrationCapture(private val activity: MainActivity) : SensorEventListen
                         captureStart=now
                     }else if(now-started>=60_000L){
                         manager.unregisterListener(this@CalibrationCapture);active=false;dialog?.dismiss()
-                        message(activity.getString(R.string.sg_cal_retry_face));return
+                        dialog=AlertDialog.Builder(activity).setTitle(R.string.sg_cal_18).setMessage(R.string.sg_cal_retry_face)
+                            .setNegativeButton(R.string.sg_dialog_cancel){_,_->cancel()}
+                            .setPositiveButton(R.string.sg_dialog_continue){_,_->next()}.show();return
                     }
                     handler.postDelayed(this,100);return
                 }
