@@ -33,10 +33,11 @@ object NeuralPicker {
         }
         return phases
     }
-    @Synchronized fun install(c:Context, input:InputStream, expected:Long? = null):String {
+    @Synchronized fun install(c:Context, input:InputStream, expected:Long? = null, expectedHash:String? = null):String {
         val tmp=File(c.filesDir,"phasenet.import")
         try {
             val hash = input.use { src -> tmp.outputStream().use { dst -> ModelTransfer.copy(src,dst,expected) } }
+            require(expectedHash == null || hash == expectedHash) { "Model SHA-256 mismatch" }
             OrtSession.SessionOptions().use { opts -> env.createSession(tmp.absolutePath,opts).use { contract(it) } }
             release()
             check(tmp.renameTo(file(c))) { "Cannot install validated model" }
@@ -51,7 +52,7 @@ object NeuralPicker {
         return client.newCall(request).execute().use { response ->
             check(response.isSuccessful) { c.getString(R.string.sg_engine_1, response.code) }
             val body = requireNotNull(response.body)
-            install(c, body.byteStream(), body.contentLength().takeIf { it >= 0 })
+            install(c, body.byteStream(), body.contentLength().takeIf { it >= 0 }, "d8f6632e902d0a5efa2ecab6bac604be26546290cb37cdbdd2678fd4e5939a02")
         }
     }
     data class PhaseScore(val phase:String,val score:Float,val elapsedNs:Long)
