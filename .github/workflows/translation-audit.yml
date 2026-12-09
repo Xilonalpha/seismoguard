@@ -5,6 +5,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Restore Romanian resources for review
+        run: python3 tools/restore_romanian_resources.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: restored-romanian-resources
+          path: app/src/main/res/values-ro/sg_restored_romanian.xml
       - name: Inventory all missing translations
         run: |
           python3 - <<'PY'
@@ -19,7 +25,9 @@ jobs:
               return result
           base=names(root/'values')
           for lang in ('ro','it','fr','es','de','ja','zh'):
-              missing=base.keys()-names(root/('values-'+lang)).keys()
+              localized=names(root/('values-'+lang))
+              if lang=='zh': localized.update(names(root/'values-zh-rCN'))
+              missing=base.keys()-localized.keys()
               print(f'{lang}: {len(missing)} missing')
               for key in sorted(missing):
                   print(f'{lang} {base[key]} {key}')
