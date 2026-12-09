@@ -29,7 +29,7 @@ def extract(metadata, waveform, output, order, group, limit):
     with metadata.open(encoding="utf-8-sig",newline="") as f, h5py.File(waveform,"r") as h, (output/"manifest.jsonl").open("x") as manifest:
         reader=csv.DictReader(f)
         fields=[x.lower() for x in reader.fieldnames or []]
-        required={"trace_name","trace_channel","trace_p_arrival_sample","trace_s_arrival_sample","source_id","station_code","station_network_code"}
+        required={"trace_name","trace_channel","trace_deconvolved_units","trace_p_arrival_sample","trace_s_arrival_sample","source_id","station_code","station_network_code"}
         if len(set(fields))!=len(fields) or not required.issubset(fields):
             raise ValueError("Missing or ambiguous INSTANCE metadata")
         reader.fieldnames=fields
@@ -40,6 +40,9 @@ def extract(metadata, waveform, output, order, group, limit):
             counts["examined"]+=1
             if row["trace_channel"]!="HN":
                 counts["not_HN"]+=1
+                continue
+            if (row["trace_deconvolved_units"] or "").strip()!="mps2":
+                counts["incompatible_units"]+=1
                 continue
             name,event,net,sta=(str(row[k] or "").strip() for k in ("trace_name","source_id","station_network_code","station_code"))
             if not all((name,event,net,sta)) or "/" in name or name in (".","..") or name in seen:
