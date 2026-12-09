@@ -183,9 +183,16 @@ def main():
                 t=UTCDateTime(ns=(pp.time.ns//10000000)*10000000)-5
                 attempts+=1
                 try:
-                    st=retry(active_client.get_waveforms,net,sta,loc,"HN?",t-10,t+40)
                     inv=retry(active_client.get_stations,network=net,station=sta,location=loc,channel="HN?",starttime=t-10,endtime=t+40,level="response")
+                    channels={ch.code for network in inv for station in network for ch in station
+                              if network.code==net and station.code==sta and ch.location_code==loc and ch.sample_rate==100}
+                    if not {"HNZ","HNN","HNE"}.issubset(channels):
+                        diagnostics["missing_100hz_acceleration_triplet"]+=1
+                        print(f"Inventory rejected {net}.{sta}.{loc}: {sorted(channels)}",flush=True)
+                        continue
+                    st=retry(active_client.get_waveforms,net,sta,loc,"HN?",t-10,t+40)
                 except (FDSNNoDataException,*TRANSIENT) as exc:
+                    diagnostics["station_"+type(exc).__name__]+=1
                     print(f"Skipping {net}.{sta}.{loc}: {type(exc).__name__}",flush=True)
                     continue
                 rows=[]; valid=True
@@ -194,12 +201,20 @@ def main():
                     if len(traces)!=1: valid=False; break
                     tr=traces[0].copy()
                     if tr.stats.sampling_rate!=100 or np.ma.isMaskedArray(tr.data): valid=False; break
-                    orientation=inv.get_orientation(tr.id,t)
+                    try:
+                        orientation=inv.get_orientation(tr.id,t)
+                    except (ValueError,LookupError) as exc:
+                        diagnostics["orientation_unavailable"]+=1
+                        valid=False; break
                     expected={"Z":(0,-90),"N":(0,0),"E":(90,0)}[axis]
                     if abs(orientation["dip"]-expected[1])>1 or (axis!="Z" and abs((orientation["azimuth"]-expected[0]+180)%360-180)>1): valid=False; break
                     if tr.stats.starttime>t-9 or tr.stats.endtime<t+39: valid=False; break
                     if (t.ns-tr.stats.starttime.ns)%10000000: valid=False; break
-                    tr.remove_response(inventory=inv,output="ACC",pre_filt=(0.1,0.2,40,45),water_level=60)
+                    try:
+                        tr.remove_response(inventory=inv,output="ACC",pre_filt=(0.1,0.2,40,45),water_level=60)
+                    except (ValueError,LookupError) as exc:
+                        diagnostics["response_unavailable"]+=1
+                        valid=False; break
                     tr.trim(t,t+30)
                     if tr.stats.npts!=3001 or tr.stats.starttime!=t or not np.isfinite(tr.data).all(): valid=False; break
                     rows.append(tr.data.astype(np.float32))
