@@ -17,9 +17,9 @@ class LivePhaseWindow {
         return samples.toList()
     }
     companion object {
-        fun prepare(samples:List<MotionSample>):PhaseNetInput.Window? {
+        fun prepare(samples:List<MotionSample>, allowNearNativeUpsampling:Boolean=false):PhaseNetInput.Window? {
             val end=samples.lastOrNull()?.nanos ?: return null
-            return PhaseNetInput.prepare(samples,end-30_000_000_000L)
+            return PhaseNetInput.prepare(samples,end-30_000_000_000L,allowNearNativeUpsampling=allowNearNativeUpsampling)
         }
     }
 }
