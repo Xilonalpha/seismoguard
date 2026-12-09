@@ -1,1 +1,1 @@
-<resources><string name="sg_map_legend">Filled dot: reported magnitude (indicative size). Hollow circle: unknown magnitude.</string></resources>
+<resources><string name="sg_map_legend">Cyan: M below 4; orange: M 4 to below 6; red: M ≥ 6. Hollow circle: unknown magnitude. Colors do not indicate local hazard.</string></resources>
