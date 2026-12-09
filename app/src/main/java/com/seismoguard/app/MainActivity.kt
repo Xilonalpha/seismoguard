@@ -434,6 +434,13 @@ class MainActivity : AppCompatActivity() {
         dialog.show()
     }
     private fun stationMenu() {
+        val labels=intArrayOf(R.string.sg_station_group_lan,R.string.sg_station_group_sync,R.string.sg_station_group_identity,R.string.sg_station_group_analysis,R.string.sg_station_group_files)
+        androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_menu_4)
+            .setItems(labels.map{getString(it)}.toTypedArray()){_,index->stationSection(index)}
+            .setNegativeButton(R.string.sg_dialog_close,null).show()
+    }
+
+    private fun stationSection(selected:Int) {
         val groups=listOf(intArrayOf(10,11,7,8,9),intArrayOf(12,13,14,15),intArrayOf(0,1,3,4),intArrayOf(6,16,17,18),intArrayOf(2,5))
         val labels=intArrayOf(R.string.sg_station_group_lan,R.string.sg_station_group_sync,R.string.sg_station_group_identity,R.string.sg_station_group_analysis,R.string.sg_station_group_files)
         val names=intArrayOf(R.string.sg_menu_5,R.string.sg_menu_6,R.string.sg_menu_7,R.string.sg_menu_8,R.string.sg_menu_9,R.string.sg_menu_10,R.string.sg_menu_11,R.string.sg_menu_12,R.string.sg_menu_13,R.string.sg_menu_14,R.string.sg_menu_15,R.string.sg_menu_16,R.string.sg_menu_17,R.string.sg_menu_18,R.string.sg_menu_19,R.string.sg_menu_20,R.string.sg_menu_21,R.string.sg_menu_22,R.string.sg_menu_23)
@@ -443,8 +450,10 @@ class MainActivity : AppCompatActivity() {
         }
         val scroll=android.widget.ScrollView(this).apply { addView(panel) }
         val dialog=androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_menu_4)
-            .setView(scroll).setNegativeButton(R.string.sg_dialog_close,null).create()
+            .setView(scroll).setNegativeButton(R.string.sg_dialog_close,null)
+            .setNeutralButton(android.R.string.cancel){_,_->stationMenu()}.create()
         groups.forEachIndexed { index, ids ->
+            if(index!=selected)return@forEachIndexed
             if(index>0) panel.addView(android.view.View(this).apply { alpha=0.25f; setBackgroundColor(android.util.TypedValue().let { value -> theme.resolveAttribute(android.R.attr.textColorSecondary,value,true); if(value.resourceId!=0) ContextCompat.getColor(this@MainActivity,value.resourceId) else value.data }) },android.widget.LinearLayout.LayoutParams(-1,1.dp()).apply { topMargin=12.dp() })
             panel.addView(TextView(this).apply {
                 setText(labels[index]); textSize=18f
