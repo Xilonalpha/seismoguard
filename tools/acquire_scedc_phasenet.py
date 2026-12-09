@@ -183,14 +183,20 @@ def main():
                 t=UTCDateTime(ns=(pp.time.ns//10000000)*10000000)-5
                 attempts+=1
                 try:
-                    inv=retry(active_client.get_stations,network=net,station=sta,location=loc,channel="HN?",starttime=t-10,endtime=t+40,level="response")
-                    channels={ch.code for network in inv for station in network for ch in station
-                              if network.code==net and station.code==sta and ch.location_code==loc and ch.sample_rate==100}
-                    if not {"HNZ","HNN","HNE"}.issubset(channels):
-                        diagnostics["missing_100hz_acceleration_triplet"]+=1
-                        print(f"Inventory rejected {net}.{sta}.{loc}: {sorted(channels)}",flush=True)
+                    inv=retry(active_client.get_stations,network=net,station=sta,location="*",channel="HN?",starttime=t-10,endtime=t+40,level="response")
+                    locations={}
+                    for network in inv:
+                        for station in network:
+                            for ch in station:
+                                if network.code==net and station.code==sta and ch.sample_rate==100:
+                                    locations.setdefault(ch.location_code,set()).add(ch.code)
+                    eligible=[code for code,channels in locations.items() if {"HNZ","HNN","HNE"}.issubset(channels)]
+                    if loc not in eligible:
+                        diagnostics["missing_pick_location_acceleration_triplet"]+=1
+                        print(f"Inventory {net}.{sta}: {locations}; pick location {loc!r}",flush=True)
+                        # Do not transfer labels across instruments without independent timing evidence.
                         continue
-                    st=retry(active_client.get_waveforms,net,sta,loc,"HN?",t-10,t+40)
+                    st=retry(active_client.get_waveforms,net,sta,loc or "--","HN?",t-10,t+40)
                 except (FDSNNoDataException,*TRANSIENT) as exc:
                     diagnostics["station_"+type(exc).__name__]+=1
                     print(f"Skipping {net}.{sta}.{loc}: {type(exc).__name__}",flush=True)
@@ -227,6 +233,7 @@ def main():
                 path=a.output/(name+".npy")
                 np.save(path,x,allow_pickle=False)
                 record=dict(id=name,path=path.name,sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
+                    raw_waveform_sha256=hashlib.sha256((a.output/(name+".mseed")).read_bytes()).hexdigest(),stationxml_sha256=hashlib.sha256((a.output/(name+".xml")).read_bytes()).hexdigest(),
                     source=active_client.base_url,event_source=association["source"] if association else event_client.base_url,event_provider=association["provider"] if association else a.event_provider,waveform_provider=association["provider"] if association and not a.waveform_provider else waveform_provider,catalog_provider=a.event_provider,association=association,label_reference=str(ev.resource_id)+" "+str(pp.resource_id)+" "+str(ss.resource_id),
                     event_id=str(ev.resource_id),station=[net,sta,loc],start_utc=str(t),units="m/s^2",sample_rate_hz=100,component_order="ZNE",
                     p_sample=round((pp.time-t)*100),s_sample=round((ss.time-t)*100),
