@@ -451,6 +451,10 @@ class MainActivity : AppCompatActivity() {
                 setTypeface(typeface,android.graphics.Typeface.BOLD)
                 setPadding(0,16.dp(),0,8.dp())
             })
+            if(index==4) panel.addView(MaterialButton(this,null,com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+                setText(R.string.sg_menu_29);isAllCaps=false;minHeight=56.dp()
+                setOnClickListener { dialog.dismiss();researchPicker.launch(arrayOf("text/*","application/octet-stream")) }
+            },android.widget.LinearLayout.LayoutParams(-1,-2))
             if(index==3) panel.addView(MaterialButton(this).apply { text="Regional research result";isAllCaps=false;setOnClickListener { androidx.appcompat.app.AlertDialog.Builder(this@MainActivity).setTitle("Experimental result").setMessage(lastResearchResult).setPositiveButton(android.R.string.ok,null).show() } })
             if(index==3) panel.addView(MaterialButton(this).apply { text="Regional research (experimental)";isAllCaps=false;setOnClickListener { dialog.dismiss();configureResearch() } })
             if(index==3) panel.addView(MaterialButton(this).apply {
@@ -848,12 +852,13 @@ class MainActivity : AppCompatActivity() {
                 panel.addView(android.widget.TextView(this).apply{
                     text=getString(title);textSize=16f
                     setTextColor(androidx.core.content.ContextCompat.getColor(this@MainActivity,R.color.sg_cyan))
-                    setPadding(0,16,0,8)
+                    setPadding(0,16.dp(),0,8.dp())
                 })
             }
             fun item(label:String,index:Int){
                 panel.addView(MaterialButton(this,null,com.google.android.material.R.attr.materialButtonOutlinedStyle).apply{
-                    text=label;isAllCaps=false
+                    text=label;isAllCaps=false;minHeight=48.dp()
+                    gravity=android.view.Gravity.CENTER_VERTICAL or android.view.Gravity.START
                     setOnClickListener{dialog.dismiss();action(index)}
                 },android.widget.LinearLayout.LayoutParams(-1,-2))
             }
