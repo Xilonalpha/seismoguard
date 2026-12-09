@@ -15,8 +15,12 @@ class CalibrationCapture(private val activity: MainActivity) : SensorEventListen
     private var dialog:AlertDialog?=null
     private var active=false
     private var gravity=0.0
+    private var locationListener:android.location.LocationListener?=null
     fun start() {
         cancel()
+        reference(true)
+    }
+    private fun reference(offerGps:Boolean) {
         val fix=LocationTimeSync(activity).getCurrentLocation(requireAltitude=true)?.takeIf{it.accuracy<=10000}
         val modeled=fix?.let{NormalGravity.estimate(it.latitude,it.altitude)}
         val professional=activity.getSharedPreferences("interface_mode",Context.MODE_PRIVATE).getBoolean("professional",false)
@@ -27,12 +31,48 @@ class CalibrationCapture(private val activity: MainActivity) : SensorEventListen
                 .setPositiveButton(R.string.sg_dialog_continue){_,_->gravity=modeled;next()}.show()
             return
         }
+        if(modeled==null && !professional && offerGps &&
+            androidx.core.content.ContextCompat.checkSelfPermission(activity,android.Manifest.permission.ACCESS_FINE_LOCATION)==android.content.pm.PackageManager.PERMISSION_GRANTED){
+            dialog=AlertDialog.Builder(activity).setTitle(R.string.sg_phase_location_required)
+                .setMessage(activity.getString(R.string.sg_gravity_model))
+                .setPositiveButton(R.string.sg_dialog_continue){_,_->acquireLocation()}
+                .setNeutralButton(R.string.sg_cal_0){_,_->reference(false)}
+                .setNegativeButton(R.string.sg_dialog_cancel,null).show()
+            return
+        }
         val input=android.widget.EditText(activity).apply { hint=activity.getString(R.string.sg_cal_0); inputType=8194 }
         if(modeled!=null)input.setText(String.format(java.util.Locale.ROOT,"%.6f",modeled))
         dialog=AlertDialog.Builder(activity).setTitle(activity.getString(R.string.sg_cal_1)).setMessage(activity.getString(R.string.sg_cal_2)+if(modeled!=null)"\n"+activity.getString(R.string.sg_gravity_model) else "").setView(input).setNegativeButton(activity.getString(R.string.sg_dialog_cancel),null).setPositiveButton(activity.getString(R.string.sg_dialog_continue)){_,_->
             val g=input.text.toString().trim().replace(',','.').toDoubleOrNull()
             if(g==null || !g.isFinite() || g !in 9.7..9.9 || sensor==null) message(activity.getString(R.string.sg_cal_3)) else { gravity=g; next() }
         }.show()
+    }
+    private fun stopLocation(){
+        val listener=locationListener ?: return
+        locationListener=null
+        val lm=activity.getSystemService(Context.LOCATION_SERVICE) as android.location.LocationManager
+        runCatching{lm.removeUpdates(listener)}
+    }
+    private fun acquireLocation(){
+        val lm=activity.getSystemService(Context.LOCATION_SERVICE) as android.location.LocationManager
+        val listener=object:android.location.LocationListener{
+            override fun onLocationChanged(location:android.location.Location){
+                if(locationListener!==this)return
+                if(LocationTimeSync(activity).getCurrentLocation(requireAltitude=true)?.let{it.accuracy<=10000 && NormalGravity.estimate(it.latitude,it.altitude)!=null}!=true)return
+                handler.removeCallbacksAndMessages(null);stopLocation();dialog?.dismiss();reference(false)
+            }
+            override fun onProviderEnabled(provider:String){}
+            override fun onProviderDisabled(provider:String){}
+            @Suppress("DEPRECATION")
+            override fun onStatusChanged(provider:String?,status:Int,extras:Bundle?){}
+        }
+        locationListener=listener
+        dialog=AlertDialog.Builder(activity).setTitle(R.string.sg_phase_location_required)
+            .setMessage("GPS…").setNegativeButton(R.string.sg_dialog_cancel){_,_->cancel()}.setCancelable(false).show()
+        try{
+            lm.requestLocationUpdates(android.location.LocationManager.GPS_PROVIDER,1000L,0f,listener,Looper.getMainLooper())
+        }catch(e:Exception){stopLocation();dialog?.dismiss();reference(false);return}
+        handler.postDelayed({stopLocation();dialog?.dismiss();reference(false)},30000)
     }
     private fun next() {
         val face=SixFaceCalibration.Face.values().firstOrNull{it !in faces}
@@ -99,5 +139,5 @@ class CalibrationCapture(private val activity: MainActivity) : SensorEventListen
     }
     override fun onAccuracyChanged(sensor:Sensor?,accuracy:Int) {}
     private fun message(text:String){dialog=AlertDialog.Builder(activity).setTitle(activity.getString(R.string.sg_cal_18)).setMessage(text).setPositiveButton(activity.getString(R.string.sg_dialog_close),null).show()}
-    fun cancel(){active=false;handler.removeCallbacksAndMessages(null);manager.unregisterListener(this);dialog?.dismiss();dialog=null;faces.clear();samples.clear()}
+    fun cancel(){stopLocation();active=false;handler.removeCallbacksAndMessages(null);manager.unregisterListener(this);dialog?.dismiss();dialog=null;faces.clear();samples.clear()}
 }
