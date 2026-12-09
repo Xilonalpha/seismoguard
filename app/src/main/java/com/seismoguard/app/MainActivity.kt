@@ -895,13 +895,18 @@ class MainActivity : AppCompatActivity() {
                     setOnClickListener{dialog.dismiss();action(index)}
                 },android.widget.LinearLayout.LayoutParams(-1,-2))
             }
-            section(R.string.sg_catalog)
-            sources.forEachIndexed{i,source->item(source.name,i)}
             item(getString(R.string.sg_menu_24),sources.size)
-            section(R.string.sg_menu_27)
-            for(i in 1..4)item(getString(intArrayOf(R.string.sg_menu_25,R.string.sg_menu_26,R.string.sg_menu_27,R.string.sg_menu_28)[i-1]),sources.size+i)
-            section(R.string.sg_menu_32)
-            for(i in 6..8)item(getString(intArrayOf(R.string.sg_menu_30,R.string.sg_menu_31,R.string.sg_menu_32)[i-6]),sources.size+i)
+            item(getString(R.string.sg_menu_28),sources.size+4)
+            if(modeSwitch.isChecked){
+                section(R.string.sg_catalog)
+                sources.forEachIndexed{i,source->item(source.name,i)}
+                section(R.string.sg_menu_27)
+                item(getString(R.string.sg_menu_27),sources.size+3)
+                section(R.string.sg_menu_32)
+                for(i in 6..8)item(getString(intArrayOf(R.string.sg_menu_30,R.string.sg_menu_31,R.string.sg_menu_32)[i-6]),sources.size+i)
+            }
+            item(getString(R.string.sg_menu_25),sources.size+1)
+            item(getString(R.string.sg_menu_26),sources.size+2)
             dialog.show()
         }
         findViewById<MaterialButton>(R.id.btnExport).setOnClickListener {
