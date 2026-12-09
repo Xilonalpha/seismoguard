@@ -29,8 +29,8 @@ def main():
     p.add_argument("--end",required=True)
     p.add_argument("--output",type=Path,required=True)
     p.add_argument("--limit",type=int,default=10)
-    p.add_argument("--event-provider",choices=["SCEDC","NCEDC","USGS","GFZ","INGV","GEONET","RESIF","ETH"],default="SCEDC")
-    p.add_argument("--waveform-provider",choices=["SCEDC","NCEDC","EARTHSCOPE","GFZ","INGV","GEONET","RESIF","ETH"],default=None)
+    p.add_argument("--event-provider",choices=["SCEDC","NCEDC","USGS","GFZ","INGV","GEONET","RESIF","ETH","AUSPASS","NRCAN"],default="SCEDC")
+    p.add_argument("--waveform-provider",choices=["SCEDC","NCEDC","EARTHSCOPE","GFZ","INGV","GEONET","RESIF","ETH","AUSPASS","NRCAN"],default=None)
     p.add_argument("--per-event",type=int,default=4)
     a=p.parse_args()
     if not 1<=a.per_event<=100: p.error("Invalid per-event limit")
@@ -38,9 +38,10 @@ def main():
     if not 0<end-start<=7*86400 or not 1<=a.limit<=100:
         p.error("Use at most seven days and 100 windows")
     a.output.mkdir(parents=True,exist_ok=False)
-    event_client=Client(a.event_provider,timeout=30)
+    endpoints={"AUSPASS":"https://auspass.edu.au","NRCAN":"https://earthquakescanada.nrcan.gc.ca","EARTHSCOPE":"https://service.earthscope.org"}
+    event_client=Client(endpoints.get(a.event_provider,a.event_provider),timeout=30)
     waveform_provider=a.waveform_provider or ("EARTHSCOPE" if a.event_provider=="USGS" else a.event_provider)
-    c=Client('https://service.earthscope.org' if waveform_provider=='EARTHSCOPE' else waveform_provider,timeout=30)
+    c=Client(endpoints.get(waveform_provider,waveform_provider),timeout=30)
     capabilities=event_client.services.get("event",{})
     cat=Catalog()
     summaries=Catalog()
@@ -52,12 +53,15 @@ def main():
         origin=event.preferred_origin()
         if origin is None or origin.time is None: return None
         match=re.fullmatch(r"(ci|nc)([0-9]+)",event_id)
-        providers=[{"ci":"SCEDC","nc":"NCEDC"}[match[1]]] if match else ["GFZ","INGV","GEONET","SCEDC","NCEDC","RESIF","ETH"]
+        providers=[{"ci":"SCEDC","nc":"NCEDC"}[match[1]]] if match else ["GFZ","INGV","GEONET","SCEDC","NCEDC","RESIF","ETH","AUSPASS","NRCAN"]
         accepted=[]
         for provider in providers:
             try:
                 if provider not in regional_clients:
-                    regional_clients[provider]=Client(provider,timeout=30)
+                    regional_clients[provider]=Client(endpoints.get(provider,provider),timeout=30)
+                if "event" not in regional_clients[provider].services:
+                    diagnostics["regional_no_event_service"]+=1
+                    continue
                 client=regional_clients[provider]
                 caps=client.services.get("event",{})
                 if match:
