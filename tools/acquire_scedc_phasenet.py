@@ -49,32 +49,63 @@ def main():
     associations={}
     regional_clients={}
     def regional_match(event,event_id):
-        match=re.fullmatch(r"(ci|nc)([0-9]+)",event_id)
-        if not match: return None
-        provider={"ci":"SCEDC","nc":"NCEDC"}[match[1]]
         origin=event.preferred_origin()
-        if origin is None: return None
-        try:
-            if provider not in regional_clients:
-                regional_clients[provider]=Client(provider,timeout=30)
-            client=regional_clients[provider]
-            options={"eventid":match[2]}
-            if "includearrivals" in client.services.get("event",{}):
-                options["includearrivals"]=True
-            candidates=retry(client.get_events,**options)
-            if len(candidates)!=1: return None
-            candidate=candidates[0]
-            other=candidate.preferred_origin()
-            if other is None or not candidate.picks or not other.arrivals: return None
-            dt=abs(other.time-origin.time)
-            km=gps2dist_azimuth(origin.latitude,origin.longitude,other.latitude,other.longitude)[0]/1000
-            if not np.isfinite(km) or dt>5 or km>20: return None
-            associations[str(candidate.resource_id)]=dict(global_event_id=str(event.resource_id),regional_event_id=str(candidate.resource_id),provider=provider,source=client.base_url,origin_difference_s=dt,distance_km=km)
-            diagnostics["regional_match"]+=1
-            return candidate
-        except (FDSNException,ValueError,TypeError) as exc:
-            diagnostics["regional_"+type(exc).__name__]+=1
+        if origin is None or origin.time is None: return None
+        match=re.fullmatch(r"(ci|nc)([0-9]+)",event_id)
+        providers=[{"ci":"SCEDC","nc":"NCEDC"}[match[1]]] if match else ["GFZ","INGV","GEONET","SCEDC","NCEDC"]
+        accepted=[]
+        for provider in providers:
+            try:
+                if provider not in regional_clients:
+                    regional_clients[provider]=Client(provider,timeout=30)
+                client=regional_clients[provider]
+                caps=client.services.get("event",{})
+                if match:
+                    options={"eventid":match[2]}
+                else:
+                    options=dict(starttime=origin.time-5,endtime=origin.time+5)
+                if "includearrivals" in caps and (match or provider not in ("INGV","GEONET")):
+                    options["includearrivals"]=True
+                candidates=retry(client.get_events,**options)
+                nearby=[]
+                for candidate in candidates:
+                    other=candidate.preferred_origin()
+                    if other is None or other.time is None: continue
+                    dt=abs(other.time-origin.time)
+                    km=gps2dist_azimuth(origin.latitude,origin.longitude,other.latitude,other.longitude)[0]/1000
+                    if np.isfinite(km) and dt<=5 and km<=20:
+                        nearby.append((candidate,dt,km))
+                if len(nearby)!=1:
+                    diagnostics["regional_ambiguous_or_missing"]+=1
+                    continue
+                candidate,dt,km=nearby[0]
+                if not candidate.picks or not candidate.preferred_origin().arrivals:
+                    resource=str(candidate.resource_id)
+                    from urllib.parse import urlparse, parse_qs
+                    rid=parse_qs(urlparse(resource).query).get("eventid",[resource.rstrip("/").rsplit("/",1)[-1]])[0]
+                    opts={"eventid":rid}
+                    if "includearrivals" in caps: opts["includearrivals"]=True
+                    detail=retry(client.get_events,**opts)
+                    if len(detail)!=1 or str(detail[0].resource_id)!=resource: continue
+                    candidate=detail[0]
+                    other=candidate.preferred_origin()
+                    if other is None or other.time is None: continue
+                    dt=abs(other.time-origin.time)
+                    km=gps2dist_azimuth(origin.latitude,origin.longitude,other.latitude,other.longitude)[0]/1000
+                    if not np.isfinite(km) or dt>5 or km>20: continue
+                if not candidate.picks or not candidate.preferred_origin().arrivals: continue
+                accepted.append((candidate,dict(global_event_id=str(event.resource_id),regional_event_id=str(candidate.resource_id),provider=provider,source=client.base_url,origin_difference_s=dt,distance_km=km,method="regional_id" if match else "unique_spatiotemporal_candidate")))
+            except (FDSNException,ValueError,TypeError) as exc:
+                diagnostics["regional_"+provider+"_"+type(exc).__name__]+=1
+        if not accepted: return None
+        # Prefer explicit IDs; otherwise retain only unambiguous cross-provider candidates.
+        if len(accepted)!=1:
+            diagnostics["multiple_regional_candidates"]+=1
             return None
+        candidate,association=accepted[0]
+        associations[str(candidate.resource_id)]=association
+        diagnostics["regional_match"]+=1
+        return candidate
     cursor=start
     while cursor<end:
         query=dict(starttime=cursor,endtime=min(cursor+86400,end),minmagnitude=3)
