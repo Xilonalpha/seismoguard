@@ -28,14 +28,23 @@ object PhaseNetInput {
             val a=samples[j]; val b=samples[j+1]
             val f=(t-a.nanos).toDouble()/(b.nanos-a.nanos)
             if (f !in 0.0..1.0) return null
-            val av=floatArrayOf(a.x,a.y,a.z); val bv=floatArrayOf(b.x,b.y,b.z)
-            for(c in 0..2) channels[c][i]=(av[c].toDouble()+(bv[c].toDouble()-av[c])*f).toFloat()
+            channels[0][i]=(a.x.toDouble()+(b.x.toDouble()-a.x)*f).toFloat()
+            channels[1][i]=(a.y.toDouble()+(b.y.toDouble()-a.y)*f).toFloat()
+            channels[2][i]=(a.z.toDouble()+(b.z.toDouble()-a.z)*f).toFloat()
         }
         for (channel in channels) {
-            val mean=channel.map{it.toDouble()}.average()
-            val sd=sqrt(channel.map{val d=it-mean;d*d}.average())
+            var sum=0.0
+            for(v in channel) sum+=v.toDouble()
+            val mean=sum/channel.size
+            var squares=0.0
+            for(v in channel){val d=v-mean;squares+=d*d}
+            val sd=sqrt(squares/channel.size)
             if (!sd.isFinite() || sd<=0.0) return null
-            for(i in channel.indices) channel[i]=((channel[i]-mean)/sd).toFloat()
+            for(i in channel.indices) {
+                val normalized=((channel[i]-mean)/sd).toFloat()
+                if(!normalized.isFinite())return null
+                channel[i]=normalized
+            }
         }
         return Window(startNs,channels)
     }
