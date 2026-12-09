@@ -1,5 +1,7 @@
 name: Translation inventory
 on: [push, workflow_dispatch]
+permissions:
+  contents: write
 jobs:
   audit:
     runs-on: ubuntu-latest
@@ -7,6 +9,16 @@ jobs:
       - uses: actions/checkout@v4
       - name: Restore Romanian resources for review
         run: python3 tools/restore_romanian_resources.py
+      - name: Persist restored resources on main
+        if: github.ref == 'refs/heads/main'
+        run: |
+          git add app/src/main/res/values-ro/sg_restored_romanian.xml
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Restore missing Romanian resource entries"
+            git push origin HEAD:main
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: restored-romanian-resources
