@@ -54,6 +54,9 @@ def evaluate(model, manifest, tolerance):
         if y.shape!=(1,3,3001) or not np.isfinite(y).all() or ((y<0)|(y>1)).any():
             raise ValueError("Invalid output")
         row={"id":item["id"],"source":item["source"],"label_reference":item["label_reference"],"sha256":digest}
+        row["event_id"]=item.get("event_id")
+        row["station"]=item.get("station")
+        row["event_provider"]=item.get("event_provider")
         for phase,ref in (("P",p),("S",s)):
             scores=y[0,phases.index(phase)]
             index=int(scores.argmax())
@@ -61,7 +64,12 @@ def evaluate(model, manifest, tolerance):
         rows.append(row)
     if not rows:
         raise ValueError("No independently labeled waveforms")
-    return {"model_sha256":hashlib.sha256(model.read_bytes()).hexdigest(),"tolerance_s":tolerance,"count":len(rows),"metrics":{p:{"within_tolerance_fraction":sum(r[p]["within_tolerance"] for r in rows)/len(rows),"mae_s":float(np.mean([abs(r[p]["signed_error_s"]) for r in rows]))} for p in ("P","S")},"records":rows,"limitations":"Positive-window peak timing only; not false alarm rate, operational warning performance, or phone-domain validation."}
+    events={r["event_id"] for r in rows if r["event_id"]}
+    event_metrics={}
+    for event in sorted(events):
+        subset=[r for r in rows if r["event_id"]==event]
+        event_metrics[event]={"count":len(subset),"mae_s":{p:float(np.mean([abs(r[p]["signed_error_s"]) for r in subset])) for p in ("P","S")}}
+    return {"distinct_labeled_events":len(events),"windows_without_event_id":sum(not r["event_id"] for r in rows),"event_metrics":event_metrics,"model_sha256":hashlib.sha256(model.read_bytes()).hexdigest(),"tolerance_s":tolerance,"count":len(rows),"metrics":{p:{"within_tolerance_fraction":sum(r[p]["within_tolerance"] for r in rows)/len(rows),"mae_s":float(np.mean([abs(r[p]["signed_error_s"]) for r in rows]))} for p in ("P","S")},"records":rows,"limitations":"Positive-window peak timing only; not false alarm rate, operational warning performance, or phone-domain validation."}
 
 if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
