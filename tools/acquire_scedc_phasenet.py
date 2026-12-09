@@ -27,7 +27,9 @@ def main():
     p.add_argument("--limit",type=int,default=10)
     p.add_argument("--event-provider",choices=["SCEDC","NCEDC","USGS","GFZ","INGV","GEONET"],default="SCEDC")
     p.add_argument("--waveform-provider",choices=["SCEDC","NCEDC","EARTHSCOPE","GFZ","INGV","GEONET"],default=None)
+    p.add_argument("--per-event",type=int,default=4)
     a=p.parse_args()
+    if not 1<=a.per_event<=100: p.error("Invalid per-event limit")
     start,end=UTCDateTime(a.start),UTCDateTime(a.end)
     if not 0<end-start<=86400 or not 1<=a.limit<=100:
         p.error("Use at most one day and 100 windows")
@@ -40,6 +42,7 @@ def main():
     count=0; attempts=0
     with (a.output/"manifest.jsonl").open("x") as manifest:
         for ev in cat:
+            event_count=0
             origin=ev.preferred_origin()
             if origin is None or ev.event_type!="earthquake": continue
             picks={str(x.resource_id):x for x in ev.picks}
@@ -52,7 +55,7 @@ def main():
                 key=(w.network_code,w.station_code,w.location_code or "")
                 groups.setdefault(key,{}).setdefault(arrival.phase,[]).append(pick)
             for (net,sta,loc),g in groups.items():
-                if count>=a.limit or attempts>=a.limit*5: break
+                if count>=a.limit or attempts>=a.limit*5 or event_count>=a.per_event: break
                 if len(g.get("P",[]))!=1 or len(g.get("S",[]))!=1: continue
                 pp,ss=g["P"][0],g["S"][0]
                 if not 0<ss.time-pp.time<24: continue
@@ -89,10 +92,10 @@ def main():
                 np.save(path,x,allow_pickle=False)
                 record=dict(id=name,path=path.name,sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
                     source=c.base_url,event_source=event_client.base_url,event_provider=a.event_provider,waveform_provider=waveform_provider,label_reference=str(ev.resource_id)+" "+str(pp.resource_id)+" "+str(ss.resource_id),
-                    station=[net,sta,loc],start_utc=str(t),units="m/s^2",sample_rate_hz=100,component_order="ZNE",
+                    event_id=str(ev.resource_id),station=[net,sta,loc],start_utc=str(t),units="m/s^2",sample_rate_hz=100,component_order="ZNE",
                     p_sample=round((pp.time-t)*100),s_sample=round((ss.time-t)*100),
                     response_prefilter_hz=[0.1,0.2,40,45],response_water_level_db=60)
-                manifest.write(json.dumps(record)+"\n"); manifest.flush(); count+=1
+                manifest.write(json.dumps(record)+"\n"); manifest.flush(); count+=1; event_count+=1
             if count>=a.limit or attempts>=a.limit*5: break
     if not count: raise SystemExit("No qualifying authentic windows")
     print(f"Acquired {count} windows in {attempts} attempts")
