@@ -4,7 +4,7 @@ on:
     inputs:
       provider:
         type: choice
-        options: [SCEDC, NCEDC, USGS, GFZ, INGV, GEONET, ALL]
+        options: [SCEDC, NCEDC, USGS, GFZ, INGV, GEONET, ETH, ALL]
         required: true
       start:
         description: Historical UTC interval start
@@ -27,7 +27,7 @@ jobs:
           python - <<'PY'
           import os,json
           p=os.environ['PROVIDER']
-          providers=['SCEDC','NCEDC','USGS','GFZ','INGV','GEONET']
+          providers=['SCEDC','NCEDC','USGS','GFZ','INGV','GEONET','ETH']
           assert p in providers+['ALL']
           with open(os.environ['GITHUB_OUTPUT'],'a') as f:
               f.write('providers='+json.dumps(providers if p=='ALL' else [p])+'\n')
