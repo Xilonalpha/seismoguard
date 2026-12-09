@@ -378,20 +378,25 @@ class MainActivity : AppCompatActivity() {
         dialog.setOnShowListener {
             dialog.window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
             dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                val bundle=runCatching {
+                val validation=runCatching {
                     android.os.Bundle().apply {
                         putBoolean("research_opt_in",true)
                         fields.forEach { (key,field) ->
                             val value=field.text.toString().trim()
                             when(key){
                                 "endpoint","token"->putString("research_"+key,value)
-                                "calibration_expires"->putLong("research_"+key,value.toLong())
-                                else->putDouble("research_"+key,value.toDouble())
+                                "calibration_expires"->putLong("research_"+key,requireNotNull(value.toLongOrNull()) { "Invalid calibration expiry" })
+                                else->putDouble("research_"+key,requireNotNull(value.toDoubleOrNull()) { "Invalid ${labels[key]}" })
                             }
                         }
-                    }.also { require(ResearchServiceConfig.read(Intent().putExtras(it))!=null) }
-                }.getOrNull()
-                if(bundle==null){Toast.makeText(this,"Invalid research configuration",Toast.LENGTH_LONG).show()}
+                    }.also { ResearchServiceConfig.parse(Intent().putExtras(it)) }
+                }
+                val bundle=validation.getOrNull()
+                if(bundle==null){
+                    val error=validation.exceptionOrNull()
+                    val message=if(error is IllegalArgumentException) error.message ?: "Invalid research configuration" else "Invalid research configuration"
+                    Toast.makeText(this,message,Toast.LENGTH_LONG).show()
+                }
                 else { researchExtras=bundle;stopSeismo();dialog.dismiss();if(hasPermissions())startSeismo() }
             }
         }
