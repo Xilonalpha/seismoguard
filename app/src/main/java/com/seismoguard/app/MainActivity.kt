@@ -344,12 +344,25 @@ class MainActivity : AppCompatActivity() {
             "p_speed" to "P model speed (km/s)","s_speed" to "S model speed (km/s)","depth" to "Model depth (km)",
             "radius" to "Search radius (km)","step" to "Grid step (km)","rms" to "Maximum RMS (s)","onset_sigma" to "Onset uncertainty (s)")
         panel.addView(TextView(this).apply { text="Experimental research only. Shares signed location and timing observations with the configured server. Use independently calibrated timing and a documented regional model. Not a public warning system." })
+        val profileInput=android.widget.EditText(this).apply { hint="Research profile JSON";setSingleLine(false);maxLines=5 }
+        panel.addView(profileInput)
+        panel.addView(MaterialButton(this).apply { text="Load research profile";isAllCaps=false;setOnClickListener {
+            val loaded=runCatching {
+                val raw=profileInput.text.toString();require(raw.length in 1..16384)
+                val json=org.json.JSONObject(raw)
+                require(json.keys().asSequence().toSet()==labels.keys)
+                labels.keys.associateWith { key -> json.get(key).toString() }
+            }.getOrNull()
+            if(loaded==null)Toast.makeText(this@MainActivity,"Invalid research profile",Toast.LENGTH_LONG).show()
+            else { loaded.forEach { (key,value)->fields[key]?.setText(value) };profileInput.text.clear() }
+        } })
         labels.forEach { (key,label) ->
             val field=android.widget.EditText(this).apply {
                 hint=label;setSingleLine(true)
                 if(key=="token")inputType=129
                 else if(key!="endpoint")inputType=android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL or android.text.InputType.TYPE_NUMBER_FLAG_SIGNED
             }
+            researchExtras?.let { saved -> saved.get("research_"+key)?.let { field.setText(it.toString()) } }
             fields[key]=field;panel.addView(field)
         }
         val dialog=androidx.appcompat.app.AlertDialog.Builder(this).setTitle("Regional research")
