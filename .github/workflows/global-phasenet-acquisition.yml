@@ -1,0 +1,52 @@
+name: Global PhaseNet acquisition and evaluation
+on:
+  workflow_dispatch:
+    inputs:
+      provider:
+        type: choice
+        options: [SCEDC, NCEDC, USGS, GFZ, INGV, GEONET]
+        required: true
+      start:
+        description: Historical UTC interval start
+        required: true
+      end:
+        description: Historical UTC interval end (maximum 24 hours)
+        required: true
+permissions:
+  contents: read
+jobs:
+  experiment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install obspy==1.4.2 numpy==1.26.4 onnxruntime==1.20.1
+      - name: Acquire independently reviewed historical waveforms
+        env:
+          PROVIDER: ${{ inputs.provider }}
+          START: ${{ inputs.start }}
+          END: ${{ inputs.end }}
+        run: |
+          python tools/acquire_scedc_phasenet.py --event-provider "$PROVIDER" --start "$START" --end "$END" --limit 10 --output experiment
+      - name: Download pinned model and evaluate
+        run: |
+          python - <<'PY'
+          import pathlib,re,urllib.request
+          source=pathlib.Path('app/src/main/java/com/seismoguard/app/ModelTransfer.kt').read_text()
+          url=re.search(r'const val URL = "([^"]+)"',source).group(1)
+          with urllib.request.urlopen(url,timeout=60) as r:
+              data=r.read(128*1024*1024+1)
+          assert 0<len(data)<=128*1024*1024
+          pathlib.Path('model.onnx').write_bytes(data)
+          PY
+          python tools/evaluate_phasenet.py --model model.onnx --manifest experiment/manifest.jsonl --tolerance 0.5 --output experiment/report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: international-waveform-experiment
+          path: experiment/
+          if-no-files-found: warn
+          retention-days: 7
