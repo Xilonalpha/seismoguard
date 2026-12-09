@@ -18,9 +18,9 @@ class CalibrationCapture(private val activity: MainActivity) : SensorEventListen
     private var locationListener:android.location.LocationListener?=null
     fun start() {
         cancel()
-        reference(true)
+        reference()
     }
-    private fun reference(offerGps:Boolean) {
+    private fun reference() {
         val fix=LocationTimeSync(activity).getCurrentLocation(requireAltitude=true)?.takeIf{it.accuracy<=10000}
         val modeled=fix?.let{NormalGravity.estimate(it.latitude,it.altitude)}
         val professional=activity.getSharedPreferences("interface_mode",Context.MODE_PRIVATE).getBoolean("professional",false)
@@ -31,12 +31,15 @@ class CalibrationCapture(private val activity: MainActivity) : SensorEventListen
                 .setPositiveButton(R.string.sg_dialog_continue){_,_->gravity=modeled;next()}.show()
             return
         }
-        if(modeled==null && !professional && offerGps &&
-            androidx.core.content.ContextCompat.checkSelfPermission(activity,android.Manifest.permission.ACCESS_FINE_LOCATION)==android.content.pm.PackageManager.PERMISSION_GRANTED){
+        if(!professional){
+            if(sensor==null){message(activity.getString(R.string.sg_cal_3));return}
+            val granted=androidx.core.content.ContextCompat.checkSelfPermission(activity,android.Manifest.permission.ACCESS_FINE_LOCATION)==android.content.pm.PackageManager.PERMISSION_GRANTED
             dialog=AlertDialog.Builder(activity).setTitle(R.string.sg_phase_location_required)
-                .setMessage(activity.getString(R.string.sg_gravity_model))
-                .setPositiveButton(R.string.sg_dialog_continue){_,_->acquireLocation()}
-                .setNeutralButton(R.string.sg_cal_0){_,_->reference(false)}
+                .setMessage(activity.getString(R.string.sg_phase_location_required)+"\n"+activity.getString(R.string.sg_gravity_model))
+                .setPositiveButton(R.string.sg_dialog_continue){_,_->
+                    if(granted) acquireLocation()
+                    else activity.startActivity(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,android.net.Uri.parse("package:"+activity.packageName)))
+                }
                 .setNegativeButton(R.string.sg_dialog_cancel,null).show()
             return
         }
@@ -55,7 +58,7 @@ class CalibrationCapture(private val activity: MainActivity) : SensorEventListen
     }
     private fun acquireLocation(){
         if(androidx.core.content.ContextCompat.checkSelfPermission(activity,android.Manifest.permission.ACCESS_FINE_LOCATION)!=android.content.pm.PackageManager.PERMISSION_GRANTED){
-            reference(false);return
+            reference();return
         }
         val lm=activity.getSystemService(Context.LOCATION_SERVICE) as android.location.LocationManager
         val listener=object:android.location.LocationListener{
