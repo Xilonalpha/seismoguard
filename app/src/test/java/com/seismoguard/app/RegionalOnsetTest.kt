@@ -51,4 +51,29 @@ class RegionalOnsetTest {
         e.accept(station("a",1000),4.0)
         e.accept(station("b",999),4.0)
     }
+
+    @Test fun antimeridianRegionIncludesBothSidesButNotGreenwich() {
+        val bounds=CollectiveGeometry.Bounds(-20.0,-10.0,170.0,-170.0)
+        assertTrue(bounds.containsLongitude(179.9))
+        assertTrue(bounds.containsLongitude(-179.9))
+        assertFalse(bounds.containsLongitude(0.0))
+        assertFalse(bounds.containsLongitude(Double.NaN))
+        assertFalse(bounds.containsLongitude(181.0))
+        val e=RegionalOnset(bounds,4000L,3,4.0,0.1)
+        assertNull(e.accept(station("a",1000,179.9,-15.0),4.0))
+        assertNull(e.accept(station("outside",1050,0.0,-15.0),4.0))
+        assertNull(e.accept(station("b",1100,-179.9,-15.0),4.0))
+        val result=requireNotNull(e.accept(station("c",1200,179.8,-15.1),4.0))
+        assertEquals(setOf("a","b","c"),result.stations.map{it.id}.toSet())
+        assertTrue(result.checks.all{it.compatible})
+        assertEquals(21.48,result.checks.first().distanceKm,0.1)
+    }
+    @Test fun ordinaryAndWorldwideBoundsRemainValid() {
+        val ordinary=CollectiveGeometry.Bounds(-90.0,90.0,-20.0,20.0)
+        assertTrue(ordinary.containsLongitude(0.0))
+        assertFalse(ordinary.containsLongitude(179.0))
+        val world=CollectiveGeometry.Bounds(-90.0,90.0,-180.0,180.0)
+        assertTrue(world.containsLongitude(-180.0))
+        assertTrue(world.containsLongitude(180.0))
+    }
 }
