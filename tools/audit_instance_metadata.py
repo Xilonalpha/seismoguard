@@ -15,13 +15,18 @@ def audit(path):
     stations=set()
     with path.open(encoding="utf-8-sig",newline="") as stream:
         rows=csv.DictReader(stream)
+        # Original INSTANCE uses uppercase P/S in phase column names.
+        fields=rows.fieldnames or []
+        if len(set(f.lower() for f in fields))!=len(fields):
+            raise ValueError("Ambiguous metadata columns")
+        rows.fieldnames=[f.lower() for f in fields]
         required={"trace_channel","trace_p_arrival_sample","trace_s_arrival_sample","source_id","station_code","station_network_code"}
         missing=required-set(rows.fieldnames or [])
         if missing:
             raise ValueError("Missing official metadata columns: "+", ".join(sorted(missing)))
         for row in rows:
             counts["total"]+=1
-            if row["trace_channel"].strip()!="HN":
+            if (row["trace_channel"] or "").strip()!="HN":
                 counts["not_HN"]+=1
                 continue
             counts["HN"]+=1
@@ -33,8 +38,8 @@ def audit(path):
             except (ValueError,TypeError):
                 counts["invalid_or_missing_picks"]+=1
                 continue
-            event=row["source_id"].strip()
-            station=(row["station_network_code"].strip(),row["station_code"].strip())
+            event=(row["source_id"] or "").strip()
+            station=((row["station_network_code"] or "").strip(),(row["station_code"] or "").strip())
             if not event or not all(station):
                 counts["missing_identity"]+=1
                 continue
