@@ -1,1 +1,1 @@
-<resources><string name="sg_map_legend">Gefüllter Punkt: gemeldete Magnitude (ungefähre Größe). Leerer Kreis: unbekannte Magnitude.</string></resources>
+<resources><string name="sg_map_legend">Cyan: M unter 4; Orange: M von 4 bis unter 6; Rot: M ≥ 6. Leerer Kreis: unbekannte Magnitude. Farben zeigen keine lokale Gefahr an.</string></resources>
