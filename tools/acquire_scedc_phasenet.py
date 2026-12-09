@@ -49,7 +49,7 @@ def main():
                 from urllib.parse import urlparse, parse_qs
                 event_id=parse_qs(urlparse(resource).query).get("eventid",[event_id])[0]
             options={"eventid":event_id}
-            if "includearrivals" in event_client.services.get("event",{}):
+            if a.event_provider!="USGS" and "includearrivals" in event_client.services.get("event",{}):
                 options["includearrivals"]=True
             try:
                 cat.extend(retry(event_client.get_events,**options))
