@@ -50,6 +50,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     private var calibrationCapture: CalibrationCapture? = null
+    private fun openCalibration(){
+        calibrationCapture?.cancel()
+        calibrationCapture=CalibrationCapture(this).also{it.start()}
+    }
     override fun onPause() { calibrationCapture?.cancel(); calibrationCapture=null; super.onPause() }
 
     private val modelPicker = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
@@ -822,8 +826,13 @@ class MainActivity : AppCompatActivity() {
         }
         findViewById<MaterialButton>(R.id.btnProfessional).setOnClickListener { ProfessionalDialog.show(this) }
         findViewById<MaterialButton>(R.id.btnCalibration).setOnClickListener {
-            calibrationCapture?.cancel()
-            calibrationCapture=CalibrationCapture(this).also { it.start() }
+            if(androidx.core.content.ContextCompat.checkSelfPermission(this,Manifest.permission.ACCESS_FINE_LOCATION)!=android.content.pm.PackageManager.PERMISSION_GRANTED){
+                androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_phase_location_required)
+                    .setMessage(R.string.sg_gravity_model)
+                    .setPositiveButton(R.string.sg_dialog_continue){_,_->requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION),1002)}
+                    .setNeutralButton(R.string.sg_cal_0){_,_->openCalibration()}
+                    .setNegativeButton(R.string.sg_dialog_cancel,null).show()
+            }else openCalibration()
         }
         findViewById<MaterialButton>(R.id.btnModel).setOnClickListener {
             val actions=if(modeSwitch.isChecked) listOf(1,2,0,3) else listOf(1,2)
@@ -1036,6 +1045,10 @@ class MainActivity : AppCompatActivity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if(requestCode==1002){
+            if(!isFinishing && !isDestroyed) openCalibration()
+            return
+        }
         if (requestCode == 1001 && grantResults.isNotEmpty() && hasPermissions()) {
             startSeismo()
         } else {
