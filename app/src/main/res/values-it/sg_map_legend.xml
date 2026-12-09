@@ -1,1 +1,1 @@
-<resources><string name="sg_map_legend">Punto pieno: magnitudo riportata (dimensione indicativa). Cerchio vuoto: magnitudo sconosciuta.</string></resources>
+<resources><string name="sg_map_legend">Ciano: M inferiore a 4; arancione: M da 4 a meno di 6; rosso: M ≥ 6. Cerchio vuoto: magnitudo sconosciuta. I colori non indicano il pericolo locale.</string></resources>
