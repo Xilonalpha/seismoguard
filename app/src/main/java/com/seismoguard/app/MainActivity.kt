@@ -774,9 +774,10 @@ class MainActivity : AppCompatActivity() {
         }
         findViewById<MaterialButton>(R.id.btnModel).setOnClickListener {
             androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_dialog_ai_title)
-                .setItems(arrayOf(getString(R.string.sg_dialog_ai_import), "PhaseNet ETHZ — " + getString(R.string.sg_dialog_download), "PhaseNet — P / S / ms")) { _, choice ->
+                .setItems(arrayOf(getString(R.string.sg_dialog_ai_import), "PhaseNet ETHZ — " + getString(R.string.sg_dialog_download), "PhaseNet — P / S / ms", "PhaseNet — self-test")) { _, choice ->
                     if (choice == 0) modelPicker.launch(arrayOf("*/*"))
                     else if(choice == 2) showPhaseDiagnostics()
+                    else if(choice == 3) stationTask { NeuralPicker.selfTest(applicationContext) }
                     else androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_dialog_ai_download)
                         .setMessage(R.string.sg_dialog_ai_warning)
                         .setNegativeButton(R.string.sg_dialog_cancel, null).setPositiveButton(R.string.sg_dialog_download) { _, _ ->
