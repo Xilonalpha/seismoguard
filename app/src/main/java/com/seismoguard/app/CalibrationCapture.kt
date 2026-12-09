@@ -54,6 +54,9 @@ class CalibrationCapture(private val activity: MainActivity) : SensorEventListen
         runCatching{lm.removeUpdates(listener)}
     }
     private fun acquireLocation(){
+        if(androidx.core.content.ContextCompat.checkSelfPermission(activity,android.Manifest.permission.ACCESS_FINE_LOCATION)!=android.content.pm.PackageManager.PERMISSION_GRANTED){
+            reference(false);return
+        }
         val lm=activity.getSystemService(Context.LOCATION_SERVICE) as android.location.LocationManager
         val listener=object:android.location.LocationListener{
             override fun onLocationChanged(location:android.location.Location){
@@ -71,7 +74,8 @@ class CalibrationCapture(private val activity: MainActivity) : SensorEventListen
             .setMessage("GPS…").setNegativeButton(R.string.sg_dialog_cancel){_,_->cancel()}.setCancelable(false).show()
         try{
             lm.requestLocationUpdates(android.location.LocationManager.GPS_PROVIDER,1000L,0f,listener,Looper.getMainLooper())
-        }catch(e:Exception){stopLocation();dialog?.dismiss();reference(false);return}
+        }catch(e:SecurityException){stopLocation();dialog?.dismiss();reference(false);return}
+        catch(e:IllegalArgumentException){stopLocation();dialog?.dismiss();reference(false);return}
         handler.postDelayed({stopLocation();dialog?.dismiss();reference(false)},30000)
     }
     private fun next() {
