@@ -7,6 +7,8 @@ from pathlib import Path
 import numpy as np
 from obspy import UTCDateTime
 from obspy.core.event import Catalog
+from obspy.geodetics import gps2dist_azimuth
+import re
 from obspy.clients.fdsn import Client
 from obspy.clients.fdsn.header import FDSNException, FDSNNoDataException, FDSNInternalServerException, FDSNServiceUnavailableException, FDSNTimeoutException
 
@@ -44,6 +46,35 @@ def main():
     summaries=Catalog()
     seen=set()
     diagnostics=Counter()
+    associations={}
+    regional_clients={}
+    def regional_match(event,event_id):
+        match=re.fullmatch(r"(ci|nc)([0-9]+)",event_id)
+        if not match: return None
+        provider={"ci":"SCEDC","nc":"NCEDC"}[match[1]]
+        origin=event.preferred_origin()
+        if origin is None: return None
+        try:
+            if provider not in regional_clients:
+                regional_clients[provider]=Client(provider,timeout=30)
+            client=regional_clients[provider]
+            options={"eventid":match[2]}
+            if "includearrivals" in client.services.get("event",{}):
+                options["includearrivals"]=True
+            candidates=retry(client.get_events,**options)
+            if len(candidates)!=1: return None
+            candidate=candidates[0]
+            other=candidate.preferred_origin()
+            if other is None or not candidate.picks or not other.arrivals: return None
+            dt=abs(other.time-origin.time)
+            km=gps2dist_azimuth(origin.latitude,origin.longitude,other.latitude,other.longitude)[0]/1000
+            if not np.isfinite(km) or dt>5 or km>20: return None
+            associations[str(candidate.resource_id)]=dict(global_event_id=str(event.resource_id),regional_event_id=str(candidate.resource_id),provider=provider,source=client.base_url,origin_difference_s=dt,distance_km=km)
+            diagnostics["regional_match"]+=1
+            return candidate
+        except (FDSNException,ValueError,TypeError) as exc:
+            diagnostics["regional_"+type(exc).__name__]+=1
+            return None
     cursor=start
     while cursor<end:
         query=dict(starttime=cursor,endtime=min(cursor+86400,end),minmagnitude=3)
@@ -68,6 +99,11 @@ def main():
             if "eventid=" in resource:
                 from urllib.parse import urlparse, parse_qs
                 event_id=parse_qs(urlparse(resource).query).get("eventid",[event_id])[0]
+            if a.event_provider=="USGS":
+                regional=regional_match(event,event_id)
+                if regional is not None:
+                    cat.append(regional)
+                    continue
             options={"eventid":event_id}
             if a.event_provider!="USGS" and "includearrivals" in capabilities:
                 options["includearrivals"]=True
@@ -78,6 +114,7 @@ def main():
             except FDSNException as exc:
                 diagnostics["detail_"+type(exc).__name__]+=1
                 print(f"Event detail unavailable {event_id}: {type(exc).__name__}",flush=True)
+    (a.output/"associations.json").write_text(json.dumps(associations,indent=2,allow_nan=False))
     summaries.write(str(a.output/"catalog.xml"),format="QUAKEML")
     print(f"Catalog summaries: {len(summaries)}; detailed events: {len(cat)}",flush=True)
     cat.write(str(a.output/"events.xml"),format="QUAKEML")
@@ -85,6 +122,8 @@ def main():
     with (a.output/"manifest.jsonl").open("x") as manifest:
         for ev in cat:
             event_count=0
+            association=associations.get(str(ev.resource_id))
+            active_client=regional_clients[association["provider"]] if association and not a.waveform_provider else c
             origin=ev.preferred_origin()
             if origin is None or ev.event_type!="earthquake":
                 diagnostics["missing_origin_or_earthquake_type"]+=1
@@ -113,8 +152,8 @@ def main():
                 t=UTCDateTime(ns=(pp.time.ns//10000000)*10000000)-5
                 attempts+=1
                 try:
-                    st=retry(c.get_waveforms,net,sta,loc,"HN?",t-10,t+40)
-                    inv=retry(c.get_stations,network=net,station=sta,location=loc,channel="HN?",starttime=t-10,endtime=t+40,level="response")
+                    st=retry(active_client.get_waveforms,net,sta,loc,"HN?",t-10,t+40)
+                    inv=retry(active_client.get_stations,network=net,station=sta,location=loc,channel="HN?",starttime=t-10,endtime=t+40,level="response")
                 except (FDSNNoDataException,*TRANSIENT) as exc:
                     print(f"Skipping {net}.{sta}.{loc}: {type(exc).__name__}",flush=True)
                     continue
@@ -142,7 +181,7 @@ def main():
                 path=a.output/(name+".npy")
                 np.save(path,x,allow_pickle=False)
                 record=dict(id=name,path=path.name,sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
-                    source=c.base_url,event_source=event_client.base_url,event_provider=a.event_provider,waveform_provider=waveform_provider,label_reference=str(ev.resource_id)+" "+str(pp.resource_id)+" "+str(ss.resource_id),
+                    source=active_client.base_url,event_source=association["source"] if association else event_client.base_url,event_provider=association["provider"] if association else a.event_provider,waveform_provider=association["provider"] if association and not a.waveform_provider else waveform_provider,catalog_provider=a.event_provider,association=association,label_reference=str(ev.resource_id)+" "+str(pp.resource_id)+" "+str(ss.resource_id),
                     event_id=str(ev.resource_id),station=[net,sta,loc],start_utc=str(t),units="m/s^2",sample_rate_hz=100,component_order="ZNE",
                     p_sample=round((pp.time-t)*100),s_sample=round((ss.time-t)*100),
                     response_prefilter_hz=[0.1,0.2,40,45],response_water_level_db=60)
