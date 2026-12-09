@@ -649,9 +649,10 @@ class MainActivity : AppCompatActivity() {
         refresh.setOnClickListener {
             refresh.isEnabled = false
             Thread {
-                val online = CatalogClient.Source.values().any { source ->
-                    runCatching { CatalogSync.fetch(applicationContext,source) }.isSuccess
+                val results = CatalogClient.Source.values().map { source ->
+                    runCatching { CatalogSync.fetch(applicationContext,source) }
                 }
+                val online = results.any { it.isSuccess }
                 val result = runCatching { CatalogStore(applicationContext).use { it.recent() } }
                 runOnUiThread {
                     if (!isDestroyed && !isFinishing) {
@@ -969,15 +970,15 @@ class MainActivity : AppCompatActivity() {
         LocalBroadcastManager.getInstance(this).registerReceiver(receiver, filter)
         val onboarding=getSharedPreferences("onboarding",MODE_PRIVATE)
         fun showQuickStart(){
-            val labels=intArrayOf(R.string.sg_catalog,R.string.sg_calibration,R.string.sg_model,R.string.sg_phase_keep_stationary)
+            val labels=intArrayOf(R.string.sg_catalog,R.string.sg_calibration,R.string.sg_model,R.string.btn_start)
             androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_dialog_continue)
                 .setItems(labels.map{getString(it)}.toTypedArray()){_,index->
                     onboarding.edit().putBoolean("seen",true).apply()
                     when(index){
-                        0->findViewById<MaterialButton>(R.id.btnCatalog).performClick()
-                        1->findViewById<MaterialButton>(R.id.btnCalibration).performClick()
-                        2->findViewById<MaterialButton>(R.id.btnModel).performClick()
-                        3->btnStart.performClick()
+                        0->nav.selectedItemId=R.id.navCatalog
+                        1->{nav.selectedItemId=R.id.navSettings;findViewById<MaterialButton>(R.id.btnCalibration).performClick()}
+                        2->{nav.selectedItemId=R.id.navSettings;findViewById<MaterialButton>(R.id.btnModel).performClick()}
+                        3->{nav.selectedItemId=R.id.navMonitor;btnStart.performClick()}
                     }
                 }.setNegativeButton(R.string.sg_dialog_close){_,_->onboarding.edit().putBoolean("seen",true).apply()}.show()
         }
