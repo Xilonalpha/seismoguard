@@ -57,7 +57,7 @@ class MainActivity : AppCompatActivity() {
     override fun onPause() { calibrationCapture?.cancel(); calibrationCapture=null; super.onPause() }
 
     private val modelPicker = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
-        if(uri != null) stationTask { NeuralPicker.install(applicationContext, requireNotNull(contentResolver.openInputStream(uri))) }
+        if(uri != null) stationTask(R.string.sg_dialog_ai_title) { NeuralPicker.install(applicationContext, requireNotNull(contentResolver.openInputStream(uri))) }
     }
     private val exportPicker = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
         if(uri != null) stationTask {
@@ -144,9 +144,9 @@ class MainActivity : AppCompatActivity() {
         dialog.show();refresh.run()
     }
 
-    private fun stationTask(work:()->String) { Thread {
+    private fun stationTask(title:Int=R.string.sg_advanced_5, work:()->String) { Thread {
         val message=runCatching(work).getOrElse { getString(R.string.sg_dynamic_3, it.message.orEmpty()) }
-        runOnUiThread { if(!isDestroyed && !isFinishing) androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_advanced_5).setMessage(message).setPositiveButton(R.string.sg_dialog_close,null).show() }
+        runOnUiThread { if(!isDestroyed && !isFinishing) androidx.appcompat.app.AlertDialog.Builder(this).setTitle(title).setMessage(message).setPositiveButton(R.string.sg_dialog_close,null).show() }
     }.start() }
     private var lanDiscovery: LanDiscovery? = null
     private fun discoverStations() {
@@ -844,11 +844,11 @@ class MainActivity : AppCompatActivity() {
                     when(actions[index]){
                         0 -> modelPicker.launch(arrayOf("*/*"))
                         2 -> showPhaseDiagnostics()
-                        3 -> stationTask { NeuralPicker.selfTest(applicationContext) }
+                        3 -> stationTask(R.string.sg_dialog_ai_title) { NeuralPicker.selfTest(applicationContext) }
                         1 -> androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_dialog_ai_download)
                             .setMessage(R.string.sg_dialog_ai_warning)
                             .setNegativeButton(R.string.sg_dialog_cancel,null)
-                            .setPositiveButton(R.string.sg_dialog_download){_,_->stationTask{NeuralPicker.download(applicationContext)}}.show()
+                            .setPositiveButton(R.string.sg_dialog_download){_,_->stationTask(R.string.sg_dialog_ai_title){NeuralPicker.download(applicationContext)}}.show()
                     }
                 }.setNegativeButton(R.string.sg_dialog_close,null).show()
         }
