@@ -1,12 +1,23 @@
 """Selective historical international FDSN acquisition; no real-time polling.
 Requires obspy, numpy. Only manually picked P/S and complete HNZ/HNN/HNE.
 """
-import argparse, hashlib, json
+import argparse, hashlib, json, time
 from pathlib import Path
 import numpy as np
 from obspy import UTCDateTime
 from obspy.clients.fdsn import Client
-from obspy.clients.fdsn.header import FDSNNoDataException
+from obspy.clients.fdsn.header import FDSNNoDataException, FDSNInternalServerException, FDSNServiceUnavailableException, FDSNTimeoutException
+
+TRANSIENT=(FDSNInternalServerException,FDSNServiceUnavailableException,FDSNTimeoutException)
+def retry(call,*args,**kwargs):
+    for attempt in range(3):
+        try:
+            return call(*args,**kwargs)
+        except TRANSIENT as exc:
+            print(f'Transient provider error: {type(exc).__name__}; attempt {attempt+1}/3',flush=True)
+            if attempt==2: raise
+            time.sleep(10*(2**attempt))
+
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
@@ -24,7 +35,7 @@ def main():
     event_client=Client(a.event_provider,timeout=30)
     waveform_provider=a.waveform_provider or ("EARTHSCOPE" if a.event_provider=="USGS" else a.event_provider)
     c=Client(waveform_provider,timeout=30)
-    cat=event_client.get_events(starttime=start,endtime=end,minmagnitude=3,limit=20,includearrivals=True)
+    cat=retry(event_client.get_events,starttime=start,endtime=end,minmagnitude=3,limit=20,includearrivals=True)
     cat.write(str(a.output/"events.xml"),format="QUAKEML")
     count=0; attempts=0
     with (a.output/"manifest.jsonl").open("x") as manifest:
@@ -48,9 +59,10 @@ def main():
                 t=UTCDateTime(ns=(pp.time.ns//10000000)*10000000)-5
                 attempts+=1
                 try:
-                    st=c.get_waveforms(net,sta,loc,"HN?",t-10,t+40)
-                    inv=c.get_stations(network=net,station=sta,location=loc,channel="HN?",starttime=t-10,endtime=t+40,level="response")
-                except FDSNNoDataException:
+                    st=retry(c.get_waveforms,net,sta,loc,"HN?",t-10,t+40)
+                    inv=retry(c.get_stations,network=net,station=sta,location=loc,channel="HN?",starttime=t-10,endtime=t+40,level="response")
+                except (FDSNNoDataException,*TRANSIENT) as exc:
+                    print(f"Skipping {net}.{sta}.{loc}: {type(exc).__name__}",flush=True)
                     continue
                 rows=[]; valid=True
                 for axis in "ZNE":
