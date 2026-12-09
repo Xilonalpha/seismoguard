@@ -1,0 +1,14 @@
+<resources>
+    <string name="sg_phase_stopped">Monitoring stopped</string>
+    <string name="sg_phase_model_missing">Model missing</string>
+    <string name="sg_phase_calibration_required">Calibration required</string>
+    <string name="sg_phase_sensor_context_required">Insufficient sensor data</string>
+    <string name="sg_phase_keep_stationary">Keep phone stationary</string>
+    <string name="sg_phase_location_required">Location required</string>
+    <string name="sg_phase_collecting">Collecting data</string>
+    <string name="sg_phase_processing">Processing</string>
+    <string name="sg_phase_analyzed">Analysis completed</string>
+    <string name="sg_phase_window_rejected">Window rejected</string>
+    <string name="sg_phase_inference_error">Inference error</string>
+    <string name="sg_phase_runtime_error">AI runtime error</string>
+</resources>
