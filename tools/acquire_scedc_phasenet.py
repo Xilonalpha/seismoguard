@@ -2,6 +2,7 @@
 Requires obspy, numpy. Only manually picked P/S and complete HNZ/HNN/HNE.
 """
 import argparse, hashlib, json, time
+from collections import Counter
 from pathlib import Path
 import numpy as np
 from obspy import UTCDateTime
@@ -32,51 +33,72 @@ def main():
     a=p.parse_args()
     if not 1<=a.per_event<=100: p.error("Invalid per-event limit")
     start,end=UTCDateTime(a.start),UTCDateTime(a.end)
-    if not 0<end-start<=86400 or not 1<=a.limit<=100:
-        p.error("Use at most one day and 100 windows")
+    if not 0<end-start<=7*86400 or not 1<=a.limit<=100:
+        p.error("Use at most seven days and 100 windows")
     a.output.mkdir(parents=True,exist_ok=False)
     event_client=Client(a.event_provider,timeout=30)
     waveform_provider=a.waveform_provider or ("EARTHSCOPE" if a.event_provider=="USGS" else a.event_provider)
     c=Client('https://service.earthscope.org' if waveform_provider=='EARTHSCOPE' else waveform_provider,timeout=30)
-    query=dict(starttime=start,endtime=end,minmagnitude=3)
     capabilities=event_client.services.get("event",{})
-    if "limit" in capabilities:
-        query["limit"]=20
-    else:
-        print("Provider does not advertise limit; applying local event cap",flush=True)
-    if a.event_provider in ("INGV","GEONET","USGS"):
-        summary=retry(event_client.get_events,**query)
-        cat=Catalog()
-        for event in summary[:20]:
+    cat=Catalog()
+    summaries=Catalog()
+    seen=set()
+    diagnostics=Counter()
+    cursor=start
+    while cursor<end:
+        query=dict(starttime=cursor,endtime=min(cursor+86400,end),minmagnitude=3)
+        if "limit" in capabilities: query["limit"]=20
+        if a.event_provider=="SCEDC" and "includearrivals" in capabilities:
+            query["includearrivals"]=True
+        cursor=query["endtime"]
+        try:
+            daily=retry(event_client.get_events,**query)
+        except FDSNNoDataException:
+            diagnostics["empty_days"]+=1
+            continue
+        for event in daily[:20]:
             resource=str(event.resource_id)
+            if resource in seen: continue
+            seen.add(resource)
+            summaries.append(event)
+            if event.picks and event.preferred_origin() and event.preferred_origin().arrivals:
+                cat.append(event)
+                continue
             event_id=resource.rstrip("/").rsplit("/",1)[-1]
             if "eventid=" in resource:
                 from urllib.parse import urlparse, parse_qs
                 event_id=parse_qs(urlparse(resource).query).get("eventid",[event_id])[0]
             options={"eventid":event_id}
-            if a.event_provider!="USGS" and "includearrivals" in event_client.services.get("event",{}):
+            if a.event_provider!="USGS" and "includearrivals" in capabilities:
                 options["includearrivals"]=True
             try:
-                cat.extend(retry(event_client.get_events,**options))
+                detail=retry(event_client.get_events,**options)
+                if len(detail)==1: cat.append(detail[0])
+                else: diagnostics["ambiguous_detail"]+=1
             except FDSNException as exc:
+                diagnostics["detail_"+type(exc).__name__]+=1
                 print(f"Event detail unavailable {event_id}: {type(exc).__name__}",flush=True)
-        print(f"Catalog summaries: {len(summary)}; detailed events: {len(cat)}",flush=True)
-    else:
-        if "includearrivals" in capabilities:
-            query["includearrivals"]=True
-        cat=retry(event_client.get_events,**query)[:20]
+    summaries.write(str(a.output/"catalog.xml"),format="QUAKEML")
+    print(f"Catalog summaries: {len(summaries)}; detailed events: {len(cat)}",flush=True)
     cat.write(str(a.output/"events.xml"),format="QUAKEML")
     count=0; attempts=0; manual_picks=0; paired_stations=0
     with (a.output/"manifest.jsonl").open("x") as manifest:
         for ev in cat:
             event_count=0
             origin=ev.preferred_origin()
-            if origin is None or ev.event_type!="earthquake": continue
+            if origin is None or ev.event_type!="earthquake":
+                diagnostics["missing_origin_or_earthquake_type"]+=1
+                continue
             picks={str(x.resource_id):x for x in ev.picks}
             groups={}
             for arrival in origin.arrivals:
                 pick=picks.get(str(arrival.pick_id))
-                if pick is None or pick.evaluation_mode!="manual" or arrival.phase not in ("P","S"): continue
+                if pick is None:
+                    diagnostics["missing_pick"]+=1; continue
+                if pick.evaluation_mode!="manual":
+                    diagnostics["nonmanual_or_unspecified_pick"]+=1; continue
+                if arrival.phase not in ("P","S"):
+                    diagnostics["other_phase"]+=1; continue
                 w=pick.waveform_id
                 if w is None or not w.network_code or not w.station_code: continue
                 manual_picks+=1
@@ -127,6 +149,8 @@ def main():
                 manifest.write(json.dumps(record)+"\n"); manifest.flush(); count+=1; event_count+=1
             if count>=a.limit or attempts>=a.limit*5: break
     print(f"Events: {len(cat)}; manual picks: {manual_picks}; paired stations: {paired_stations}; attempts: {attempts}",flush=True)
+    status="evaluatable" if count else ("detail_unavailable" if not len(cat) and len(summaries) else "no_eligible_windows")
+    (a.output/"acquisition-status.json").write_text(json.dumps(dict(status=status,catalog_events=len(summaries),detailed_events=len(cat),manual_picks=manual_picks,paired_stations=paired_stations,attempts=attempts,windows=count,diagnostics=dict(diagnostics)),indent=2))
     if not count: raise SystemExit("No qualifying authentic windows")
     print(f"Acquired {count} windows in {attempts} attempts")
 
