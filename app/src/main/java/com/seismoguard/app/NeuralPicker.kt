@@ -58,6 +58,25 @@ object NeuralPicker {
             install(c, body.byteStream(), body.contentLength().takeIf { it >= 0 }, "d8f6632e902d0a5efa2ecab6bac604be26546290cb37cdbdd2678fd4e5939a02")
         }
     }
+    @Synchronized fun selfTest(c:Context):String {
+        require(installed(c)) { "ONNX: not installed" }
+        val started=android.os.SystemClock.elapsedRealtimeNanos()
+        OrtSession.SessionOptions().use { opts ->
+            opts.setIntraOpNumThreads(2)
+            env.createSession(file(c).absolutePath,opts).use { session ->
+                contract(session)
+                // Zero tensor is a runtime diagnostic only, never a seismic observation.
+                OnnxTensor.createTensor(env,FloatBuffer.wrap(FloatArray(9003)),longArrayOf(1,3,3001)).use { input ->
+                    session.run(mapOf(session.inputNames.single() to input)).use { result ->
+                        val output=(result[0] as OnnxTensor).floatBuffer
+                        require(output.remaining()==9003)
+                        while(output.hasRemaining()){val v=output.get();require(v.isFinite() && v in 0f..1f)}
+                    }
+                }
+            }
+        }
+        return "ONNX: OK\n[1,3,3001]: OK\nRuntime: OK\nms = ${(android.os.SystemClock.elapsedRealtimeNanos()-started)/1e6}\nSELF_TEST_ONLY"
+    }
     data class PhaseScore(val phase:String,val score:Float,val elapsedNs:Long)
     fun analyze(c:Context,w:PhaseNetInput.Window):String {
         val scores=infer(c,w) ?: return c.getString(R.string.sg_live_11)
