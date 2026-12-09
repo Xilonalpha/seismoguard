@@ -198,25 +198,30 @@ def main():
                     if recent_geonet is None:
                         recent_geonet=Client("https://service-nrt.geonet.org.nz",timeout=30)
                     selected_client=recent_geonet
-                try:
-                    inv=retry(selected_client.get_stations,network=net,station=sta,location="*",channel="HN?",starttime=t-10,endtime=t+40,level="response")
-                    locations={}
-                    for network in inv:
-                        for station in network:
-                            for ch in station:
-                                if network.code==net and station.code==sta and ch.sample_rate==100:
-                                    locations.setdefault(ch.location_code,set()).add(ch.code)
-                    eligible=[code for code,channels in locations.items() if {"HNZ","HNN","HNE"}.issubset(channels)]
-                    if loc not in eligible:
-                        diagnostics["missing_pick_location_acceleration_triplet"]+=1
-                        print(f"Inventory {net}.{sta}: {locations}; pick location {loc!r}",flush=True)
-                        # Do not transfer labels across instruments without independent timing evidence.
-                        continue
-                    st=retry(selected_client.get_waveforms,network=net,station=sta,location=loc or "--",channel="HN?",starttime=t-10,endtime=t+40)
-                except (FDSNNoDataException,*TRANSIENT) as exc:
-                    diagnostics["station_"+type(exc).__name__]+=1
-                    print(f"Skipping {net}.{sta}.{loc}: {type(exc).__name__}",flush=True)
-                    continue
+                primary_client=selected_client
+                primary_provider=selected_provider
+                options=[primary_provider]
+                if not a.waveform_provider:
+                    options.extend(p for p in ("EIDA_ROUTING","IRIS_FEDERATOR") if p!=primary_provider)
+                acquired=False
+                for selected_provider in options:
+                    try:
+                        selected_client=primary_client if selected_provider==primary_provider else RoutingClient(routing[selected_provider],timeout=30)
+                        inv=retry(selected_client.get_stations,network=net,station=sta,location=loc or "--",channel="HN?",starttime=t-10,endtime=t+40,level="response")
+                        channels={ch.code for network in inv for station in network for ch in station
+                                  if network.code==net and station.code==sta and ch.location_code==loc and ch.sample_rate==100}
+                        if not {"HNZ","HNN","HNE"}.issubset(channels):
+                            diagnostics["missing_pick_location_acceleration_triplet"]+=1
+                            continue
+                        st=retry(selected_client.get_waveforms,network=net,station=sta,location=loc or "--",channel="HN?",starttime=t-10,endtime=t+40)
+                        if not st: continue
+                        acquired=True
+                        diagnostics["acquired_from_"+selected_provider]+=1
+                        break
+                    except FDSNException as exc:
+                        diagnostics["station_"+selected_provider+"_"+type(exc).__name__]+=1
+                        print(f"Skipping {selected_provider} {net}.{sta}.{loc}: {type(exc).__name__}",flush=True)
+                if not acquired: continue
                 rows=[]; valid=True
                 for axis in "ZNE":
                     traces=st.select(channel="HN"+axis)
@@ -250,7 +255,7 @@ def main():
                 np.save(path,x,allow_pickle=False)
                 record=dict(id=name,path=path.name,sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
                     raw_waveform_sha256=hashlib.sha256((a.output/(name+".mseed")).read_bytes()).hexdigest(),stationxml_sha256=hashlib.sha256((a.output/(name+".xml")).read_bytes()).hexdigest(),
-                    source=("routing:"+routing[selected_provider] if selected_provider in routing else selected_client.base_url),event_source=association["source"] if association else event_client.base_url,event_provider=association["provider"] if association else a.event_provider,waveform_provider=association["provider"] if association and not a.waveform_provider else waveform_provider,catalog_provider=a.event_provider,association=association,label_reference=str(ev.resource_id)+" "+str(pp.resource_id)+" "+str(ss.resource_id),
+                    source=("routing:"+routing[selected_provider] if selected_provider in routing else selected_client.base_url),event_source=association["source"] if association else event_client.base_url,event_provider=association["provider"] if association else a.event_provider,waveform_provider=selected_provider,catalog_provider=a.event_provider,association=association,label_reference=str(ev.resource_id)+" "+str(pp.resource_id)+" "+str(ss.resource_id),
                     event_id=str(ev.resource_id),station=[net,sta,loc],start_utc=str(t),units="m/s^2",sample_rate_hz=100,component_order="ZNE",
                     p_sample=round((pp.time-t)*100),s_sample=round((ss.time-t)*100),
                     response_prefilter_hz=[0.1,0.2,40,45],response_water_level_db=60)
