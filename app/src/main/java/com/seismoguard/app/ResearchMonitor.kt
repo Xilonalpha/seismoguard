@@ -18,11 +18,20 @@ class ResearchMonitor(
     private val executor=ScheduledThreadPoolExecutor(1)
     private val pending=AtomicBoolean(false)
     private val closed=AtomicBoolean(false)
+    private var failures=0
+    private var nextPollNs=System.nanoTime()
     init {
+        executor.setRemoveOnCancelPolicy(true)
         executor.scheduleWithFixedDelay({
-            if(!closed.get() && System.currentTimeMillis()<calibrationExpiresUtcMs) try {
+            if(!closed.get() && System.currentTimeMillis()<calibrationExpiresUtcMs && System.nanoTime()-nextPollNs>=0) try {
                 session.poll(targetLat,targetLon).forEach { if(!closed.get() && System.currentTimeMillis()<calibrationExpiresUtcMs) onResult(it) }
-            } catch(e:Exception) { if(!closed.get()) onError(e) }
+                failures=0
+                nextPollNs=System.nanoTime()
+            } catch(e:Exception) {
+                failures=(failures+1).coerceAtMost(5)
+                nextPollNs=System.nanoTime()+TimeUnit.SECONDS.toNanos((2L shl failures).coerceAtMost(60L))
+                if(!closed.get()) onError(e)
+            }
         },0,2,TimeUnit.SECONDS)
     }
     /** Requires independently established absolute UTC uncertainty, not GNSS elapsed component. */
