@@ -38,11 +38,16 @@ def main():
     event_client=Client(a.event_provider,timeout=30)
     waveform_provider=a.waveform_provider or ("EARTHSCOPE" if a.event_provider=="USGS" else a.event_provider)
     c=Client('https://service.earthscope.org' if waveform_provider=='EARTHSCOPE' else waveform_provider,timeout=30)
-    query=dict(starttime=start,endtime=end,minmagnitude=3,limit=20)
+    query=dict(starttime=start,endtime=end,minmagnitude=3)
+    capabilities=event_client.services.get("event",{})
+    if "limit" in capabilities:
+        query["limit"]=20
+    else:
+        print("Provider does not advertise limit; applying local event cap",flush=True)
     if a.event_provider in ("INGV","GEONET","USGS"):
         summary=retry(event_client.get_events,**query)
         cat=Catalog()
-        for event in summary:
+        for event in summary[:20]:
             resource=str(event.resource_id)
             event_id=resource.rstrip("/").rsplit("/",1)[-1]
             if "eventid=" in resource:
@@ -57,7 +62,9 @@ def main():
                 print(f"Event detail unavailable {event_id}: {type(exc).__name__}",flush=True)
         print(f"Catalog summaries: {len(summary)}; detailed events: {len(cat)}",flush=True)
     else:
-        cat=retry(event_client.get_events,**query,includearrivals=True)
+        if "includearrivals" in capabilities:
+            query["includearrivals"]=True
+        cat=retry(event_client.get_events,**query)[:20]
     cat.write(str(a.output/"events.xml"),format="QUAKEML")
     count=0; attempts=0; manual_picks=0; paired_stations=0
     with (a.output/"manifest.jsonl").open("x") as manifest:
