@@ -27,8 +27,8 @@ object NeuralPicker {
         val m=s.metadata.customMetadata
         val prefix="seiscomp.picker."
         require(m[prefix+"numComponents"]=="3" && m[prefix+"sampleRate"]?.toDoubleOrNull()==100.0 && m[prefix+"windowLength"]=="3001") { "Unsupported model dimensions or sample rate" }
-        require((m[prefix+"componentOrder"]?:"ZNE")=="ZNE") { "Unsupported component order" }
-        require((m[prefix+"normalization"]?:"std") in setOf("std","peak")) { "Unsupported model normalization" }
+        require(m[prefix+"componentOrder"]=="ZNE") { "Unsupported component order" }
+        require(m[prefix+"normalization"] in setOf("std","peak")) { "Unsupported model normalization" }
         val phases=requireNotNull(m[prefix+"phases"]) { "Missing phase metadata" }.split(',').map{it.trim()}
         require(phases.size==3 && phases.toSet()==setOf("P","S","N")) { "Unsupported phase labels" }
         require(s.inputInfo.size==1 && s.outputInfo.size==1) { "Expected one model input and output" }
@@ -45,6 +45,7 @@ object NeuralPicker {
             OrtSession.SessionOptions().use { opts -> env.createSession(tmp.absolutePath,opts).use { contract(it) } }
             release()
             check(tmp.renameTo(file(c))) { "Cannot install validated model" }
+            diagnostic=null
             return c.getString(R.string.sg_engine_0, hash)
         } finally { tmp.delete() }
     }
@@ -101,6 +102,7 @@ object NeuralPicker {
         try {
                 val scales=FloatArray(3){c -> if(cachedNorm=="peak") { val peak=w.channels[c].maxOf { kotlin.math.abs(it) }; require(peak>0f); 1f/peak } else kotlin.math.sqrt(3000f/3001f) }
                 val flat=FloatArray(9003){i->w.channels[i/3001][i%3001]*scales[i/3001]}
+                require(flat.all { it.isFinite() }) { "Non-finite normalized input" }
                 OnnxTensor.createTensor(env,FloatBuffer.wrap(flat),longArrayOf(1,3,3001)).use { t ->
                     s.run(mapOf(s.inputNames.single() to t)).use { r ->
                         val output=(r[0] as OnnxTensor).floatBuffer
