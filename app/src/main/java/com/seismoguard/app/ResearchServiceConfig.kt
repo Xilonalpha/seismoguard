@@ -9,8 +9,8 @@ data class ResearchServiceConfig(
     val bounds:CollectiveGeometry.Bounds,val model:ExperimentalWarning.Model
 ) {
     init {
-        val uri=java.net.URI(endpoint)
-        require(uri.scheme=="https" && !uri.host.isNullOrBlank() && uri.userInfo==null && uri.fragment==null && uri.query==null) { "Invalid HTTPS endpoint" }
+        val uri=try { java.net.URI(endpoint) } catch (_:java.net.URISyntaxException) { throw IllegalArgumentException("Invalid HTTPS endpoint") }
+        require(uri.scheme=="https" && !uri.host.isNullOrBlank() && uri.userInfo==null && uri.fragment==null && uri.query==null && uri.path=="/research" && (uri.port==-1 || uri.port in 1..65535)) { "Invalid HTTPS endpoint" }
         require(token.length in 32..4096 && token.all { it.code in 33..126 }) { "Invalid access token" }
         require(bounds.south in -90.0..90.0 && bounds.north in bounds.south..90.0) { "Invalid latitude bounds" }
         require(bounds.west in -180.0..180.0 && bounds.east in bounds.west..180.0) { "Invalid longitude bounds" }
@@ -32,8 +32,8 @@ data class ResearchServiceConfig(
         fun parse(intent:Intent):ResearchServiceConfig {
                 require(intent.getBooleanExtra("research_opt_in",false)) { "Research consent required" }
                 fun d(k:String)=intent.getDoubleExtra(k,Double.NaN)
-                return ResearchServiceConfig(requireNotNull(intent.getStringExtra("research_endpoint")),
-                    requireNotNull(intent.getStringExtra("research_token")),d("research_lat"),d("research_lon"),
+                return ResearchServiceConfig(requireNotNull(intent.getStringExtra("research_endpoint")) { "Missing HTTPS endpoint" },
+                    requireNotNull(intent.getStringExtra("research_token")) { "Missing access token" },d("research_lat"),d("research_lon"),
                     d("research_clock_uncertainty_ms"),intent.getLongExtra("research_calibration_expires",0),
                     CollectiveGeometry.Bounds(d("research_south"),d("research_north"),d("research_west"),d("research_east")),
                     ExperimentalWarning.Model(d("research_p_speed"),d("research_s_speed"),d("research_depth"),
