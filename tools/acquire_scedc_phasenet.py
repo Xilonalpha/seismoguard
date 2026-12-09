@@ -1,0 +1,84 @@
+"""Selective historical SCEDC acquisition; no real-time polling.
+Requires obspy, numpy. Only manually picked P/S and complete HNZ/HNN/HNE.
+"""
+import argparse, hashlib, json
+from pathlib import Path
+import numpy as np
+from obspy import UTCDateTime
+from obspy.clients.fdsn import Client
+from obspy.clients.fdsn.header import FDSNNoDataException
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--start",required=True)
+    p.add_argument("--end",required=True)
+    p.add_argument("--output",type=Path,required=True)
+    p.add_argument("--limit",type=int,default=10)
+    a=p.parse_args()
+    start,end=UTCDateTime(a.start),UTCDateTime(a.end)
+    if not 0<end-start<=86400 or not 1<=a.limit<=100:
+        p.error("Use at most one day and 100 windows")
+    a.output.mkdir(parents=True,exist_ok=False)
+    c=Client("SCEDC",timeout=30)
+    cat=c.get_events(starttime=start,endtime=end,minmagnitude=3,limit=20,includearrivals=True)
+    cat.write(str(a.output/"events.xml"),format="QUAKEML")
+    count=0; attempts=0
+    with (a.output/"manifest.jsonl").open("x") as manifest:
+        for ev in cat:
+            origin=ev.preferred_origin()
+            if origin is None or ev.event_type!="earthquake": continue
+            picks={str(x.resource_id):x for x in ev.picks}
+            groups={}
+            for arrival in origin.arrivals:
+                pick=picks.get(str(arrival.pick_id))
+                if pick is None or pick.evaluation_mode!="manual" or arrival.phase not in ("P","S"): continue
+                w=pick.waveform_id
+                if w is None or not w.network_code or not w.station_code: continue
+                key=(w.network_code,w.station_code,w.location_code or "")
+                groups.setdefault(key,{}).setdefault(arrival.phase,[]).append(pick)
+            for (net,sta,loc),g in groups.items():
+                if count>=a.limit or attempts>=a.limit*5: break
+                if len(g.get("P",[]))!=1 or len(g.get("S",[]))!=1: continue
+                pp,ss=g["P"][0],g["S"][0]
+                if not 0<ss.time-pp.time<24: continue
+                t=UTCDateTime(ns=(pp.time.ns//10000000)*10000000)-5
+                attempts+=1
+                try:
+                    st=c.get_waveforms(net,sta,loc,"HN?",t-10,t+40)
+                    inv=c.get_stations(network=net,station=sta,location=loc,channel="HN?",starttime=t-10,endtime=t+40,level="response")
+                except FDSNNoDataException:
+                    continue
+                rows=[]; valid=True
+                for axis in "ZNE":
+                    traces=st.select(channel="HN"+axis)
+                    if len(traces)!=1: valid=False; break
+                    tr=traces[0].copy()
+                    if tr.stats.sampling_rate!=100 or np.ma.isMaskedArray(tr.data): valid=False; break
+                    orientation=inv.get_orientation(tr.id,t)
+                    expected={"Z":(0,-90),"N":(0,0),"E":(90,0)}[axis]
+                    if abs(orientation["dip"]-expected[1])>1 or (axis!="Z" and abs((orientation["azimuth"]-expected[0]+180)%360-180)>1): valid=False; break
+                    if tr.stats.starttime>t-9 or tr.stats.endtime<t+39: valid=False; break
+                    if (t.ns-tr.stats.starttime.ns)%10000000: valid=False; break
+                    tr.remove_response(inventory=inv,output="ACC",pre_filt=(0.1,0.2,40,45),water_level=60)
+                    tr.trim(t,t+30)
+                    if tr.stats.npts!=3001 or tr.stats.starttime!=t or not np.isfinite(tr.data).all(): valid=False; break
+                    rows.append(tr.data.astype(np.float32))
+                if not valid: continue
+                x=np.stack(rows)
+                if not np.isfinite(x).all() or (x.std(axis=1)==0).any(): continue
+                name=f"window-{count:04d}"
+                st.write(str(a.output/(name+".mseed")),format="MSEED")
+                inv.write(str(a.output/(name+".xml")),format="STATIONXML")
+                path=a.output/(name+".npy")
+                np.save(path,x,allow_pickle=False)
+                record=dict(id=name,path=path.name,sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
+                    source="https://service.scedc.caltech.edu/",label_reference=str(ev.resource_id)+" "+str(pp.resource_id)+" "+str(ss.resource_id),
+                    station=[net,sta,loc],start_utc=str(t),units="m/s^2",sample_rate_hz=100,component_order="ZNE",
+                    p_sample=round((pp.time-t)*100),s_sample=round((ss.time-t)*100),
+                    response_prefilter_hz=[0.1,0.2,40,45],response_water_level_db=60)
+                manifest.write(json.dumps(record)+"\n"); manifest.flush(); count+=1
+            if count>=a.limit or attempts>=a.limit*5: break
+    if not count: raise SystemExit("No qualifying authentic windows")
+    print(f"Acquired {count} windows in {attempts} attempts")
+
+if __name__=="__main__": main()
