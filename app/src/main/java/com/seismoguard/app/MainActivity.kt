@@ -824,17 +824,22 @@ class MainActivity : AppCompatActivity() {
             calibrationCapture=CalibrationCapture(this).also { it.start() }
         }
         findViewById<MaterialButton>(R.id.btnModel).setOnClickListener {
+            val actions=if(modeSwitch.isChecked) listOf(1,2,0,3) else listOf(1,2)
+            val labels=mapOf(0 to getString(R.string.sg_dialog_ai_import),
+                1 to ("PhaseNet ETHZ — "+getString(R.string.sg_dialog_download)),
+                2 to "PhaseNet — P / S / ms",3 to "PhaseNet — self-test")
             androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_dialog_ai_title)
-                .setItems(arrayOf(getString(R.string.sg_dialog_ai_import), "PhaseNet ETHZ — " + getString(R.string.sg_dialog_download), "PhaseNet — P / S / ms", "PhaseNet — self-test")) { _, choice ->
-                    if (choice == 0) modelPicker.launch(arrayOf("*/*"))
-                    else if(choice == 2) showPhaseDiagnostics()
-                    else if(choice == 3) stationTask { NeuralPicker.selfTest(applicationContext) }
-                    else androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_dialog_ai_download)
-                        .setMessage(R.string.sg_dialog_ai_warning)
-                        .setNegativeButton(R.string.sg_dialog_cancel, null).setPositiveButton(R.string.sg_dialog_download) { _, _ ->
-                            stationTask { NeuralPicker.download(applicationContext) }
-                        }.show()
-                }.show()
+                .setItems(actions.map{labels.getValue(it)}.toTypedArray()) { _, index ->
+                    when(actions[index]){
+                        0 -> modelPicker.launch(arrayOf("*/*"))
+                        2 -> showPhaseDiagnostics()
+                        3 -> stationTask { NeuralPicker.selfTest(applicationContext) }
+                        1 -> androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_dialog_ai_download)
+                            .setMessage(R.string.sg_dialog_ai_warning)
+                            .setNegativeButton(R.string.sg_dialog_cancel,null)
+                            .setPositiveButton(R.string.sg_dialog_download){_,_->stationTask{NeuralPicker.download(applicationContext)}}.show()
+                    }
+                }.setNegativeButton(R.string.sg_dialog_close,null).show()
         }
         findViewById<MaterialButton>(R.id.btnCatalog).setOnClickListener { button ->
             val sources=CatalogClient.Source.values()
