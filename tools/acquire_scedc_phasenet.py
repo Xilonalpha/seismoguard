@@ -30,7 +30,7 @@ def main():
     p.add_argument("--output",type=Path,required=True)
     p.add_argument("--limit",type=int,default=10)
     p.add_argument("--event-provider",choices=["SCEDC","NCEDC","USGS","GFZ","INGV","GEONET","RESIF","ETH","AUSPASS","NRCAN"],default="SCEDC")
-    p.add_argument("--waveform-provider",choices=["SCEDC","NCEDC","EARTHSCOPE","GFZ","INGV","GEONET","RESIF","ETH","AUSPASS","NRCAN"],default=None)
+    p.add_argument("--waveform-provider",choices=["SCEDC","NCEDC","EARTHSCOPE","GFZ","INGV","GEONET","RESIF","ETH","AUSPASS","NRCAN","NIEP","NOA","USP"],default=None)
     p.add_argument("--per-event",type=int,default=4)
     a=p.parse_args()
     if not 1<=a.per_event<=100: p.error("Invalid per-event limit")
@@ -38,12 +38,16 @@ def main():
     if not 0<end-start<=7*86400 or not 1<=a.limit<=100:
         p.error("Use at most seven days and 100 windows")
     a.output.mkdir(parents=True,exist_ok=False)
-    endpoints={"AUSPASS":"https://auspass.edu.au","NRCAN":"https://earthquakescanada.nrcan.gc.ca","EARTHSCOPE":"https://service.earthscope.org"}
+    endpoints={"NIEP":"https://eida-sc3.infp.ro","NOA":"https://eida.gein.noa.gr","USP":"https://seisrequest.iag.usp.br","AUSPASS":"https://auspass.edu.au","NRCAN":"https://earthquakescanada.nrcan.gc.ca","EARTHSCOPE":"https://service.earthscope.org"}
     event_client=Client(endpoints.get(a.event_provider,a.event_provider),timeout=30)
     waveform_provider=a.waveform_provider or ("EARTHSCOPE" if a.event_provider=="USGS" else a.event_provider)
     c=Client(endpoints.get(waveform_provider,waveform_provider),timeout=30)
     recent_geonet=None
     capabilities=event_client.services.get("event",{})
+    if "event" not in event_client.services:
+        raise SystemExit("Selected catalog provider has no event service; choose a separate event provider")
+    if not {"station","dataselect"}.issubset(c.services):
+        raise SystemExit("Selected waveform provider lacks station or dataselect service")
     cat=Catalog()
     summaries=Catalog()
     seen=set()
