@@ -7,7 +7,10 @@ import kotlin.math.*
 object CollectiveGeometry {
     data class Station(val id: String, val lat: Double, val lon: Double,
         val utcMs: Long, val clockUncertaintyMs: Double)
-    data class Bounds(val south: Double, val north: Double, val west: Double, val east: Double)
+    data class Bounds(val south: Double, val north: Double, val west: Double, val east: Double) {
+        fun containsLongitude(lon: Double): Boolean = lon in -180.0..180.0 &&
+            (if (west <= east) lon in west..east else lon >= west || lon <= east)
+    }
     data class PairCheck(val first: String, val second: String, val distanceKm: Double,
         val observedDifferenceSeconds: Double, val allowedSeconds: Double,
         val compatible: Boolean)
@@ -15,11 +18,11 @@ object CollectiveGeometry {
                onsetAllowanceSeconds: Double): List<PairCheck> {
         require(stations.size in 2..1000 && stations.map { it.id }.distinct().size == stations.size)
         require(region.south in -90.0..90.0 && region.north in region.south..90.0)
-        require(region.west in -180.0..180.0 && region.east in region.west..180.0)
+        require(region.west in -180.0..180.0 && region.east in -180.0..180.0)
         require(minimumSpeedKmS.isFinite() && minimumSpeedKmS > 0)
         require(onsetAllowanceSeconds.isFinite() && onsetAllowanceSeconds >= 0)
         require(stations.all { it.id.isNotBlank() && it.lat in region.south..region.north &&
-            it.lon in region.west..region.east && it.utcMs >= 0 &&
+            region.containsLongitude(it.lon) && it.utcMs >= 0 &&
             it.clockUncertaintyMs.isFinite() && it.clockUncertaintyMs >= 0 })
         val result = ArrayList<PairCheck>()
         for (i in stations.indices) for (j in i+1 until stations.size) {
