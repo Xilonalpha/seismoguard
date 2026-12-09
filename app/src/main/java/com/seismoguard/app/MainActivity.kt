@@ -967,6 +967,27 @@ class MainActivity : AppCompatActivity() {
             addAction("research_regional_result")
         }
         LocalBroadcastManager.getInstance(this).registerReceiver(receiver, filter)
+        val onboarding=getSharedPreferences("onboarding",MODE_PRIVATE)
+        fun showQuickStart(){
+            val labels=intArrayOf(R.string.sg_catalog,R.string.sg_calibration,R.string.sg_model,R.string.sg_phase_keep_stationary)
+            androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_dialog_continue)
+                .setItems(labels.map{getString(it)}.toTypedArray()){_,index->
+                    onboarding.edit().putBoolean("seen",true).apply()
+                    when(index){
+                        0->findViewById<MaterialButton>(R.id.btnCatalog).performClick()
+                        1->findViewById<MaterialButton>(R.id.btnCalibration).performClick()
+                        2->findViewById<MaterialButton>(R.id.btnModel).performClick()
+                        3->btnStart.performClick()
+                    }
+                }.setNegativeButton(R.string.sg_dialog_close){_,_->onboarding.edit().putBoolean("seen",true).apply()}.show()
+        }
+        findViewById<android.widget.LinearLayout>(R.id.pageSettings).addView(MaterialButton(this,null,com.google.android.material.R.attr.materialButtonOutlinedStyle).apply{
+            setText(R.string.sg_dialog_continue)
+            isAllCaps=false
+            setOnClickListener{showQuickStart()}
+        },android.widget.LinearLayout.LayoutParams(-1,-2))
+        if(savedInstanceState==null && !onboarding.getBoolean("seen",false)) showQuickStart()
+
     }
 
     private fun showCombined(button: android.view.View) {
