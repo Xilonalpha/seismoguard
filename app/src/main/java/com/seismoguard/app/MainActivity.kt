@@ -346,6 +346,11 @@ class MainActivity : AppCompatActivity() {
         panel.addView(TextView(this).apply { text="Experimental research only. Shares signed location and timing observations with the configured server. Use independently calibrated timing and a documented regional model. Not a public warning system." })
         val profileInput=android.widget.EditText(this).apply { hint="Research profile JSON";setSingleLine(false);maxLines=5 }
         panel.addView(profileInput)
+        panel.addView(MaterialButton(this).apply { text="Use current location";isAllCaps=false;setOnClickListener {
+            val loc=LocationTimeSync(this@MainActivity).getCurrentLocation()
+            if(loc==null || !loc.latitude.isFinite() || !loc.longitude.isFinite()) Toast.makeText(this@MainActivity,"Location unavailable",Toast.LENGTH_LONG).show()
+            else { fields["lat"]?.setText(loc.latitude.toString());fields["lon"]?.setText(loc.longitude.toString()) }
+        } })
         panel.addView(MaterialButton(this).apply { text="Load research profile";isAllCaps=false;setOnClickListener {
             val loaded=runCatching {
                 val raw=profileInput.text.toString();require(raw.length in 1..16384)
