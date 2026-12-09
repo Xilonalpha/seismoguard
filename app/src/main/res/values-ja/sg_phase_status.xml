@@ -1,0 +1,14 @@
+<resources>
+    <string name="sg_phase_stopped">監視停止</string>
+    <string name="sg_phase_model_missing">モデル未導入</string>
+    <string name="sg_phase_calibration_required">校正が必要</string>
+    <string name="sg_phase_sensor_context_required">センサーデータ不足</string>
+    <string name="sg_phase_keep_stationary">端末を静止させてください</string>
+    <string name="sg_phase_location_required">位置情報が必要</string>
+    <string name="sg_phase_collecting">データ収集中</string>
+    <string name="sg_phase_processing">処理中</string>
+    <string name="sg_phase_analyzed">解析完了</string>
+    <string name="sg_phase_window_rejected">データ区間を拒否</string>
+    <string name="sg_phase_inference_error">推論エラー</string>
+    <string name="sg_phase_runtime_error">AI実行エラー</string>
+</resources>
