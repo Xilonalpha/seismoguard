@@ -1,1 +1,1 @@
-<resources><string name="sg_map_legend">塗りつぶし：報告された規模（大きさは目安）。白抜き：規模不明。</string></resources>
+<resources><string name="sg_map_legend">シアン：M 4未満、オレンジ：M 4以上6未満、赤：M 6以上。白抜きの円：マグニチュード不明。色は現地の危険度を示しません。</string></resources>
