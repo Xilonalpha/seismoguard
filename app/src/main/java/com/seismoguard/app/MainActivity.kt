@@ -802,6 +802,22 @@ class MainActivity : AppCompatActivity() {
             setOnClickListener{showPhaseDiagnostics()}
         }
         monitorPage.addView(phaseButton,3,android.widget.LinearLayout.LayoutParams(-1,-2))
+        val modePrefs=getSharedPreferences("interface_mode",MODE_PRIVATE)
+        val professionalControls=listOf(findViewById<MaterialButton>(R.id.btnStations),findViewById<MaterialButton>(R.id.btnProfessional))
+        val modeSwitch=androidx.appcompat.widget.SwitchCompat(this).apply {
+            setText(R.string.sg_prof_title)
+            isChecked=modePrefs.getBoolean("professional",false)
+            minHeight=48.dp()
+        }
+        fun applyInterfaceMode(enabled:Boolean){
+            professionalControls.forEach{it.visibility=if(enabled) android.view.View.VISIBLE else android.view.View.GONE}
+        }
+        findViewById<android.widget.LinearLayout>(R.id.pageSettings).addView(modeSwitch,android.widget.LinearLayout.LayoutParams(-1,-2))
+        applyInterfaceMode(modeSwitch.isChecked)
+        modeSwitch.setOnCheckedChangeListener{_,enabled->
+            modePrefs.edit().putBoolean("professional",enabled).apply()
+            applyInterfaceMode(enabled)
+        }
         findViewById<MaterialButton>(R.id.btnProfessional).setOnClickListener { ProfessionalDialog.show(this) }
         findViewById<MaterialButton>(R.id.btnCalibration).setOnClickListener {
             calibrationCapture?.cancel()
