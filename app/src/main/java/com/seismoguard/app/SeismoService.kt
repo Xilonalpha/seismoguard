@@ -29,7 +29,7 @@ class SeismoService : Service(), SensorEventListener {
     private lateinit var detector: SeismoDetector
     private lateinit var baroFilter: BarometerFilter
     private lateinit var locationSync: LocationTimeSync
-    private var running = false
+    @Volatile private var running = false
     private var researchMonitor:ResearchMonitor? = null
     private var researchConfig:ResearchServiceConfig? = null
     private var researchTrust:TrustedStations? = null
@@ -114,14 +114,14 @@ class SeismoService : Service(), SensorEventListener {
                     if(window!=null && NeuralPicker.installed(this)){
                         val scores=NeuralPicker.infer(this,window)
                         val finished=SystemClock.elapsedRealtimeNanos()
-                        NeuralPicker.liveStatus=if(scores!=null) "ANALYZED" else "MODEL_MISSING"
+                        if(running) NeuralPicker.liveStatus=if(scores!=null) "ANALYZED" else "MODEL_MISSING"
                         scores?.forEach { score ->
                             android.util.Log.i("SeismoPhase","UNVALIDATED_MODEL_SCORE phase=${score.phase} score=${score.score} elapsed_ns=${score.elapsedNs} inference_ms=${(finished-started)/1e6} observation_age_ms=${(finished-score.elapsedNs)/1e6}")
                         }
-                    } else NeuralPicker.liveStatus="WINDOW_REJECTED"
-                } catch(e:Exception){NeuralPicker.liveStatus="INFERENCE_ERROR";android.util.Log.w("SeismoPhase","Inference unavailable")}
-                catch(e:LinkageError){NeuralPicker.liveStatus="RUNTIME_ERROR";android.util.Log.w("SeismoPhase","Runtime unavailable")}
-                finally{phaseBusy.set(false)}
+                    } else if(running) NeuralPicker.liveStatus="WINDOW_REJECTED"
+                } catch(e:Exception){if(running) NeuralPicker.liveStatus="INFERENCE_ERROR";android.util.Log.w("SeismoPhase","Inference unavailable")}
+                catch(e:LinkageError){if(running) NeuralPicker.liveStatus="RUNTIME_ERROR";android.util.Log.w("SeismoPhase","Runtime unavailable")}
+                finally{phaseBusy.set(false);if(!running) NeuralPicker.liveStatus="STOPPED"}
             }
         } catch(e:java.util.concurrent.RejectedExecutionException){phaseBusy.set(false)}
     }
@@ -451,6 +451,7 @@ class SeismoService : Service(), SensorEventListener {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
+        running=false
         NeuralPicker.liveStatus="STOPPED"
         livePhaseWindow.reset()
         phaseExecutor.execute { runCatching { NeuralPicker.release() } }
