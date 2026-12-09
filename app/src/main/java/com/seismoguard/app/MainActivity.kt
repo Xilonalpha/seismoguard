@@ -106,6 +106,21 @@ class MainActivity : AppCompatActivity() {
             getString(R.string.sg_dynamic_2, pick.station)
         }
     }
+    private fun showPhaseDiagnostics(){
+        val view=android.widget.TextView(this).apply{setPadding(32,24,32,24);textSize=16f}
+        val dialog=androidx.appcompat.app.AlertDialog.Builder(this).setTitle("PhaseNet — diagnostics").setView(view).setPositiveButton(android.R.string.ok,null).create()
+        val handler=android.os.Handler(android.os.Looper.getMainLooper())
+        val refresh=object:Runnable{
+            override fun run(){
+                val d=NeuralPicker.diagnostic
+                view.text=if(!NeuralPicker.installed(this@MainActivity)) "ONNX: —" else if(d==null) "ONNX: ✓\nN = 0\nP = —\nS = —\nms = —" else "ONNX: ✓\nN = ${d.windows}\nP = ${d.p}\nS = ${d.s}\nms = ${d.durationMs}\nΔt = ${(android.os.SystemClock.elapsedRealtime()-d.completedAt)/1000}s\nUNVALIDATED_MODEL_SCORE"
+                if(dialog.isShowing)handler.postDelayed(this,1000)
+            }
+        }
+        dialog.setOnDismissListener{handler.removeCallbacks(refresh)}
+        dialog.show();refresh.run()
+    }
+
     private fun stationTask(work:()->String) { Thread {
         val message=runCatching(work).getOrElse { getString(R.string.sg_dynamic_3, it.message.orEmpty()) }
         runOnUiThread { if(!isDestroyed && !isFinishing) androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_advanced_5).setMessage(message).setPositiveButton(R.string.sg_dialog_close,null).show() }
@@ -759,8 +774,9 @@ class MainActivity : AppCompatActivity() {
         }
         findViewById<MaterialButton>(R.id.btnModel).setOnClickListener {
             androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_dialog_ai_title)
-                .setItems(arrayOf(getString(R.string.sg_dialog_ai_import), "PhaseNet ETHZ — " + getString(R.string.sg_dialog_download))) { _, choice ->
+                .setItems(arrayOf(getString(R.string.sg_dialog_ai_import), "PhaseNet ETHZ — " + getString(R.string.sg_dialog_download), "PhaseNet — P / S / ms")) { _, choice ->
                     if (choice == 0) modelPicker.launch(arrayOf("*/*"))
+                    else if(choice == 2) showPhaseDiagnostics()
                     else androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_dialog_ai_download)
                         .setMessage(R.string.sg_dialog_ai_warning)
                         .setNegativeButton(R.string.sg_dialog_cancel, null).setPositiveButton(R.string.sg_dialog_download) { _, _ ->
