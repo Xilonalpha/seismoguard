@@ -1,1 +1,1 @@
-<resources><string name="sg_map_legend">实心点：报告震级（大小仅供参考）。空心圆：震级未知。</string></resources>
+<resources><string name="sg_map_legend">青色：M 小于4；橙色：M 4至小于6；红色：M ≥ 6。空心圆：震级未知。颜色不代表当地危险程度。</string></resources>
