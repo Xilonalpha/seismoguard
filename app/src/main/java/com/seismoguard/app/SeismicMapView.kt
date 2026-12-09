@@ -24,6 +24,10 @@ class SeismicMapView @JvmOverloads constructor(context:Context, attrs:AttributeS
     private var touching=false
     private var resumeAt=0L
     private var lastFrame=0L
+    private val meridians=(-180 until 180 step 30).map{lon->(-90..90 step 3).map{doubleArrayOf(lon.toDouble(),it.toDouble())}}
+    private val parallels=(-60..60 step 30).map{lat->(-180..180 step 3).map{doubleArrayOf(it.toDouble(),lat.toDouble())}}
+    private val linePath=Path()
+    private val clip=Path()
     private val radius get()=min(width,height)*0.46f*zoom
     init {
         Thread {
@@ -69,7 +73,7 @@ class SeismicMapView @JvmOverloads constructor(context:Context, attrs:AttributeS
     private fun px(p:DoubleArray)=width/2f+(p[0]*radius).toFloat()
     private fun py(p:DoubleArray)=height/2f-(p[1]*radius).toFloat()
     private fun line(canvas:Canvas,points:List<DoubleArray>){
-        val path=Path();var active=false
+        val path=linePath;path.rewind();var active=false
         for(point in points){
             val p=project(point[0],point[1])
             if(p[2]>=0){if(active)path.lineTo(px(p),py(p)) else path.moveTo(px(p),py(p));active=true}else active=false
@@ -87,11 +91,11 @@ class SeismicMapView @JvmOverloads constructor(context:Context, attrs:AttributeS
         paint.shader=RadialGradient(cx-r*.3f,cy-r*.35f,r*1.5f,intArrayOf(Color.rgb(31,83,115),Color.rgb(5,20,38)),null,Shader.TileMode.CLAMP)
         canvas.drawCircle(cx,cy,r,paint);paint.shader=null
         canvas.save()
-        val clip=Path().apply{addCircle(cx,cy,r,Path.Direction.CW)}
+        clip.rewind();clip.addCircle(cx,cy,r,Path.Direction.CW)
         canvas.clipPath(clip)
         paint.style=Paint.Style.STROKE;paint.strokeWidth=1f;paint.color=Color.rgb(48,85,105)
-        for(lon in -180 until 180 step 30)line(canvas,(-90..90 step 3).map{doubleArrayOf(lon.toDouble(),it.toDouble())})
-        for(lat in -60..60 step 30)line(canvas,(-180..180 step 3).map{doubleArrayOf(it.toDouble(),lat.toDouble())})
+        for(points in meridians)line(canvas,points)
+        for(points in parallels)line(canvas,points)
         paint.color=Color.rgb(74,164,151);paint.strokeWidth=1.5f
         for(ring in land)line(canvas,ring)
         for(e in events.asReversed()){
@@ -106,7 +110,7 @@ class SeismicMapView @JvmOverloads constructor(context:Context, attrs:AttributeS
         canvas.restore()
         paint.style=Paint.Style.STROKE;paint.color=Color.rgb(78,157,184);paint.strokeWidth=2f
         canvas.drawCircle(cx,cy,r,paint);paint.style=Paint.Style.FILL
-        if(isShown && windowVisibility==VISIBLE)postInvalidateDelayed(33)
+        if(isShown && windowVisibility==VISIBLE && !touching)postInvalidateDelayed(if(now<resumeAt) (resumeAt-now).coerceAtLeast(33L) else 50L)
     }
     private val scale=ScaleGestureDetector(context,object:ScaleGestureDetector.SimpleOnScaleGestureListener(){
         override fun onScale(d:ScaleGestureDetector):Boolean{zoom=(zoom*d.scaleFactor).coerceIn(1f,5f);invalidate();return true}
@@ -125,7 +129,7 @@ class SeismicMapView @JvmOverloads constructor(context:Context, attrs:AttributeS
     override fun onTouchEvent(event:MotionEvent):Boolean{
         if(event.actionMasked==MotionEvent.ACTION_DOWN){touching=true;parent?.requestDisallowInterceptTouchEvent(true)}
         scale.onTouchEvent(event);gestures.onTouchEvent(event)
-        if(event.actionMasked==MotionEvent.ACTION_UP || event.actionMasked==MotionEvent.ACTION_CANCEL){touching=false;resumeAt=android.os.SystemClock.uptimeMillis()+5000;parent?.requestDisallowInterceptTouchEvent(false)}
+        if(event.actionMasked==MotionEvent.ACTION_UP || event.actionMasked==MotionEvent.ACTION_CANCEL){touching=false;resumeAt=android.os.SystemClock.uptimeMillis()+5000;parent?.requestDisallowInterceptTouchEvent(false);invalidate()}
         return true
     }
     override fun performClick():Boolean{super.performClick();selected?.let{onEvent?.invoke(it)};return true}
