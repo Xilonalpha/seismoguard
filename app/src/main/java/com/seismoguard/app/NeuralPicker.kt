@@ -22,14 +22,14 @@ object NeuralPicker {
     private fun contract(s: OrtSession): List<String> {
         val m=s.metadata.customMetadata
         val prefix="seiscomp.picker."
-        require(m[prefix+"numComponents"]=="3" && m[prefix+"sampleRate"]?.toDoubleOrNull()==100.0 && m[prefix+"windowLength"]=="3001")
+        require(m[prefix+"numComponents"]=="3" && m[prefix+"sampleRate"]?.toDoubleOrNull()==100.0 && m[prefix+"windowLength"]=="3001") { "Unsupported model dimensions or sample rate" }
         require((m[prefix+"componentOrder"]?:"ZNE")=="ZNE") { "Unsupported component order" }
         require((m[prefix+"normalization"]?:"std") in setOf("std","peak")) { "Unsupported model normalization" }
-        val phases=m[prefix+"phases"]!!.split(',').map{it.trim()}
-        require(phases.size==3 && phases.toSet()==setOf("P","S","N"))
-        require(s.inputInfo.size==1 && s.outputInfo.size==1)
+        val phases=requireNotNull(m[prefix+"phases"]) { "Missing phase metadata" }.split(',').map{it.trim()}
+        require(phases.size==3 && phases.toSet()==setOf("P","S","N")) { "Unsupported phase labels" }
+        require(s.inputInfo.size==1 && s.outputInfo.size==1) { "Expected one model input and output" }
         for(info in listOf(s.inputInfo.values.single().info,s.outputInfo.values.single().info)) {
-            require(info is TensorInfo && info.type==OnnxJavaType.FLOAT && info.shape.contentEquals(longArrayOf(1,3,3001)))
+            require(info is TensorInfo && info.type==OnnxJavaType.FLOAT && info.shape.contentEquals(longArrayOf(1,3,3001))) { "Expected FLOAT tensor [1,3,3001]" }
         }
         return phases
     }
@@ -39,7 +39,7 @@ object NeuralPicker {
             val hash = input.use { src -> tmp.outputStream().use { dst -> ModelTransfer.copy(src,dst,expected) } }
             OrtSession.SessionOptions().use { opts -> env.createSession(tmp.absolutePath,opts).use { contract(it) } }
             release()
-            check(tmp.renameTo(file(c)))
+            check(tmp.renameTo(file(c))) { "Cannot install validated model" }
             return c.getString(R.string.sg_engine_0, hash)
         } finally { tmp.delete() }
     }
