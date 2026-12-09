@@ -4,11 +4,28 @@ import androidx.work.*
 import java.util.concurrent.TimeUnit
 object CatalogSync {
     private val lock=Any()
-    fun fetch(context:Context,source:CatalogClient.Source):List<CatalogEvent> = synchronized(lock) {
-        CatalogStore(context).use { store ->
-            try { CatalogClient.recent(source).also { store.save(it); store.status(source.name,it.size,null) } }
-            catch(e:Exception) { store.status(source.name,null,e.javaClass.simpleName); throw e }
+    private val sourceLocks=CatalogClient.Source.values().associateWith { Any() }
+    fun fetch(context:Context,source:CatalogClient.Source):List<CatalogEvent> = synchronized(sourceLocks.getValue(source)) {
+        val events=try { CatalogClient.recent(source) } catch(e:Exception) {
+            synchronized(lock){ CatalogStore(context).use { it.status(source.name,null,e.javaClass.simpleName) } }
+            throw e
         }
+        synchronized(lock){
+            CatalogStore(context).use { store ->
+                try { store.save(events);store.status(source.name,events.size,null) }
+                catch(e:Exception){store.status(source.name,null,e.javaClass.simpleName);throw e}
+            }
+        }
+        events
+    }
+    fun fetchAll(context:Context):Map<CatalogClient.Source,kotlin.Result<List<CatalogEvent>>> {
+        val executor=java.util.concurrent.Executors.newFixedThreadPool(2)
+        try {
+            val tasks=CatalogClient.Source.values().associateWith { source ->
+                executor.submit(java.util.concurrent.Callable { runCatching { fetch(context.applicationContext,source) } })
+            }
+            return tasks.mapValues { (_,task)->task.get() }
+        } finally { executor.shutdownNow() }
     }
     fun enable(context:Context) {
         val request=PeriodicWorkRequestBuilder<CatalogWorker>(30,TimeUnit.MINUTES)
