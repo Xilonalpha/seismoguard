@@ -1,0 +1,55 @@
+name: PhaseNet independent waveform benchmark
+on:
+  workflow_dispatch:
+    inputs:
+      manifest:
+        description: Repository-relative manifest of independently labeled waveforms
+        required: true
+        default: research/phasenet/manifest.jsonl
+      tolerance:
+        description: Timing tolerance in seconds
+        required: true
+        default: '0.5'
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install onnxruntime==1.20.1 numpy==1.26.4
+      - name: Acquire pinned upstream model
+        run: |
+          python - <<'PY'
+          import pathlib,re,urllib.request,hashlib
+          source=pathlib.Path('app/src/main/java/com/seismoguard/app/ModelTransfer.kt').read_text()
+          url=re.search(r'const val URL = "([^"]+)"',source).group(1)
+          with urllib.request.urlopen(url,timeout=60) as response:
+              data=response.read(128*1024*1024+1)
+          assert 0<len(data)<=128*1024*1024
+          pathlib.Path('benchmark-output').mkdir()
+          pathlib.Path('benchmark-output/model.onnx').write_bytes(data)
+          print('Model SHA256:',hashlib.sha256(data).hexdigest())
+          PY
+      - name: Evaluate independent waveform labels
+        env:
+          MANIFEST: ${{ inputs.manifest }}
+          TOLERANCE: ${{ inputs.tolerance }}
+        run: |
+          python - <<'PY'
+          import os,pathlib,subprocess,sys
+          root=pathlib.Path.cwd()
+          manifest=(root/os.environ['MANIFEST']).resolve()
+          if not manifest.is_relative_to(root) or not manifest.is_file():
+              raise SystemExit('Independent waveform manifest unavailable')
+          subprocess.run([sys.executable,'tools/evaluate_phasenet.py','--model','benchmark-output/model.onnx','--manifest',str(manifest),'--tolerance',os.environ['TOLERANCE'],'--output','benchmark-output/report.json'],check=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phasenet-independent-benchmark
+          path: benchmark-output/report.json
+          if-no-files-found: error
