@@ -13,8 +13,8 @@ data class ResearchServiceConfig(
         require(uri.scheme=="https" && !uri.host.isNullOrBlank() && uri.userInfo==null && uri.fragment==null && uri.query==null && uri.path=="/research" && (uri.port==-1 || uri.port in 1..65535)) { "Invalid HTTPS endpoint" }
         require(token.length in 32..4096 && token.all { it.code in 33..126 }) { "Invalid access token" }
         require(bounds.south in -90.0..90.0 && bounds.north in bounds.south..90.0) { "Invalid latitude bounds" }
-        require(bounds.west in -180.0..180.0 && bounds.east in bounds.west..180.0) { "Invalid longitude bounds" }
-        require(latitude in bounds.south..bounds.north && longitude in bounds.west..bounds.east) { "Target outside configured region" }
+        require(bounds.west in -180.0..180.0 && bounds.east in -180.0..180.0) { "Invalid longitude bounds" }
+        require(latitude in bounds.south..bounds.north && bounds.containsLongitude(longitude)) { "Target outside configured region" }
         require(model.pKmS.isFinite() && model.sKmS.isFinite() && model.pKmS>model.sKmS && model.sKmS>0) { "Invalid P/S velocities" }
         require(model.depthKm.isFinite() && model.depthKm>=0) { "Invalid model depth" }
         require(model.radiusKm in 0.001..100.0 && model.stepKm in 0.001..model.radiusKm && model.radiusKm/model.stepKm<=100) { "Invalid search grid" }
