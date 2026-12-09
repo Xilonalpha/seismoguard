@@ -107,13 +107,14 @@ class MainActivity : AppCompatActivity() {
         }
     }
     private fun showPhaseDiagnostics(){
-        val view=android.widget.TextView(this).apply{setPadding(32,24,32,24);textSize=16f}
-        val dialog=androidx.appcompat.app.AlertDialog.Builder(this).setTitle("PhaseNet — diagnostics").setView(view).setPositiveButton(android.R.string.ok,null).create()
+        val professional=getSharedPreferences("interface_mode",MODE_PRIVATE).getBoolean("professional",false)
+        val view=android.widget.TextView(this).apply{setPadding(16.dp(),12.dp(),16.dp(),12.dp());textSize=16f}
+        val dialog=androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_dialog_ai_title).setView(view).setPositiveButton(android.R.string.ok,null).create()
         val handler=android.os.Handler(android.os.Looper.getMainLooper())
         val refresh=object:Runnable{
             override fun run(){
                 val d=NeuralPicker.diagnostic
-                view.text=if(!NeuralPicker.installed(this@MainActivity)) "ONNX: —" else if(d==null) "ONNX: ✓\nN = 0\nP = —\nS = —\nms = —" else "ONNX: ✓\nN = ${d.windows}\nP = ${d.p}\nS = ${d.s}\nms = ${d.durationMs}\nΔt = ${(android.os.SystemClock.elapsedRealtime()-d.completedAt)/1000}s\nUNVALIDATED_MODEL_SCORE"
+                view.text=if(!professional) "" else if(!NeuralPicker.installed(this@MainActivity)) "ONNX: —" else if(d==null) "ONNX: ✓\nN = 0\nP = —\nS = —\nms = —" else "ONNX: ✓\nN = ${d.windows}\nP = ${d.p}\nS = ${d.s}\nms = ${d.durationMs}\nΔt = ${(android.os.SystemClock.elapsedRealtime()-d.completedAt)/1000}s\nUNVALIDATED_MODEL_SCORE"
                 val status=when(NeuralPicker.liveStatus){
                     "STOPPED" -> R.string.sg_phase_stopped
                     "MODEL_MISSING" -> R.string.sg_phase_model_missing
@@ -129,7 +130,9 @@ class MainActivity : AppCompatActivity() {
                     "RUNTIME_ERROR" -> R.string.sg_phase_runtime_error
                     else -> 0
                 }
-                view.append("\n"+if(status==0) NeuralPicker.liveStatus else getString(status))
+                val statusText=if(status==0) NeuralPicker.liveStatus else getString(status)
+                if(professional) view.append("\n"+statusText)
+                else view.text=if(!NeuralPicker.installed(this@MainActivity)) getString(R.string.sg_phase_model_missing) else statusText
                 if(dialog.isShowing)handler.postDelayed(this,1000)
             }
         }
@@ -798,7 +801,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<MaterialButton>(R.id.btnStations).setOnClickListener { stationMenu() }
         val monitorPage=findViewById<android.widget.LinearLayout>(R.id.pageMonitor)
         val phaseButton=com.google.android.material.button.MaterialButton(this).apply{
-            text="PhaseNet — P / S / ms"
+            setText(R.string.sg_dialog_ai_title)
             setOnClickListener{showPhaseDiagnostics()}
         }
         monitorPage.addView(phaseButton,3,android.widget.LinearLayout.LayoutParams(-1,-2))
@@ -827,7 +830,7 @@ class MainActivity : AppCompatActivity() {
             val actions=if(modeSwitch.isChecked) listOf(1,2,0,3) else listOf(1,2)
             val labels=mapOf(0 to getString(R.string.sg_dialog_ai_import),
                 1 to ("PhaseNet ETHZ — "+getString(R.string.sg_dialog_download)),
-                2 to "PhaseNet — P / S / ms",3 to "PhaseNet — self-test")
+                2 to getString(R.string.sg_dialog_ai_title),3 to "PhaseNet — self-test")
             androidx.appcompat.app.AlertDialog.Builder(this).setTitle(R.string.sg_dialog_ai_title)
                 .setItems(actions.map{labels.getValue(it)}.toTypedArray()) { _, index ->
                     when(actions[index]){
