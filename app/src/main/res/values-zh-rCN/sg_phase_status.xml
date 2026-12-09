@@ -1,0 +1,14 @@
+<resources>
+    <string name="sg_phase_stopped">监测已停止</string>
+    <string name="sg_phase_model_missing">模型未安装</string>
+    <string name="sg_phase_calibration_required">需要校准</string>
+    <string name="sg_phase_sensor_context_required">传感器数据不足</string>
+    <string name="sg_phase_keep_stationary">请保持手机静止</string>
+    <string name="sg_phase_location_required">需要位置信息</string>
+    <string name="sg_phase_collecting">正在采集数据</string>
+    <string name="sg_phase_processing">正在处理</string>
+    <string name="sg_phase_analyzed">分析完成</string>
+    <string name="sg_phase_window_rejected">数据窗口被拒绝</string>
+    <string name="sg_phase_inference_error">推理错误</string>
+    <string name="sg_phase_runtime_error">AI运行错误</string>
+</resources>
