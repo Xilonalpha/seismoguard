@@ -46,7 +46,7 @@ class SeismoService : Service(), SensorEventListener {
                     .putExtra("station_count",result.candidate.stations.size)
                     .putExtra("experimental",true)
                     .putExtra("remaining_seconds",result.estimate?.remainingSeconds ?: Double.NaN))
-            },{ android.util.Log.w("SeismoResearch","Research exchange failed") })
+            },{ android.util.Log.w("SeismoResearch","Research exchange failed") },cfg.calibrationExpiresUtcMs)
             researchConfig=cfg
         }.onFailure { researchTrust?.close();researchTrust=null }
     }
@@ -55,7 +55,7 @@ class SeismoService : Service(), SensorEventListener {
         if(System.currentTimeMillis()>=cfg.calibrationExpiresUtcMs)return
         val estimate=locationSync.gnssTiming()?.estimate(nanos) ?: return
         val loc=locationSync.getCurrentLocation() ?: return
-        if(loc.accuracy>50f)return
+        if(!loc.hasAccuracy() || !loc.accuracy.isFinite() || loc.accuracy<=0f || loc.accuracy>50f || SystemClock.elapsedRealtimeNanos()-loc.elapsedRealtimeNanos !in 0L..30_000_000_000L)return
         runCatching {
             researchMonitor?.offer(SignedResearchOnset.Observation(
                 CollectiveGeometry.Station(StationIdentity.id(),loc.latitude,loc.longitude,
