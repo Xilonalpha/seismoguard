@@ -1,1 +1,1 @@
-<resources><string name="sg_map_legend">Punto sólido: magnitud informada (tamaño indicativo). Círculo vacío: magnitud desconocida.</string></resources>
+<resources><string name="sg_map_legend">Cian: M inferior a 4; naranja: M de 4 a menos de 6; rojo: M ≥ 6. Círculo vacío: magnitud desconocida. Los colores no indican el peligro local.</string></resources>
