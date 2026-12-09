@@ -88,6 +88,8 @@ class SeismicMapView @JvmOverloads constructor(context:Context, attrs:AttributeS
         lastFrame=now
         val cx=width/2f;val cy=height/2f;val r=radius
         paint.style=Paint.Style.FILL
+        paint.shader=RadialGradient(cx,cy,r*1.08f,intArrayOf(Color.TRANSPARENT,Color.argb(95,42,183,240),Color.TRANSPARENT),floatArrayOf(0.88f,0.93f,1f),Shader.TileMode.CLAMP)
+        canvas.drawCircle(cx,cy,r*1.08f,paint)
         paint.shader=RadialGradient(cx-r*.3f,cy-r*.35f,r*1.5f,intArrayOf(Color.rgb(31,83,115),Color.rgb(5,20,38)),null,Shader.TileMode.CLAMP)
         canvas.drawCircle(cx,cy,r,paint);paint.shader=null
         canvas.save()
@@ -103,9 +105,16 @@ class SeismicMapView @JvmOverloads constructor(context:Context, attrs:AttributeS
             if(p[2]<0)continue
             val mag=e.magnitude?.takeIf{it.isFinite()}
             val size=(if(mag==null)3f else (3+mag.coerceIn(0.0,9.0)*.65).toFloat())*resources.displayMetrics.density
-            paint.color=if(e==selected)Color.WHITE else Color.rgb(0,217,237)
+            paint.color=when {
+                e==selected -> Color.WHITE
+                mag==null -> Color.rgb(175,190,204)
+                mag>=6 -> Color.rgb(255,83,91)
+                mag>=4 -> Color.rgb(255,181,64)
+                else -> Color.rgb(0,217,237)
+            }
             paint.style=if(mag==null)Paint.Style.STROKE else Paint.Style.FILL
             canvas.drawCircle(px(p),py(p),size,paint)
+            if(e==selected){paint.style=Paint.Style.STROKE;paint.strokeWidth=2f*resources.displayMetrics.density;canvas.drawCircle(px(p),py(p),size+5f*resources.displayMetrics.density,paint);paint.strokeWidth=1.5f}
         }
         canvas.restore()
         paint.style=Paint.Style.STROKE;paint.color=Color.rgb(78,157,184);paint.strokeWidth=2f
