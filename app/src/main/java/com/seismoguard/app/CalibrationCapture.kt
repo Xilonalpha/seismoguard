@@ -65,7 +65,7 @@ class CalibrationCapture(private val activity: MainActivity) : SensorEventListen
             override fun onLocationChanged(location:android.location.Location){
                 if(locationListener!==this)return
                 if(LocationTimeSync(activity).getCurrentLocation(requireAltitude=true)?.let{it.accuracy<=10000 && NormalGravity.estimate(it.latitude,it.altitude)!=null}!=true)return
-                handler.removeCallbacksAndMessages(null);stopLocation();dialog?.dismiss();reference(false)
+                handler.removeCallbacksAndMessages(null);stopLocation();dialog?.dismiss();reference()
             }
             override fun onProviderEnabled(provider:String){}
             override fun onProviderDisabled(provider:String){}
@@ -77,9 +77,9 @@ class CalibrationCapture(private val activity: MainActivity) : SensorEventListen
             .setMessage("GPS…").setNegativeButton(R.string.sg_dialog_cancel){_,_->cancel()}.setCancelable(false).show()
         try{
             lm.requestLocationUpdates(android.location.LocationManager.GPS_PROVIDER,1000L,0f,listener,Looper.getMainLooper())
-        }catch(e:SecurityException){stopLocation();dialog?.dismiss();reference(false);return}
-        catch(e:IllegalArgumentException){stopLocation();dialog?.dismiss();reference(false);return}
-        handler.postDelayed({stopLocation();dialog?.dismiss();reference(false)},30000)
+        }catch(e:SecurityException){stopLocation();dialog?.dismiss();reference();return}
+        catch(e:IllegalArgumentException){stopLocation();dialog?.dismiss();reference();return}
+        handler.postDelayed({stopLocation();dialog?.dismiss();reference()},30000)
     }
     private fun next() {
         val face=SixFaceCalibration.Face.values().firstOrNull{it !in faces}
