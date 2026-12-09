@@ -80,7 +80,7 @@ class SeismoService : Service(), SensorEventListener {
     private var liveDeclination:Double?=null
     private var liveDeclinationAt=-1L
     private fun livePhase(sample:MotionSample?) {
-        if(sample==null || calibrationProfile==null || researchConfig==null || !detector.isStationary()){
+        if(sample==null || calibrationProfile==null || !detector.isStationary()){
             livePhaseWindow.reset();return
         }
         val now=SystemClock.elapsedRealtime()
