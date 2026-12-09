@@ -1,4 +1,4 @@
-"""Selective historical SCEDC acquisition; no real-time polling.
+"""Selective historical international FDSN acquisition; no real-time polling.
 Requires obspy, numpy. Only manually picked P/S and complete HNZ/HNN/HNE.
 """
 import argparse, hashlib, json
@@ -14,13 +14,17 @@ def main():
     p.add_argument("--end",required=True)
     p.add_argument("--output",type=Path,required=True)
     p.add_argument("--limit",type=int,default=10)
+    p.add_argument("--event-provider",choices=["SCEDC","NCEDC","USGS","GFZ","INGV","GEONET"],default="SCEDC")
+    p.add_argument("--waveform-provider",choices=["SCEDC","NCEDC","EARTHSCOPE","GFZ","INGV","GEONET"],default=None)
     a=p.parse_args()
     start,end=UTCDateTime(a.start),UTCDateTime(a.end)
     if not 0<end-start<=86400 or not 1<=a.limit<=100:
         p.error("Use at most one day and 100 windows")
     a.output.mkdir(parents=True,exist_ok=False)
-    c=Client("SCEDC",timeout=30)
-    cat=c.get_events(starttime=start,endtime=end,minmagnitude=3,limit=20,includearrivals=True)
+    event_client=Client(a.event_provider,timeout=30)
+    waveform_provider=a.waveform_provider or ("EARTHSCOPE" if a.event_provider=="USGS" else a.event_provider)
+    c=Client(waveform_provider,timeout=30)
+    cat=event_client.get_events(starttime=start,endtime=end,minmagnitude=3,limit=20,includearrivals=True)
     cat.write(str(a.output/"events.xml"),format="QUAKEML")
     count=0; attempts=0
     with (a.output/"manifest.jsonl").open("x") as manifest:
@@ -72,7 +76,7 @@ def main():
                 path=a.output/(name+".npy")
                 np.save(path,x,allow_pickle=False)
                 record=dict(id=name,path=path.name,sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
-                    source="https://service.scedc.caltech.edu/",label_reference=str(ev.resource_id)+" "+str(pp.resource_id)+" "+str(ss.resource_id),
+                    source=c.base_url,event_source=event_client.base_url,event_provider=a.event_provider,waveform_provider=waveform_provider,label_reference=str(ev.resource_id)+" "+str(pp.resource_id)+" "+str(ss.resource_id),
                     station=[net,sta,loc],start_utc=str(t),units="m/s^2",sample_rate_hz=100,component_order="ZNE",
                     p_sample=round((pp.time-t)*100),s_sample=round((ss.time-t)*100),
                     response_prefilter_hz=[0.1,0.2,40,45],response_water_level_db=60)
