@@ -4,7 +4,7 @@ on:
     inputs:
       provider:
         type: choice
-        options: [SCEDC, NCEDC, USGS, GFZ, INGV, GEONET]
+        options: [SCEDC, NCEDC, USGS, GFZ, INGV, GEONET, ALL]
         required: true
       start:
         description: Historical UTC interval start
@@ -15,7 +15,30 @@ on:
 permissions:
   contents: read
 jobs:
+  select:
+    runs-on: ubuntu-latest
+    outputs:
+      providers: ${{ steps.select.outputs.providers }}
+    steps:
+      - id: select
+        env:
+          PROVIDER: ${{ inputs.provider }}
+        run: |
+          python - <<'PY'
+          import os,json
+          p=os.environ['PROVIDER']
+          providers=['SCEDC','NCEDC','USGS','GFZ','INGV','GEONET']
+          assert p in providers+['ALL']
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:
+              f.write('providers='+json.dumps(providers if p=='ALL' else [p])+'\n')
+          PY
   experiment:
+    needs: select
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        provider: ${{ fromJSON(needs.select.outputs.providers) }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -26,7 +49,7 @@ jobs:
       - run: pip install obspy==1.4.2 numpy==1.26.4 onnxruntime==1.20.1
       - name: Acquire independently reviewed historical waveforms
         env:
-          PROVIDER: ${{ inputs.provider }}
+          PROVIDER: ${{ matrix.provider }}
           START: ${{ inputs.start }}
           END: ${{ inputs.end }}
         run: |
@@ -46,7 +69,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: international-waveform-experiment
+          name: international-waveform-experiment-${{ matrix.provider }}
           path: experiment/
           if-no-files-found: warn
           retention-days: 7
