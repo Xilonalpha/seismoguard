@@ -1,0 +1,14 @@
+<resources>
+    <string name="sg_phase_stopped">Surveillance arrêtée</string>
+    <string name="sg_phase_model_missing">Modèle absent</string>
+    <string name="sg_phase_calibration_required">Étalonnage requis</string>
+    <string name="sg_phase_sensor_context_required">Données capteurs insuffisantes</string>
+    <string name="sg_phase_keep_stationary">Garder le téléphone immobile</string>
+    <string name="sg_phase_location_required">Position requise</string>
+    <string name="sg_phase_collecting">Collecte des données</string>
+    <string name="sg_phase_processing">Traitement</string>
+    <string name="sg_phase_analyzed">Analyse terminée</string>
+    <string name="sg_phase_window_rejected">Fenêtre rejetée</string>
+    <string name="sg_phase_inference_error">Erreur d’inférence</string>
+    <string name="sg_phase_runtime_error">Erreur moteur IA</string>
+</resources>
