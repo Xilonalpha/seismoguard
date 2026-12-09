@@ -13,6 +13,11 @@ class ResearchRelaySession(
     }
     @Synchronized fun poll(targetLat:Double,targetLon:Double):List<RegionalResearchPipeline.Result> {
         require(targetLat in -90.0..90.0 && targetLon in -180.0..180.0)
+        // Revocation invalidates previously accumulated regional evidence.
+        if(latest.keys.any { trusted.researchKey(it)==null }) {
+            pipeline.reset()
+            latest.clear()
+        }
         val messages=client.poll(cursor)
         val results=mutableListOf<RegionalResearchPipeline.Result>()
         for(message in messages) {
@@ -25,7 +30,7 @@ class ResearchRelaySession(
                     s.utcMs>(latest[s.id]?:-1L) && (s.id in latest || latest.size<1000)) {
                     val result=pipeline.accept(s,observation.ratio,now,targetLat,targetLon,System::currentTimeMillis)
                     latest[s.id]=s.utcMs
-                    if(result!=null)results.add(result)
+                    if(result!=null && result.candidate.stations.all { trusted.researchKey(it.id)!=null })results.add(result)
                 }
             }
             cursor=message.id
