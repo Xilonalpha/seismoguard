@@ -1,28 +1,12 @@
 name: Translation inventory
 on: [push, workflow_dispatch]
 permissions:
-  contents: write
+  contents: read
 jobs:
   audit:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Restore Romanian resources for review
-        run: python3 tools/restore_romanian_resources.py
-      - name: Persist restored resources on main
-        if: github.ref == 'refs/heads/main'
-        run: |
-          git add app/src/main/res/values-ro/sg_restored_romanian.xml
-          if ! git diff --cached --quiet; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git commit -m "Restore missing Romanian resource entries"
-            git push origin HEAD:main
-          fi
-      - uses: actions/upload-artifact@v4
-        with:
-          name: restored-romanian-resources
-          path: app/src/main/res/values-ro/sg_restored_romanian.xml
       - name: Inventory all missing translations
         run: |
           python3 - <<'PY'
@@ -36,11 +20,14 @@ jobs:
                           result[e.get('name')]=f.name
               return result
           base=names(root/'values')
+          failures=0
           for lang in ('ro','it','fr','es','de','ja','zh'):
               localized=names(root/('values-'+lang))
               if lang=='zh': localized.update(names(root/'values-zh-rCN'))
               missing=base.keys()-localized.keys()
               print(f'{lang}: {len(missing)} missing')
+              failures+=len(missing)
               for key in sorted(missing):
                   print(f'{lang} {base[key]} {key}')
+          if failures: raise SystemExit(1)
           PY
