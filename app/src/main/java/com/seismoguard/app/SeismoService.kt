@@ -54,7 +54,7 @@ class SeismoService : Service(), SensorEventListener {
         val cfg=researchConfig ?: return
         if(System.currentTimeMillis()>=cfg.calibrationExpiresUtcMs)return
         val estimate=locationSync.gnssTiming()?.estimate(nanos) ?: return
-        val loc=locationSync.getCurrentLocation() ?: return
+        val loc=locationSync.getCurrentLocation(30_000_000_000L) ?: return
         if(!loc.hasAccuracy() || !loc.accuracy.isFinite() || loc.accuracy<=0f || loc.accuracy>50f || SystemClock.elapsedRealtimeNanos()-loc.elapsedRealtimeNanos !in 0L..30_000_000_000L)return
         runCatching {
             researchMonitor?.offer(SignedResearchOnset.Observation(
