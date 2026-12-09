@@ -8,6 +8,9 @@ import java.nio.FloatBuffer
 
 /** Experimental inference; never promotes a model score to a confirmed earthquake. */
 object NeuralPicker {
+    data class Diagnostic(val windows:Long,val p:Float,val s:Float,val durationMs:Double,val completedAt:Long)
+    @Volatile var diagnostic:Diagnostic?=null
+        private set
     private val env by lazy { OrtEnvironment.getEnvironment() }
     private var cached:OrtSession?=null
     private var cachedPhases:List<String>?=null
@@ -72,6 +75,7 @@ object NeuralPicker {
                 catch(e:Throwable){session.close();throw e}
             }
         }
+        val started=android.os.SystemClock.elapsedRealtimeNanos()
         val s=requireNotNull(cached)
         val phases=requireNotNull(cachedPhases)
         try {
@@ -83,7 +87,9 @@ object NeuralPicker {
                         require(output.remaining()==9003)
                         val values=FloatArray(9003); output.get(values)
                         require(values.all{it.isFinite() && it in 0f..1f})
-                        return listOf("P","S").map { phase -> val row=phases.indexOf(phase)*3001; val i=(0..3000).maxByOrNull{values[row+it]}!!; PhaseScore(phase,values[row+i],w.startNs+i*PhaseNetInput.STEP_NS) }
+                        val scores=listOf("P","S").map { phase -> val row=phases.indexOf(phase)*3001; val i=(0..3000).maxByOrNull{values[row+it]}!!; PhaseScore(phase,values[row+i],w.startNs+i*PhaseNetInput.STEP_NS) }
+                        diagnostic=Diagnostic((diagnostic?.windows ?: 0L)+1,scores[0].score,scores[1].score,(android.os.SystemClock.elapsedRealtimeNanos()-started)/1e6,android.os.SystemClock.elapsedRealtime())
+                        return scores
                     }
                 }
         } catch(e:Exception){release();throw e}
