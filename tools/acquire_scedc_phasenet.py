@@ -9,7 +9,7 @@ from obspy import UTCDateTime
 from obspy.core.event import Catalog
 from obspy.geodetics import gps2dist_azimuth
 import re
-from obspy.clients.fdsn import Client
+from obspy.clients.fdsn import Client, RoutingClient
 from obspy.clients.fdsn.header import FDSNException, FDSNNoDataException, FDSNInternalServerException, FDSNServiceUnavailableException, FDSNTimeoutException
 
 TRANSIENT=(FDSNInternalServerException,FDSNServiceUnavailableException,FDSNTimeoutException)
@@ -30,7 +30,7 @@ def main():
     p.add_argument("--output",type=Path,required=True)
     p.add_argument("--limit",type=int,default=10)
     p.add_argument("--event-provider",choices=["SCEDC","NCEDC","USGS","GFZ","INGV","GEONET","RESIF","ETH","AUSPASS","NRCAN"],default="SCEDC")
-    p.add_argument("--waveform-provider",choices=["SCEDC","NCEDC","EARTHSCOPE","GFZ","INGV","GEONET","RESIF","ETH","AUSPASS","NRCAN","NIEP","NOA","USP"],default=None)
+    p.add_argument("--waveform-provider",choices=["SCEDC","NCEDC","EARTHSCOPE","GFZ","INGV","GEONET","RESIF","ETH","AUSPASS","NRCAN","NIEP","NOA","USP","EIDA_ROUTING","IRIS_FEDERATOR"],default=None)
     p.add_argument("--per-event",type=int,default=4)
     a=p.parse_args()
     if not 1<=a.per_event<=100: p.error("Invalid per-event limit")
@@ -41,12 +41,13 @@ def main():
     endpoints={"NIEP":"https://eida-sc3.infp.ro","NOA":"https://eida.gein.noa.gr","USP":"https://seisrequest.iag.usp.br","AUSPASS":"https://auspass.edu.au","NRCAN":"https://earthquakescanada.nrcan.gc.ca","EARTHSCOPE":"https://service.earthscope.org"}
     event_client=Client(endpoints.get(a.event_provider,a.event_provider),timeout=30)
     waveform_provider=a.waveform_provider or ("EARTHSCOPE" if a.event_provider=="USGS" else a.event_provider)
-    c=Client(endpoints.get(waveform_provider,waveform_provider),timeout=30)
+    routing={"EIDA_ROUTING":"eida-routing","IRIS_FEDERATOR":"iris-federator"}
+    c=RoutingClient(routing[waveform_provider],timeout=30) if waveform_provider in routing else Client(endpoints.get(waveform_provider,waveform_provider),timeout=30)
     recent_geonet=None
     capabilities=event_client.services.get("event",{})
     if "event" not in event_client.services:
         raise SystemExit("Selected catalog provider has no event service; choose a separate event provider")
-    if not {"station","dataselect"}.issubset(c.services):
+    if waveform_provider not in routing and not {"station","dataselect"}.issubset(c.services):
         raise SystemExit("Selected waveform provider lacks station or dataselect service")
     cat=Catalog()
     summaries=Catalog()
@@ -211,7 +212,7 @@ def main():
                         print(f"Inventory {net}.{sta}: {locations}; pick location {loc!r}",flush=True)
                         # Do not transfer labels across instruments without independent timing evidence.
                         continue
-                    st=retry(selected_client.get_waveforms,net,sta,loc or "--","HN?",t-10,t+40)
+                    st=retry(selected_client.get_waveforms,network=net,station=sta,location=loc or "--",channel="HN?",starttime=t-10,endtime=t+40)
                 except (FDSNNoDataException,*TRANSIENT) as exc:
                     diagnostics["station_"+type(exc).__name__]+=1
                     print(f"Skipping {net}.{sta}.{loc}: {type(exc).__name__}",flush=True)
@@ -249,7 +250,7 @@ def main():
                 np.save(path,x,allow_pickle=False)
                 record=dict(id=name,path=path.name,sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
                     raw_waveform_sha256=hashlib.sha256((a.output/(name+".mseed")).read_bytes()).hexdigest(),stationxml_sha256=hashlib.sha256((a.output/(name+".xml")).read_bytes()).hexdigest(),
-                    source=selected_client.base_url,event_source=association["source"] if association else event_client.base_url,event_provider=association["provider"] if association else a.event_provider,waveform_provider=association["provider"] if association and not a.waveform_provider else waveform_provider,catalog_provider=a.event_provider,association=association,label_reference=str(ev.resource_id)+" "+str(pp.resource_id)+" "+str(ss.resource_id),
+                    source=("routing:"+routing[selected_provider] if selected_provider in routing else selected_client.base_url),event_source=association["source"] if association else event_client.base_url,event_provider=association["provider"] if association else a.event_provider,waveform_provider=association["provider"] if association and not a.waveform_provider else waveform_provider,catalog_provider=a.event_provider,association=association,label_reference=str(ev.resource_id)+" "+str(pp.resource_id)+" "+str(ss.resource_id),
                     event_id=str(ev.resource_id),station=[net,sta,loc],start_utc=str(t),units="m/s^2",sample_rate_hz=100,component_order="ZNE",
                     p_sample=round((pp.time-t)*100),s_sample=round((ss.time-t)*100),
                     response_prefilter_hz=[0.1,0.2,40,45],response_water_level_db=60)
