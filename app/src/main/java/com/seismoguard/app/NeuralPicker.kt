@@ -9,6 +9,7 @@ import java.nio.FloatBuffer
 /** Experimental inference; never promotes a model score to a confirmed earthquake. */
 object NeuralPicker {
     data class Diagnostic(val windows:Long,val p:Float,val s:Float,val durationMs:Double,val completedAt:Long)
+    @Volatile var liveStatus:String="STOPPED"
     @Volatile var diagnostic:Diagnostic?=null
         private set
     private val env by lazy { OrtEnvironment.getEnvironment() }
