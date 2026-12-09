@@ -768,6 +768,12 @@ class MainActivity : AppCompatActivity() {
         welchSpectrum = findViewById(R.id.welchSpectrum)
         spectralHistory = findViewById(R.id.spectralHistory)
         findViewById<MaterialButton>(R.id.btnStations).setOnClickListener { stationMenu() }
+        val monitorPage=findViewById<android.widget.LinearLayout>(R.id.pageMonitor)
+        val phaseButton=com.google.android.material.button.MaterialButton(this).apply{
+            text="PhaseNet — P / S / ms"
+            setOnClickListener{showPhaseDiagnostics()}
+        }
+        monitorPage.addView(phaseButton,3,android.widget.LinearLayout.LayoutParams(-1,-2))
         findViewById<MaterialButton>(R.id.btnProfessional).setOnClickListener { ProfessionalDialog.show(this) }
         findViewById<MaterialButton>(R.id.btnCalibration).setOnClickListener {
             calibrationCapture?.cancel()
