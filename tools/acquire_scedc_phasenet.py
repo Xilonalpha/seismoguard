@@ -29,8 +29,8 @@ def main():
     p.add_argument("--end",required=True)
     p.add_argument("--output",type=Path,required=True)
     p.add_argument("--limit",type=int,default=10)
-    p.add_argument("--event-provider",choices=["SCEDC","NCEDC","USGS","GFZ","INGV","GEONET"],default="SCEDC")
-    p.add_argument("--waveform-provider",choices=["SCEDC","NCEDC","EARTHSCOPE","GFZ","INGV","GEONET"],default=None)
+    p.add_argument("--event-provider",choices=["SCEDC","NCEDC","USGS","GFZ","INGV","GEONET","RESIF","ETH"],default="SCEDC")
+    p.add_argument("--waveform-provider",choices=["SCEDC","NCEDC","EARTHSCOPE","GFZ","INGV","GEONET","RESIF","ETH"],default=None)
     p.add_argument("--per-event",type=int,default=4)
     a=p.parse_args()
     if not 1<=a.per_event<=100: p.error("Invalid per-event limit")
@@ -52,7 +52,7 @@ def main():
         origin=event.preferred_origin()
         if origin is None or origin.time is None: return None
         match=re.fullmatch(r"(ci|nc)([0-9]+)",event_id)
-        providers=[{"ci":"SCEDC","nc":"NCEDC"}[match[1]]] if match else ["GFZ","INGV","GEONET","SCEDC","NCEDC"]
+        providers=[{"ci":"SCEDC","nc":"NCEDC"}[match[1]]] if match else ["GFZ","INGV","GEONET","SCEDC","NCEDC","RESIF","ETH"]
         accepted=[]
         for provider in providers:
             try:
