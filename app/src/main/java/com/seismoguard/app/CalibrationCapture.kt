@@ -54,21 +54,29 @@ class CalibrationCapture(private val activity: MainActivity) : SensorEventListen
         dialog=AlertDialog.Builder(activity).setTitle(activity.getString(R.string.sg_cal_16,face.name))
             .setMessage(activity.getString(R.string.sg_cal_17)).setView(progress)
             .setNegativeButton(activity.getString(R.string.sg_dialog_cancel)){_,_->cancel()}.setCancelable(false).show()
+        active=manager.registerListener(this,requireNotNull(sensor),10_000)
+        if(!active){dialog?.dismiss();message(activity.getString(R.string.sg_cal_15));return}
         val started=SystemClock.elapsedRealtime()
+        var captureStart:Long?=null
         val tick=object:Runnable{
             override fun run(){
-                val elapsed=SystemClock.elapsedRealtime()-started
-                if(elapsed<2000){
-                    progress.text="⏳ "+((2000-elapsed+999)/1000)
-                }else{
-                    if(!active){
+                val now=SystemClock.elapsedRealtime()
+                if(captureStart==null){
+                    val latest=samples.lastOrNull()?.nanos
+                    if(latest!=null) samples.removeAll{latest-it.nanos>2_500_000_000L}
+                    progress.text="⏳"
+                    if(CalibrationFaceQuality.accept(face,samples,gravity)){
                         samples.clear()
-                        active=manager.registerListener(this@CalibrationCapture,requireNotNull(sensor),10_000)
-                        if(!active){dialog?.dismiss();message(activity.getString(R.string.sg_cal_15));return}
+                        captureStart=now
+                    }else if(now-started>=60_000L){
+                        manager.unregisterListener(this@CalibrationCapture);active=false;dialog?.dismiss()
+                        message(activity.getString(R.string.sg_cal_retry_face));return
                     }
-                    progress.text="● "+((5000-elapsed).coerceAtLeast(0)+999)/1000
+                    handler.postDelayed(this,100);return
                 }
-                if(elapsed<5000){handler.postDelayed(this,100);return}
+                val elapsed=now-requireNotNull(captureStart)
+                progress.text="● "+((3000-elapsed).coerceAtLeast(0)+999)/1000
+                if(elapsed<3000){handler.postDelayed(this,100);return}
                 manager.unregisterListener(this@CalibrationCapture);active=false;dialog?.dismiss()
                 if(CalibrationFaceQuality.accept(face,samples,gravity)){
                     faces[face]=samples.toList();next()
@@ -83,7 +91,7 @@ class CalibrationCapture(private val activity: MainActivity) : SensorEventListen
         tick.run()
     }
     override fun onSensorChanged(event:SensorEvent) {
-        if(active && event.values.size>=3) samples.add(MotionSample(event.timestamp,event.values[0],event.values[1],event.values[2]))
+        if(active && event.values.size>=3 && samples.size<10000) samples.add(MotionSample(event.timestamp,event.values[0],event.values[1],event.values[2]))
     }
     override fun onAccuracyChanged(sensor:Sensor?,accuracy:Int) {}
     private fun message(text:String){dialog=AlertDialog.Builder(activity).setTitle(activity.getString(R.string.sg_cal_18)).setMessage(text).setPositiveButton(activity.getString(R.string.sg_dialog_close),null).show()}
