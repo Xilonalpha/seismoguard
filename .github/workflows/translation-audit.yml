@@ -1,0 +1,26 @@
+name: Translation inventory
+on: [push, workflow_dispatch]
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inventory all missing translations
+        run: |
+          python3 - <<'PY'
+          import pathlib, xml.etree.ElementTree as ET
+          root=pathlib.Path('app/src/main/res')
+          def names(folder):
+              result={}
+              for f in folder.glob('*.xml'):
+                  for e in ET.parse(f).getroot():
+                      if e.tag in ('string','plurals','string-array') and e.get('translatable')!='false' and e.get('name'):
+                          result[e.get('name')]=f.name
+              return result
+          base=names(root/'values')
+          for lang in ('ro','it','fr','es','de','ja','zh'):
+              missing=base.keys()-names(root/('values-'+lang)).keys()
+              print(f'{lang}: {len(missing)} missing')
+              for key in sorted(missing):
+                  print(f'{lang} {base[key]} {key}')
+          PY
