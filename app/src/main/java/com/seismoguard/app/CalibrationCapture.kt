@@ -43,24 +43,44 @@ class CalibrationCapture(private val activity: MainActivity) : SensorEventListen
             return
         }
         val axis=listOf(activity.getString(R.string.sg_cal_7),activity.getString(R.string.sg_cal_8),activity.getString(R.string.sg_cal_9))[face.axis]
-        dialog=AlertDialog.Builder(activity).setTitle(activity.getString(R.string.sg_cal_10, faces.size+1, face.name)).setMessage(activity.getString(R.string.sg_cal_11, axis, activity.getString(if(face.sign>0) R.string.sg_cal_12 else R.string.sg_cal_13))).setNegativeButton(activity.getString(R.string.sg_dialog_cancel)){_,_->cancel()}.setPositiveButton(activity.getString(R.string.sg_cal_14)){_,_->capture(face)}.show()
+        dialog=AlertDialog.Builder(activity).setTitle(activity.getString(R.string.sg_cal_10, faces.size+1, face.name)).setMessage(activity.getString(R.string.sg_cal_11, axis, activity.getString(if(face.sign>0) R.string.sg_cal_12 else R.string.sg_cal_13))).setView(CalibrationPoseView(activity,face)).setNegativeButton(activity.getString(R.string.sg_dialog_cancel)){_,_->cancel()}.setPositiveButton(activity.getString(R.string.sg_cal_14)){_,_->capture(face)}.show()
     }
     private fun capture(face:SixFaceCalibration.Face) {
         samples.clear()
-        active=manager.registerListener(this,requireNotNull(sensor),10_000)
-        if(!active){message(activity.getString(R.string.sg_cal_15));return}
-        dialog=AlertDialog.Builder(activity).setTitle(activity.getString(R.string.sg_cal_16, face.name)).setMessage(activity.getString(R.string.sg_cal_17)).setNegativeButton(activity.getString(R.string.sg_dialog_cancel)){_,_->cancel()}.setCancelable(false).show()
-        handler.postDelayed({
-            manager.unregisterListener(this);active=false;dialog?.dismiss()
-            if(CalibrationFaceQuality.accept(face,samples,gravity)){
-                faces[face]=samples.toList();next()
-            }else{
-                dialog=AlertDialog.Builder(activity).setTitle(activity.getString(R.string.sg_cal_18))
-                    .setMessage(activity.getString(R.string.sg_cal_retry_face))
-                    .setNegativeButton(activity.getString(R.string.sg_dialog_cancel)){_,_->cancel()}
-                    .setPositiveButton(activity.getString(R.string.sg_dialog_continue)){_,_->next()}.show()
+        val progress=android.widget.TextView(activity).apply{
+            textSize=32f;gravity=android.view.Gravity.CENTER
+            setPadding(16,24,16,24)
+        }
+        dialog=AlertDialog.Builder(activity).setTitle(activity.getString(R.string.sg_cal_16,face.name))
+            .setMessage(activity.getString(R.string.sg_cal_17)).setView(progress)
+            .setNegativeButton(activity.getString(R.string.sg_dialog_cancel)){_,_->cancel()}.setCancelable(false).show()
+        val started=SystemClock.elapsedRealtime()
+        val tick=object:Runnable{
+            override fun run(){
+                val elapsed=SystemClock.elapsedRealtime()-started
+                if(elapsed<2000){
+                    progress.text="⏳ "+((2000-elapsed+999)/1000)
+                }else{
+                    if(!active){
+                        samples.clear()
+                        active=manager.registerListener(this@CalibrationCapture,requireNotNull(sensor),10_000)
+                        if(!active){dialog?.dismiss();message(activity.getString(R.string.sg_cal_15));return}
+                    }
+                    progress.text="● "+((5000-elapsed).coerceAtLeast(0)+999)/1000
+                }
+                if(elapsed<5000){handler.postDelayed(this,100);return}
+                manager.unregisterListener(this@CalibrationCapture);active=false;dialog?.dismiss()
+                if(CalibrationFaceQuality.accept(face,samples,gravity)){
+                    faces[face]=samples.toList();next()
+                }else{
+                    dialog=AlertDialog.Builder(activity).setTitle(activity.getString(R.string.sg_cal_18))
+                        .setMessage(activity.getString(R.string.sg_cal_retry_face))
+                        .setNegativeButton(activity.getString(R.string.sg_dialog_cancel)){_,_->cancel()}
+                        .setPositiveButton(activity.getString(R.string.sg_dialog_continue)){_,_->next()}.show()
+                }
             }
-        },3000)
+        }
+        tick.run()
     }
     override fun onSensorChanged(event:SensorEvent) {
         if(active && event.values.size>=3) samples.add(MotionSample(event.timestamp,event.values[0],event.values[1],event.values[2]))
