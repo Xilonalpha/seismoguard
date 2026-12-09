@@ -94,3 +94,26 @@ jobs:
           path: experiment/
           if-no-files-found: warn
           retention-days: 7
+
+  aggregate:
+    needs: [select, experiment]
+    if: always() && needs.select.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: mkdir -p reports
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: international-waveform-experiment-*
+          path: reports
+      - name: Aggregate exact unique arrays
+        run: |
+          python tools/aggregate_phasenet.py reports aggregate.json
+          printf '## International aggregate\n\n```json\n' >> "$GITHUB_STEP_SUMMARY"
+          cat aggregate.json >> "$GITHUB_STEP_SUMMARY"
+          printf '\n```\n' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: international-aggregate
+          path: aggregate.json
+          retention-days: 7
