@@ -5,8 +5,9 @@ import argparse, hashlib, json, time
 from pathlib import Path
 import numpy as np
 from obspy import UTCDateTime
+from obspy.core.event import Catalog
 from obspy.clients.fdsn import Client
-from obspy.clients.fdsn.header import FDSNNoDataException, FDSNInternalServerException, FDSNServiceUnavailableException, FDSNTimeoutException
+from obspy.clients.fdsn.header import FDSNException, FDSNNoDataException, FDSNInternalServerException, FDSNServiceUnavailableException, FDSNTimeoutException
 
 TRANSIENT=(FDSNInternalServerException,FDSNServiceUnavailableException,FDSNTimeoutException)
 def retry(call,*args,**kwargs):
@@ -36,10 +37,29 @@ def main():
     a.output.mkdir(parents=True,exist_ok=False)
     event_client=Client(a.event_provider,timeout=30)
     waveform_provider=a.waveform_provider or ("EARTHSCOPE" if a.event_provider=="USGS" else a.event_provider)
-    c=Client(waveform_provider,timeout=30)
-    cat=retry(event_client.get_events,starttime=start,endtime=end,minmagnitude=3,limit=20,includearrivals=True)
+    c=Client('https://service.earthscope.org' if waveform_provider=='EARTHSCOPE' else waveform_provider,timeout=30)
+    query=dict(starttime=start,endtime=end,minmagnitude=3,limit=20)
+    if a.event_provider in ("INGV","GEONET","USGS"):
+        summary=retry(event_client.get_events,**query)
+        cat=Catalog()
+        for event in summary:
+            resource=str(event.resource_id)
+            event_id=resource.rstrip("/").rsplit("/",1)[-1]
+            if "eventid=" in resource:
+                from urllib.parse import urlparse, parse_qs
+                event_id=parse_qs(urlparse(resource).query).get("eventid",[event_id])[0]
+            options={"eventid":event_id}
+            if "includearrivals" in event_client.services.get("event",{}):
+                options["includearrivals"]=True
+            try:
+                cat.extend(retry(event_client.get_events,**options))
+            except FDSNException as exc:
+                print(f"Event detail unavailable {event_id}: {type(exc).__name__}",flush=True)
+        print(f"Catalog summaries: {len(summary)}; detailed events: {len(cat)}",flush=True)
+    else:
+        cat=retry(event_client.get_events,**query,includearrivals=True)
     cat.write(str(a.output/"events.xml"),format="QUAKEML")
-    count=0; attempts=0
+    count=0; attempts=0; manual_picks=0; paired_stations=0
     with (a.output/"manifest.jsonl").open("x") as manifest:
         for ev in cat:
             event_count=0
@@ -52,11 +72,13 @@ def main():
                 if pick is None or pick.evaluation_mode!="manual" or arrival.phase not in ("P","S"): continue
                 w=pick.waveform_id
                 if w is None or not w.network_code or not w.station_code: continue
+                manual_picks+=1
                 key=(w.network_code,w.station_code,w.location_code or "")
                 groups.setdefault(key,{}).setdefault(arrival.phase,[]).append(pick)
             for (net,sta,loc),g in groups.items():
                 if count>=a.limit or attempts>=a.limit*5 or event_count>=a.per_event: break
                 if len(g.get("P",[]))!=1 or len(g.get("S",[]))!=1: continue
+                paired_stations+=1
                 pp,ss=g["P"][0],g["S"][0]
                 if not 0<ss.time-pp.time<24: continue
                 t=UTCDateTime(ns=(pp.time.ns//10000000)*10000000)-5
@@ -97,6 +119,7 @@ def main():
                     response_prefilter_hz=[0.1,0.2,40,45],response_water_level_db=60)
                 manifest.write(json.dumps(record)+"\n"); manifest.flush(); count+=1; event_count+=1
             if count>=a.limit or attempts>=a.limit*5: break
+    print(f"Events: {len(cat)}; manual picks: {manual_picks}; paired stations: {paired_stations}; attempts: {attempts}",flush=True)
     if not count: raise SystemExit("No qualifying authentic windows")
     print(f"Acquired {count} windows in {attempts} attempts")
 
