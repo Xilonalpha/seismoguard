@@ -80,9 +80,15 @@ class SeismoService : Service(), SensorEventListener {
     private var liveDeclination:Double?=null
     private var liveDeclinationAt=-1L
     private fun livePhase(sample:MotionSample?) {
-        if(sample==null || calibrationProfile==null || !detector.isStationary()){
-            livePhaseWindow.reset();return
+        val blocked=when {
+            !NeuralPicker.installed(this) -> "MODEL_MISSING"
+            calibrationProfile==null -> "CALIBRATION_REQUIRED"
+            sample==null -> "SENSOR_CONTEXT_REQUIRED"
+            !detector.isStationary() -> "KEEP_STATIONARY"
+            else -> null
         }
+        if(blocked!=null){NeuralPicker.liveStatus=blocked;livePhaseWindow.reset();return}
+        if(sample==null)return
         val now=SystemClock.elapsedRealtime()
         if(liveDeclinationAt<0 || now-liveDeclinationAt>=60000L){
             val loc=locationSync.getCurrentLocation()
@@ -93,12 +99,13 @@ class SeismoService : Service(), SensorEventListener {
             liveDeclinationAt=now
             if(previousDeclination==null || liveDeclination==null || kotlin.math.abs(previousDeclination-liveDeclination!!)>0.1) livePhaseWindow.reset()
         }
-        val d=liveDeclination?.let { Math.toRadians(it) } ?: return
+        val d=liveDeclination?.let { Math.toRadians(it) } ?: run { NeuralPicker.liveStatus="LOCATION_REQUIRED";return }
         val corrected=MotionSample(sample.nanos,sample.x,
             (sample.y*kotlin.math.cos(d)-sample.z*kotlin.math.sin(d)).toFloat(),
             (sample.z*kotlin.math.cos(d)+sample.y*kotlin.math.sin(d)).toFloat())
-        val snapshot=livePhaseWindow.append(corrected) ?: return
+        val snapshot=livePhaseWindow.append(corrected) ?: run { if(!phaseBusy.get()) NeuralPicker.liveStatus="COLLECTING";return }
         if(!phaseBusy.compareAndSet(false,true))return
+        NeuralPicker.liveStatus="PROCESSING"
         try {
             phaseExecutor.execute {
                 try {
@@ -107,12 +114,13 @@ class SeismoService : Service(), SensorEventListener {
                     if(window!=null && NeuralPicker.installed(this)){
                         val scores=NeuralPicker.infer(this,window)
                         val finished=SystemClock.elapsedRealtimeNanos()
+                        NeuralPicker.liveStatus=if(scores!=null) "ANALYZED" else "MODEL_MISSING"
                         scores?.forEach { score ->
                             android.util.Log.i("SeismoPhase","UNVALIDATED_MODEL_SCORE phase=${score.phase} score=${score.score} elapsed_ns=${score.elapsedNs} inference_ms=${(finished-started)/1e6} observation_age_ms=${(finished-score.elapsedNs)/1e6}")
                         }
-                    }
-                } catch(e:Exception){android.util.Log.w("SeismoPhase","Inference unavailable")}
-                catch(e:LinkageError){android.util.Log.w("SeismoPhase","Runtime unavailable")}
+                    } else NeuralPicker.liveStatus="WINDOW_REJECTED"
+                } catch(e:Exception){NeuralPicker.liveStatus="INFERENCE_ERROR";android.util.Log.w("SeismoPhase","Inference unavailable")}
+                catch(e:LinkageError){NeuralPicker.liveStatus="RUNTIME_ERROR";android.util.Log.w("SeismoPhase","Runtime unavailable")}
                 finally{phaseBusy.set(false)}
             }
         } catch(e:java.util.concurrent.RejectedExecutionException){phaseBusy.set(false)}
@@ -443,6 +451,7 @@ class SeismoService : Service(), SensorEventListener {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
+        NeuralPicker.liveStatus="STOPPED"
         livePhaseWindow.reset()
         phaseExecutor.execute { runCatching { NeuralPicker.release() } }
         phaseExecutor.shutdown()
