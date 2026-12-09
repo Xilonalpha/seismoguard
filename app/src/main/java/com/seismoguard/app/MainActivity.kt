@@ -114,6 +114,7 @@ class MainActivity : AppCompatActivity() {
             override fun run(){
                 val d=NeuralPicker.diagnostic
                 view.text=if(!NeuralPicker.installed(this@MainActivity)) "ONNX: —" else if(d==null) "ONNX: ✓\nN = 0\nP = —\nS = —\nms = —" else "ONNX: ✓\nN = ${d.windows}\nP = ${d.p}\nS = ${d.s}\nms = ${d.durationMs}\nΔt = ${(android.os.SystemClock.elapsedRealtime()-d.completedAt)/1000}s\nUNVALIDATED_MODEL_SCORE"
+                view.append("\nStatus: "+NeuralPicker.liveStatus)
                 if(dialog.isShowing)handler.postDelayed(this,1000)
             }
         }
