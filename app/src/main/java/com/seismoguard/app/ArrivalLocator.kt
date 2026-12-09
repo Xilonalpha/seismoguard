@@ -10,13 +10,23 @@ object ArrivalLocator {
         val a=picks.first(); val b=picks.maxByOrNull{hypot(it.xKm-a.xKm,it.yKm-a.yKm)}!!
         if(picks.none{abs((b.xKm-a.xKm)*(it.yKm-a.yKm)-(b.yKm-a.yKm)*(it.xKm-a.xKm))>0.01}) return null
         val cx=picks.map{it.xKm}.average(); val cy=picks.map{it.yKm}.average(); val base=picks.minOf{it.arrivalSeconds}; val n=ceil(radiusKm/stepKm).toInt(); var best:Solution?=null; var score=Double.POSITIVE_INFINITY
-        val weights=picks.map{1/(it.sigmaSeconds*it.sigmaSeconds)}; val sum=weights.sum()
+        val weights=DoubleArray(picks.size){1/(picks[it].sigmaSeconds*picks[it].sigmaSeconds)}; val sum=weights.sum()
+        val origins=DoubleArray(picks.size)
         for(i in -n..n) for(j in -n..n) {
             val x=cx+i*radiusKm/n; val y=cy+j*radiusKm/n
-            val origins=picks.map{it.arrivalSeconds-base-hypot(hypot(x-it.xKm,y-it.yKm),depthKm)/velocityKmS}
-            val t=origins.indices.sumOf{origins[it]*weights[it]}/sum
-            val s=origins.indices.sumOf{(origins[it]-t).pow(2)*weights[it]}
-            if(s<score){score=s;best=Solution(x,y,base+t,sqrt(origins.map{(it-t).pow(2)}.average()),abs(i)==n || abs(j)==n)}
+            var weighted=0.0
+            for(k in picks.indices) {
+                val p=picks[k]
+                origins[k]=p.arrivalSeconds-base-hypot(hypot(x-p.xKm,y-p.yKm),depthKm)/velocityKmS
+                weighted+=origins[k]*weights[k]
+            }
+            val t=weighted/sum
+            var s=0.0; var residual=0.0
+            for(k in origins.indices) {
+                val d=origins[k]-t; val square=d*d
+                s+=square*weights[k]; residual+=square
+            }
+            if(s<score){score=s;best=Solution(x,y,base+t,sqrt(residual/picks.size),abs(i)==n || abs(j)==n)}
         }
         return best
     }
