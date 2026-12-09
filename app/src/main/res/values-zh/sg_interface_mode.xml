@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sg_interface_professional">专业模式</string>
+    <string name="sg_interface_quick_start">快速入门</string>
+</resources>
