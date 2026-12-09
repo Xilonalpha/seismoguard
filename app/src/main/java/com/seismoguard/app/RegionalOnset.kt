@@ -13,7 +13,7 @@ class RegionalOnset(private val region: CollectiveGeometry.Bounds,
     init {
         require(windowMs in 1..60_000L && minimumStations in 2..100)
         require(region.south in -90.0..90.0 && region.north in region.south..90.0)
-        require(region.west in -180.0..180.0 && region.east in region.west..180.0)
+        require(region.west in -180.0..180.0 && region.east in -180.0..180.0)
         require(minimumSpeedKmS.isFinite() && minimumSpeedKmS > 0)
         require(onsetAllowanceSeconds.isFinite() && onsetAllowanceSeconds >= 0)
     }
@@ -24,7 +24,7 @@ class RegionalOnset(private val region: CollectiveGeometry.Bounds,
         lastTime = s.utcMs
         recent.entries.removeAll { s.utcMs-it.value.utcMs > windowMs }
         if (recent.size < minimumStations) active = false
-        if (s.lat !in region.south..region.north || s.lon !in region.west..region.east) return null
+        if (s.lat !in region.south..region.north || !region.containsLongitude(s.lon)) return null
         if (s.id !in recent && recent.size >= 100) return null
         recent[s.id] = s
         if (recent.size < minimumStations || active) return null
