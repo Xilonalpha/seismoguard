@@ -1,0 +1,14 @@
+<resources>
+    <string name="sg_phase_stopped">Monitorizare oprită</string>
+    <string name="sg_phase_model_missing">Model neinstalat</string>
+    <string name="sg_phase_calibration_required">Calibrare necesară</string>
+    <string name="sg_phase_sensor_context_required">Date insuficiente de la senzori</string>
+    <string name="sg_phase_keep_stationary">Ține telefonul nemișcat</string>
+    <string name="sg_phase_location_required">Poziție necesară</string>
+    <string name="sg_phase_collecting">Colectare date</string>
+    <string name="sg_phase_processing">Procesare</string>
+    <string name="sg_phase_analyzed">Analiză finalizată</string>
+    <string name="sg_phase_window_rejected">Date respinse</string>
+    <string name="sg_phase_inference_error">Eroare de inferență</string>
+    <string name="sg_phase_runtime_error">Eroare motor AI</string>
+</resources>
