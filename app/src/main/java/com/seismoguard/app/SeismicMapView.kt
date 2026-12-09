@@ -98,8 +98,16 @@ class SeismicMapView @JvmOverloads constructor(context:Context, attrs:AttributeS
         paint.style=Paint.Style.STROKE;paint.strokeWidth=1f;paint.color=Color.rgb(48,85,105)
         for(points in meridians)line(canvas,points)
         for(points in parallels)line(canvas,points)
-        paint.color=Color.rgb(74,164,151);paint.strokeWidth=1.5f
-        for(ring in land)line(canvas,ring)
+        // Fill only fully visible rings; partially visible coastlines remain outlines
+        // rather than closing across the hidden hemisphere with a false chord.
+        for(ring in land){
+            if(ring.all{project(it[0],it[1])[2]>=0}){
+                paint.style=Paint.Style.FILL;paint.color=Color.rgb(31,83,79)
+                line(canvas,ring)
+            }
+            paint.style=Paint.Style.STROKE;paint.color=Color.rgb(74,164,151);paint.strokeWidth=1.5f
+            line(canvas,ring)
+        }
         for(e in events.asReversed()){
             val p=project(e.longitude!!,e.latitude!!)
             if(p[2]<0)continue
