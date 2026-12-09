@@ -33,4 +33,20 @@ class LivePhaseWindowTest {
         assertNull(b.append(sample(0)))
         assertNull(LivePhaseWindow.prepare(emptyList()))
     }
+    @Test fun measured95HzStreamIsNotSilentlyUpsampled(){
+        val step=10_504_202L
+        val samples=(0..2950).map { i ->
+            MotionSample(i*step,sin(i*.1).toFloat(),cos(i*.2).toFloat(),sin(i*.3).toFloat())
+        }
+        assertNull(LivePhaseWindow.prepare(samples))
+    }
+    @Test fun slightlyFasterNativeStreamIsAccepted(){
+        val step=9_800_000L
+        val samples=(0..3100).map { i ->
+            MotionSample(i*step,sin(i*.1).toFloat(),cos(i*.2).toFloat(),sin(i*.3).toFloat())
+        }
+        val window=LivePhaseWindow.prepare(samples)!!
+        assertEquals(3001,window.channels[0].size)
+        assertTrue(window.channels.all { channel -> channel.all { it.isFinite() } })
+    }
 }
